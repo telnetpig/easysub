@@ -4,7 +4,7 @@
 
 ## 通过 Cloudflare 网页部署
 
-在 D1 创建数据库 `easysub`，将 Database ID 填入本目录 `wrangler.jsonc` 的 `d1_databases[0].database_id`，保留绑定名 `DB`。在 Workers 和 Pages 中创建或打开 `easysub-worker`，连接此仓库并填写以下构建设置。
+在 D1 创建数据库 `easysub`，将 Database ID 填入本目录 `wrangler.jsonc` 的 `d1_databases[0].database_id`，保留绑定名 `DB`。在 Workers 和 Pages 中创建或打开 `easysub`，连接此仓库并填写以下构建设置。
 
 | 设置 | 值 |
 | --- | --- |
