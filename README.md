@@ -14,12 +14,7 @@
 
 **中文 | [English](#english) | [Русский](#русский)**
 
-```bash
-docker run -d --name easysub -p 8842:8000 -e EASYSUB_DB=sqlite \
-  -v easysub_data:/app/data --restart unless-stopped suyijun8182/easysub:latest
-```
-
-打开 `http://<服务器IP>:8842`，注册的第一个账号就是管理员。
+[Cloudflare 安装方法](#cloudflare-安装方法) · [其他安装方法](#其他安装方法)
 
 </div>
 
@@ -60,86 +55,59 @@ docker run -d --name easysub -p 8842:8000 -e EASYSUB_DB=sqlite \
 
 ---
 
-## 🚀 安装
+## Cloudflare 安装方法
 
-有四种安装方式，按自己的情况选一种：
+个人版使用一个 Worker 提供桌面网页和安卓同步接口，订阅保存在同账号的 D1 数据库。自动续费提醒另需 **1 个 Cron 触发器名额**。免费账号的所有 Worker 合计最多 5 个，可先查看已有项目的「设置 → 触发事件」。[Cloudflare 配额](https://developers.cloudflare.com/workers/platform/limits/#account-plan-limits)
 
-| 方式 | 适合 | 数据库 |
+### 1. 准备 GitHub 仓库和生产分支
+
+使用自己的 GitHub 账号打开 [Fork 页面](https://github.com/telnetpig/easysub/fork)。已有自己的 fork 可直接使用。在仓库确认 `cloudflare-workers` 分支下有 `cloudflare/wrangler.jsonc`。建议在自己仓库的 **Settings → General → Default branch** 把 `cloudflare-workers` 设为默认分支，方便 Cloudflare 首次连接时选中它。仓库首页左侧的分支菜单仅切换浏览视图。
+
+### 2. 创建或复用 D1
+
+在目标 Cloudflare 账号进入 **存储和数据库 → D1 数据库**。新安装时创建数据库（例如 `easysub`），重新部署时打开原数据库。在「概述」复制 **Database ID**。编辑自己 fork 的 [cloudflare/wrangler.jsonc](cloudflare/wrangler.jsonc)，在原有的 `d1_databases` 条目中核对以下字段，并将改动提交到 `cloudflare-workers`：
+
+| 字段 | 填写内容 |
+|---|---|
+| `database_name` | 控制台里的实际库名。若自定义为 `easysub-b`，这里也填 `easysub-b` |
+| `database_id` | 自己数据库的 Database ID。不同账号中的同名库各有自己的 ID |
+| `binding` | 保留 `DB`，程序和迁移命令通过这个名字访问 D1 |
+
+### 3. 从 GitHub 部署 Worker
+
+在同一个 Cloudflare 账号进入 **Workers 和 Pages → 创建应用程序 → 连接 GitHub**，选择自己的 EasySub 仓库。已有同名 Worker 时，直接打开它，在 **设置 → 构建** 中连接或管理仓库。
+
+| 控制台字段 | 填写内容 |
+|---|---|
+| Worker 项目名称 | `easysub`，与 Wrangler 配置顶层的 `name` 一致 |
+| 生产分支 | `cloudflare-workers`。创建页未显示该字段时使用仓库默认分支 |
+| 高级设置 → 路径（根目录） | `cloudflare` |
+| 构建命令 | `npm run build` |
+| 部署命令 | `npx wrangler d1 migrations apply DB --remote && npx wrangler deploy` |
+| 构建变量 | 名称 `NODE_VERSION`，值 `24` |
+
+点 **部署**，打开 **部署 → 构建 ↗**，确认分支标签为 `cloudflare-workers`，并查看末尾的 D1 迁移和发布结果。`No migrations to apply!` 表示数据库已应用现有迁移。
+
+### 4. 配置生产环境并登录
+
+打开 **Worker → 设置 → 运行时变量和密钥 → 生产**，添加以下三项并点 **部署**。上一步的构建变量只在构建时可用。
+
+| 名称 | 值 | 类型 |
 |---|---|---|
-| [A. Docker + SQLite](#a-docker--sqlite推荐) | 大多数个人和家庭用户、NAS | 内置 SQLite，不需要额外安装 |
-| [B. Docker + MySQL](#b-docker--mysql) | 已经有 MySQL，或需要多实例共用数据库 | 你自己的 MySQL 8 |
-| [C. Linux 一键安装](#c-linux-一键安装不需要-docker) | 没有 Docker 的 VPS 或小主机 | 内置 SQLite |
-| [D. 从源码构建](#d-从源码构建自带-caddy-自动-https) | 想自己改代码，或需要自动 HTTPS | 两种都可以 |
+| `ADMIN_USERNAME` | 自定的管理员登录名 | 文本或密钥 |
+| `ADMIN_PASSWORD` | 自定的强密码 | 密钥 |
+| `TOKEN_SECRET` | 用密码管理器生成并保存的至少 32 字符随机值。复用已有 D1 时请沿用原值，以便解密已保存的渠道配置 | 密钥 |
 
-### A. Docker + SQLite（推荐）
+从 Worker 概述页打开实际的 HTTPS 地址。电脑访问 `https://easysub.<账号子域名>.workers.dev/login`，登录后新建一条测试订阅，刷新核对。安卓 APP 的「设置 → 账号与同步」填同一个 **HTTPS 根地址**，点「测试连接」和「确认保存并开始同步」。已有本地订阅的手机在切换实例前先备份。
 
-```bash
-docker run -d --name easysub \
-  -p 8842:8000 \
-  -e EASYSUB_DB=sqlite \
-  -e TZ=Asia/Shanghai \
-  -v easysub_data:/app/data \
-  --restart unless-stopped \
-  suyijun8182/easysub:latest
-```
+### 5. 验证提醒和排查首次部署
 
-也可以用仓库里的 compose 文件：
+- **自动提醒**：在 Worker 的「设置 → 触发事件」确认有 `*/15 * * * *`。登录 EasySub，在「设置 → 通知」启用并测试 Telegram 或邮件渠道。手动测试可验证渠道，定时扫描还需要 Cron 注册成功。
+- **日志显示 `root directory not found`**：在「设置 → 构建」核对生产分支和根目录分别为 `cloudflare-workers` 和 `cloudflare`。保存后向该分支提交一次文档变更即可触发新构建。
+- **打开网页仍是 Hello World**：检查部署列表是否已有该 Git 分支成功发布的版本。仅部署模板或保存密钥不会构建仓库。若没有分支构建记录，可向生产分支提交一次文档变更。
+- **日志报 `10072`、Cron 配置仅部分更新**：检查同一账号下其他 Worker 的 Cron 条数。若日志已显示 Worker 上传及网址发布成功，可先验证登录；自动提醒要等触发器注册成功。在确认有闲置任务并释放 1 个名额后，点本次构建的「重试构建」，再核对触发事件。保留原 Worker 和 D1 即可。
 
-```bash
-docker compose -f docker-compose.sqlite.yml up -d
-```
-
-设置 `EASYSUB_DB=sqlite` 后，首次启动会自动初始化数据库，跳过安装向导。打开 `http://<服务器IP>:8842` 后注册第一个账号，它就是管理员。所有数据都保存在 `easysub_data` 数据卷里，**这个卷一定要保留**。
-
-> 国内拉取镜像慢，可以改用 GHCR：`ghcr.io/suyijun8182/easysub:latest`
-
-### B. Docker + MySQL
-
-先准备一个 MySQL 8 和一个空数据库，然后：
-
-```bash
-docker compose -f docker-compose.hub.yml up -d
-```
-
-打开 `http://<服务器IP>:8842`，在安装向导中选择“MySQL”，填写连接信息，点“测试”，再点“保存并初始化”，然后注册管理员。
-
-> 容器里不能填 `localhost`，要填 MySQL 的实际 IP 或服务名。
-
-### C. Linux 一键安装（不需要 Docker）
-
-```bash
-curl -fsSL https://github.com/suyijun8182/easysub/releases/latest/download/install.sh | sudo bash
-```
-
-脚本会自动选择对应架构的程序，校验 SHA256 后安装为 systemd 服务，默认监听 8000 端口。安装完成后，按屏幕上显示的地址打开网页，注册第一个账号。
-
-- **系统要求**：x86_64 或 aarch64，glibc ≥ 2.17（Debian、Ubuntu、CentOS 7 及更新版本均可）。**不支持 Alpine。**
-- **自定义端口和数据目录**：`curl -fsSL …/install.sh | sudo bash -s -- --port 8842 --data /var/lib/easysub`
-- **升级**：再运行一次安装命令即可，脚本会自动识别已安装的版本。新版本启动失败时会自动退回旧版本。
-- **常用命令**：
-
-  ```bash
-  sudo easysub status             # 查看状态、版本、数据目录
-  sudo easysub uninstall          # 卸载程序，保留数据
-  sudo easysub uninstall --purge  # 连同数据一起删除（需要输入 yes 确认）
-  ```
-
-- **文件位置**：程序在 `/opt/easysub`，数据在 `/var/lib/easysub`，配置在 `/etc/easysub/easysub.env`。修改配置后执行 `sudo systemctl restart easysub`。
-- **没有 systemd 或没有 root 权限**：下载 Release 里的 `easysub-linux-x86_64`（或 `aarch64`），在一个可写目录里运行 `./easysub run`，数据会保存在当前目录下的 `easysub-data/`。
-
-### D. 从源码构建（自带 Caddy 自动 HTTPS）
-
-```bash
-git clone https://github.com/suyijun8182/easysub.git
-cd easysub
-cp .env.example .env   # 可选：设置强 JWT_SECRET、初始管理员等；留空时会自动生成密钥
-vi Caddyfile           # 把 your-domain.com 改成你的域名
-docker compose up -d --build
-```
-
-### 🖥️ NAS
-
-群晖、威联通、飞牛 fnOS、Unraid、TrueNAS 的图形界面安装步骤，见 **[各厂家 NAS 安装教程](./各厂家NAS安装教程.md)**。新安装推荐粘贴 `docker-compose.sqlite.yml` 的内容。
+[命令行部署、通知配置和安卓同步验收](cloudflare/README.md)
 
 ---
 
@@ -324,3 +292,95 @@ curl -fsSL https://github.com/suyijun8182/easysub/releases/latest/download/insta
 После открытия страницы зарегистрируйтесь: первая учётная запись получает права администратора. Сохраняйте том данных: в нём же лежит автоматически созданный ключ JWT.
 
 Инструкции для NAS: [各厂家NAS安装教程.md](./各厂家NAS安装教程.md) · Docker Hub: [suyijun8182/easysub](https://hub.docker.com/r/suyijun8182/easysub) · [История изменений](./CHANGELOG.md) · Лицензия MIT · TG [@Aiden_SU](https://t.me/Aiden_SU)
+
+<a id="其他安装方法"></a>
+<details>
+<summary><strong>其他安装方法</strong></summary>
+
+```bash
+docker run -d --name easysub -p 8842:8000 -e EASYSUB_DB=sqlite \
+  -v easysub_data:/app/data --restart unless-stopped suyijun8182/easysub:latest
+```
+
+打开 `http://<服务器IP>:8842`，注册的第一个账号就是管理员。
+
+有四种安装方式，按自己的情况选一种：
+
+| 方式 | 适合 | 数据库 |
+|---|---|---|
+| [A. Docker + SQLite](#a-docker--sqlite推荐) | 大多数个人和家庭用户、NAS | 内置 SQLite，不需要额外安装 |
+| [B. Docker + MySQL](#b-docker--mysql) | 已经有 MySQL，或需要多实例共用数据库 | 你自己的 MySQL 8 |
+| [C. Linux 一键安装](#c-linux-一键安装不需要-docker) | 没有 Docker 的 VPS 或小主机 | 内置 SQLite |
+| [D. 从源码构建](#d-从源码构建自带-caddy-自动-https) | 想自己改代码，或需要自动 HTTPS | 两种都可以 |
+
+### A. Docker + SQLite（推荐）
+
+```bash
+docker run -d --name easysub \
+  -p 8842:8000 \
+  -e EASYSUB_DB=sqlite \
+  -e TZ=Asia/Shanghai \
+  -v easysub_data:/app/data \
+  --restart unless-stopped \
+  suyijun8182/easysub:latest
+```
+
+也可以用仓库里的 compose 文件：
+
+```bash
+docker compose -f docker-compose.sqlite.yml up -d
+```
+
+设置 `EASYSUB_DB=sqlite` 后，首次启动会自动初始化数据库，跳过安装向导。打开 `http://<服务器IP>:8842` 后注册第一个账号，它就是管理员。所有数据都保存在 `easysub_data` 数据卷里，**这个卷一定要保留**。
+
+> 国内拉取镜像慢，可以改用 GHCR：`ghcr.io/suyijun8182/easysub:latest`
+
+### B. Docker + MySQL
+
+先准备一个 MySQL 8 和一个空数据库，然后：
+
+```bash
+docker compose -f docker-compose.hub.yml up -d
+```
+
+打开 `http://<服务器IP>:8842`，在安装向导中选择“MySQL”，填写连接信息，点“测试”，再点“保存并初始化”，然后注册管理员。
+
+> 容器里不能填 `localhost`，要填 MySQL 的实际 IP 或服务名。
+
+### C. Linux 一键安装（不需要 Docker）
+
+```bash
+curl -fsSL https://github.com/suyijun8182/easysub/releases/latest/download/install.sh | sudo bash
+```
+
+脚本会自动选择对应架构的程序，校验 SHA256 后安装为 systemd 服务，默认监听 8000 端口。安装完成后，按屏幕上显示的地址打开网页，注册第一个账号。
+
+- **系统要求**：x86_64 或 aarch64，glibc ≥ 2.17（Debian、Ubuntu、CentOS 7 及更新版本均可）。**不支持 Alpine。**
+- **自定义端口和数据目录**：`curl -fsSL …/install.sh | sudo bash -s -- --port 8842 --data /var/lib/easysub`
+- **升级**：再运行一次安装命令即可，脚本会自动识别已安装的版本。新版本启动失败时会自动退回旧版本。
+- **常用命令**：
+
+  ```bash
+  sudo easysub status             # 查看状态、版本、数据目录
+  sudo easysub uninstall          # 卸载程序，保留数据
+  sudo easysub uninstall --purge  # 连同数据一起删除（需要输入 yes 确认）
+  ```
+
+- **文件位置**：程序在 `/opt/easysub`，数据在 `/var/lib/easysub`，配置在 `/etc/easysub/easysub.env`。修改配置后执行 `sudo systemctl restart easysub`。
+- **没有 systemd 或没有 root 权限**：下载 Release 里的 `easysub-linux-x86_64`（或 `aarch64`），在一个可写目录里运行 `./easysub run`，数据会保存在当前目录下的 `easysub-data/`。
+
+### D. 从源码构建（自带 Caddy 自动 HTTPS）
+
+```bash
+git clone https://github.com/suyijun8182/easysub.git
+cd easysub
+cp .env.example .env   # 可选：设置强 JWT_SECRET、初始管理员等；留空时会自动生成密钥
+vi Caddyfile           # 把 your-domain.com 改成你的域名
+docker compose up -d --build
+```
+
+### 🖥️ NAS
+
+群晖、威联通、飞牛 fnOS、Unraid、TrueNAS 的图形界面安装步骤，见 **[各厂家 NAS 安装教程](./各厂家NAS安装教程.md)**。新安装推荐粘贴 `docker-compose.sqlite.yml` 的内容。
+
+</details>
