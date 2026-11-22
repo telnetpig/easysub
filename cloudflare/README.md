@@ -21,7 +21,7 @@
 准备 Node.js 24 和 Cloudflare 账号。从工作目录执行以下命令。已下载源码的用户可直接进入其中的 cloudflare 目录，从 npm ci 开始。Windows PowerShell 也可逐行执行。
 
 ```sh
-git clone --branch cloudflare-workers https://github.com/wipoman/easysub.git
+git clone --branch cloudflare-workers https://github.com/telnetpig/easysub.git
 cd easysub/cloudflare
 npm ci
 npm run build
