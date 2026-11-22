@@ -9,10 +9,10 @@
 | 设置 | 值 |
 | --- | --- |
 | 生产分支 | `cloudflare-workers` |
-| 根目录 | `cloudflare` |
+| 根目录 | `将路径中的/，修改为cloudflare` |
 | 构建命令 | `npm run build` |
 | 部署命令 | `npx wrangler d1 migrations apply DB --remote && npx wrangler deploy` |
-| 构建变量 | `NODE_VERSION=24` |
+| 构建变量 | `变量名称填NODE_VERSION，变量值填24` |
 
 保存后向生产分支提交一次更改，在 Worker 的「部署」中查看该提交的构建日志。首次部署成功后，在「设置 → 变量和机密」的生产环境添加 `ADMIN_USERNAME`、`ADMIN_PASSWORD` 和 `TOKEN_SECRET`（随机生成，至少 32 个字符），保存并部署参数后登录。Telegram 和邮件可同时配置或稍后启用，参数见下文。
 
