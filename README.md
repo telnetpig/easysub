@@ -65,7 +65,7 @@
 
 ### 2. 在目标 Cloudflare 账号创建 D1
 
-登录准备用来运行 EasySub 的 Cloudflare 账号，进入 **存储和数据库 → D1 数据库 → 创建数据库**。名称可用 `easysub`，也可以自定义，例如 `easysub-b`。创建后打开数据库的 **概述**，记下实际名称并复制 **Database ID**。
+登录准备用来运行 EasySub 的 Cloudflare 账号，进入 **存储和数据库 → D1 数据库 → 创建数据库**。名称可用 `easysub`，也可以自定义，例如 `easysub`。创建后打开数据库的 **概述**，记下实际名称并复制 **Database ID**。
 
 ### 3. 修改自己 fork 中的 D1 名称和 ID
 
@@ -73,7 +73,7 @@
 
 | 字段 | 怎么填 |
 | --- | --- |
-| `database_name` | 填上一步创建的数据库名称。自定义为 `easysub-b` 就填 `"database_name": "easysub-b"`。 |
+| `database_name` | 填上一步创建的数据库名称。自定义为 `easysub` 就填 `"database_name": "easysub"`。 |
 | `database_id` | 将仓库中原有的 UUID 替换为**自己新库的 Database ID**。即使新库也叫 `easysub`，仍须替换 ID。 |
 | `binding` | 保留 `"DB"`。Worker 通过这个名称访问数据库，部署命令也使用它。 |
 | `migrations_dir` | 保留 `"migrations"`，首次部署会用该目录的 SQL 建表。 |
