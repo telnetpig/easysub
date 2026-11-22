@@ -30,7 +30,7 @@ npx wrangler login
 npx wrangler d1 create easysub
 ```
 
-复制创建结果中的数据库 UUID。在本目录的 `wrangler.jsonc` 中，给已有的 `d1_databases[0]` 添加 `"database_id": "你的UUID"`，保留绑定名 `DB`。若 Wrangler 已自动写入，请核对同一绑定只出现一次。接下来执行：
+打开本目录的 wrangler.jsonc，将已有的 d1_databases[0].database_id 替换为自己 D1 数据库的 Database ID，核对 database_name 与控制台一致，并保留绑定名 DB。如果现有 ID 已与控制台一致，可直接执行下一步。
 
 ```sh
 npx wrangler d1 migrations apply DB --remote
