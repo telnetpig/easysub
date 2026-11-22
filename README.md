@@ -82,7 +82,7 @@
 
 ### 4. 从 Cloudflare 控制台部署 Worker
 
-在刚才创建 D1 的同一 Cloudflare 账号中，进入 **Workers 和 Pages → 创建应用程序**，选择 **Worker** 并连接 GitHub。授权访问自己的 fork，选择 **你的 GitHub 用户名/easysub**，填写以下配置：
+在刚才创建 D1 的同一 Cloudflare 账号中，进入 **构建-计算-Workers 和 Pages → 创建应用程序**，选择 **Worker** 并连接 GitHub。授权访问自己的 fork，选择 **你的 GitHub 用户名/easysub**，填写以下配置：
 
 | 控制台字段 | 填写内容 |
 | --- | --- |
