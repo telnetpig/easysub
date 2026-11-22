@@ -105,7 +105,7 @@
    | `ADMIN_PASSWORD` | 自定的强密码 | 密钥 |
    | `TOKEN_SECRET` | 用密码管理器生成并保存的随机值，至少 32 个字符 | 密钥 |
 
-2. 从 Worker 概述页打开 HTTPS 地址，访问 `/login`，用上述账号登录。新建一条测试订阅，刷新后确认仍能看到它。
+2. 从 Worker 概述页打开 HTTPS 地址，访问 `/login`，用上述账号登录。新建一条测试订阅，刷新后确认仍能看到它。启用 workers.dev 并成功部署后，网页登录地址为 https://easysub.<B账号的子域名>.workers.dev/login，安卓 APP 填写根地址 https://easysub.<B账号的子域名>.workers.dev。
 3. 若域名也托管在这个 Cloudflare 账号，在 **该 Worker → 设置 → 域和路由 → 添加 → 自定义域** 填主机名，例如 `sub.example.com`。绑定成功后用新地址登录。
 4. 首次配置安卓 APP，在 **设置 → 账号与同步** 填同一个 HTTPS 根地址，测试连接后确认保存并开始同步。已有绑定和本地订阅的手机，切换服务器前先完成旧服务器同步并导出备份。
 5. 在 EasySub 网页的 **设置 → 通知** 中启用所需渠道，保存配置并测试。Telegram 使用 Bot Token 和 Chat ID；邮件使用 Resend API Key、发件人和收件人地址。
