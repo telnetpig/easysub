@@ -59,7 +59,7 @@
 
 ### 1. 用另一个 GitHub 账号 fork
 
-1. 登录准备接收仓库的 GitHub 账号，打开 [wipoman/easysub 的 Fork 页面](https://github.com/wipoman/easysub/fork)。
+1. 登录准备接收仓库的 GitHub 账号，打开从 telnetpig/easysub(https://github.com/telnetpig/easysub/fork)。
 2. 在 **Owner** 选择自己的账号，仓库名可保留 `easysub`。**取消勾选 `Copy the main branch only`**，然后点 **Create fork**。Workers 版位于 `cloudflare-workers` 分支。
 3. 打开新仓库，通过左上角分支菜单切到 **`cloudflare-workers`**，确认能看到 `cloudflare/wrangler.jsonc`。后面的修改都提交到自己仓库的这个分支。若之前只复制了 main，可从新仓库的 **Branches** 页面复制上游的 `cloudflare-workers` 分支。
 
@@ -110,7 +110,7 @@
 4. 首次配置安卓 APP，在 **设置 → 账号与同步** 填同一个 HTTPS 根地址，测试连接后确认保存并开始同步。已有绑定和本地订阅的手机，切换服务器前先完成旧服务器同步并导出备份。
 5. 在 EasySub 网页的 **设置 → 通知** 中启用所需渠道，保存配置并测试。Telegram 使用 Bot Token 和 Chat ID；邮件使用 Resend API Key、发件人和收件人地址。
 
-[Workers 分支部署与同步说明](https://github.com/wipoman/easysub/blob/cloudflare-workers/cloudflare/README.md) · [GitHub Fork 说明](https://docs.github.com/en/pull-requests/how-tos/work-with-forks/fork-a-repo) · [其他安装方法](#其他安装方法)
+[Workers 分支部署与同步说明]([https://github.com/wipoman/easysub/blob/cloudflare-workers/cloudflare/README.md](https://github.com/telnetpig/easysub/blob/cloudflare-workers/cloudflare/README.md)) · [GitHub Fork 说明](https://docs.github.com/en/pull-requests/how-tos/work-with-forks/fork-a-repo) · [其他安装方法](#其他安装方法)
 
 ---
 
