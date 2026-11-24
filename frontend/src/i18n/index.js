@@ -100,7 +100,11 @@ const zh = {
     greeting: '你好，{name}', subtitle: '这是你的订阅总览', catOverview: '分类总览（全部订阅）', next30: '未来 30 天', nextDays: '未来 {n} 天', noneInDays: '未来 {n} 天没有续费', lateZone: '已过期', summarySoon: '{n} 项将在 7 天内到期', summaryLate: '{n} 项已过期', summaryClear: '7 天内没有需要续费的订阅', noneIn30: '未来 30 天没有续费', overdueDays: '过期 {n} 天', oneTimeShort: '买断', budgetOf: '月预算'
   },
   sub: {
-    add: '添加订阅', edit: '编辑订阅', name: '名称', amount: '金额', currency: '货币',
+    add: '添加订阅', edit: '编辑订阅', name: '名称', amount: '续费金额', currency: '货币',
+    premium: '溢价金额', remaining: '剩余价值', firstCycle: '首期金额', estimateRemaining: '按剩余天数估算',
+    startHint: '支付实际发生日期', nextHint: '手动填写日期',
+    payHistory: '付款历史', payAdd: '补计付款', payRefund: '登记回款', payDate: '付款日期', payNote: '备注（选填）', payDelete: '删除这条付款记录？',
+    payInitial: '首付', payRenewal: '续费', payBackfill: '补计', payOneTime: '买断', payLegacy: '存量播种', payRefundShort: '回款', detailTitle: '订阅详情',
     category: '分类', payment: '付款方式', billingType: '计费类型', recurring: '周期订阅', oneTime: '一次性买断',
     cycle: '周期', cycleCount: '每', day: '天', week: '周', month: '月', year: '年',
     startDate: '开始日期', nextRenewal: '下次续费', endDate: '结束日期', url: '链接', notes: '备注',
@@ -297,7 +301,11 @@ const en = {
     greeting: 'Hi, {name}', subtitle: 'Here is your subscription overview', catOverview: 'All subscriptions by category', next30: 'Next 30 days', nextDays: 'Next {n} days', noneInDays: 'No renewals in the next {n} days', lateZone: 'Overdue', summarySoon: '{n} due within 7 days', summaryLate: '{n} overdue', summaryClear: 'Nothing due in the next 7 days', noneIn30: 'No renewals in the next 30 days', overdueDays: '{n}d overdue', oneTimeShort: 'Lifetime', budgetOf: 'Monthly budget'
   },
   sub: {
-    add: 'Add', edit: 'Edit', name: 'Name', amount: 'Amount', currency: 'Currency',
+    add: 'Add', edit: 'Edit', name: 'Name', amount: 'Renewal amount', currency: 'Currency',
+    premium: 'Premium', remaining: 'Remaining value', firstCycle: 'First-cycle amount', estimateRemaining: 'Estimate by remaining days',
+    startHint: 'Date the payment actually occurred', nextHint: 'Enter manually',
+    payHistory: 'Payment history', payAdd: 'Add past payment', payRefund: 'Record refund / resale', payDate: 'Payment date', payNote: 'Note (optional)', payDelete: 'Delete this payment record?',
+    payInitial: 'Initial', payRenewal: 'Renewal', payBackfill: 'Backfill', payOneTime: 'Buyout', payLegacy: 'Seeded', payRefundShort: 'Refund', detailTitle: 'Subscription details',
     category: 'Category', payment: 'Payment', billingType: 'Billing', recurring: 'Recurring', oneTime: 'One-time',
     cycle: 'Cycle', cycleCount: 'Every', day: 'day', week: 'week', month: 'month', year: 'year',
     startDate: 'Start', nextRenewal: 'Next renewal', endDate: 'End', url: 'URL', notes: 'Notes',
@@ -494,7 +502,11 @@ const ru = {
     greeting: 'Привет, {name}', subtitle: 'Обзор ваших подписок', catOverview: 'Все подписки по категориям', next30: 'Ближайшие 30 дней', nextDays: 'Ближайшие {n} дн.', noneInDays: 'В ближайшие {n} дн. продлений нет', lateZone: 'Просрочено', summarySoon: '{n} истекают в течение 7 дней', summaryLate: 'просрочено: {n}', summaryClear: 'В ближайшие 7 дней продлений нет', noneIn30: 'В ближайшие 30 дней продлений нет', overdueDays: 'просрочено {n} дн.', oneTimeShort: 'Навсегда', budgetOf: 'Бюджет на месяц'
   },
   sub: {
-    add: 'Добавить', edit: 'Изменить', name: 'Название', amount: 'Сумма', currency: 'Валюта',
+    add: 'Добавить', edit: 'Изменить', name: 'Название', amount: 'Сумма продления', currency: 'Валюта',
+    premium: 'Наценка', remaining: 'Остаточная стоимость', firstCycle: 'Сумма первого периода', estimateRemaining: 'Оценить по оставшимся дням',
+    startHint: 'Дата фактической оплаты', nextHint: 'Указывается вручную',
+    payHistory: 'История платежей', payAdd: 'Добавить платёж', payRefund: 'Возврат / перепродажа', payDate: 'Дата платежа', payNote: 'Заметка (необязательно)', payDelete: 'Удалить эту запись о платеже?',
+    payInitial: 'Первый платёж', payRenewal: 'Продление', payBackfill: 'Внесён вручную', payOneTime: 'Выкуп', payLegacy: 'Импорт истории', payRefundShort: 'Возврат', detailTitle: 'Подробности подписки',
     category: 'Категория', payment: 'Оплата', billingType: 'Тип', recurring: 'Регулярная', oneTime: 'Разовая',
     cycle: 'Цикл', cycleCount: 'Каждые', day: 'день', week: 'неделя', month: 'месяц', year: 'год',
     startDate: 'Начало', nextRenewal: 'Продление', endDate: 'Конец', url: 'Ссылка', notes: 'Заметки',

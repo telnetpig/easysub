@@ -26,7 +26,7 @@
           <div v-if="lateList.length" class="hz-late">
             <div class="hz-late-t">{{ t('dashboard.lateZone') }}</div>
             <div class="hz-late-items">
-              <router-link v-for="s in lateList.slice(0, 6)" :key="s.id" to="/subscriptions" class="hz-chip late"
+              <router-link v-for="s in lateList.slice(0, 6)" :key="s.id" :to="`/subscriptions/${s.id}`" class="hz-chip late"
                            :title="chipTitle(s)" :aria-label="chipTitle(s)">
                 <SubIcon :icon="s.icon" :name="s.name" :size="30" />
               </router-link>
@@ -40,7 +40,7 @@
             <div v-for="tk in ticks" :key="tk.d" class="hz-tick" :style="{ left: tk.x + '%' }">
               <span>{{ tk.label }}</span>
             </div>
-            <router-link v-for="(c, i) in placed" :key="c.s.id" to="/subscriptions" class="hz-chip" :class="c.st"
+            <router-link v-for="(c, i) in placed" :key="c.s.id" :to="`/subscriptions/${c.s.id}`" class="hz-chip" :class="c.st"
                          :style="{ left: c.x + '%', bottom: (34 + c.lane * 40) + 'px', '--d': i * 40 + 'ms' }"
                          :title="chipTitle(c.s)" :aria-label="chipTitle(c.s)">
               <SubIcon :icon="c.s.icon" :name="c.s.name" :size="30" />
@@ -74,13 +74,13 @@
         <div v-if="data.monthly_budget" class="budget">
           <div class="bd-h">
             <span class="fig-l">{{ t('dashboard.budgetOf') }}</span>
-            <span class="num" :class="{ over: overBudget }"><template v-if="androidPreview"><span class="app-nowrap">{{ money(data.month_spend) }}</span> / <span class="app-nowrap">{{ money(data.monthly_budget) }}</span></template><template v-else>{{ money(data.month_spend) }} / {{ money(data.monthly_budget) }}</template></span>
+            <span class="num" :class="{ over: overBudget }"><template v-if="androidPreview"><span class="app-nowrap">{{ money(budgetBase) }}</span> / <span class="app-nowrap">{{ money(data.monthly_budget) }}</span></template><template v-else>{{ money(budgetBase) }} / {{ money(data.monthly_budget) }}</template></span>
           </div>
           <div class="life" :class="overBudget ? 'late' : budgetPct >= 85 ? 'soon' : 'ok'">
             <i :style="{ transform: `scaleX(${budgetPct / 100})` }"></i>
           </div>
           <div class="bd-note muted">
-            {{ overBudget ? t('remind.over') : t('remind.budgetLeft') }}：{{ money(Math.abs(data.monthly_budget - data.month_spend)) }}
+            {{ overBudget ? t('remind.over') : t('remind.budgetLeft') }}：{{ money(Math.abs(data.monthly_budget - budgetBase)) }}
           </div>
         </div>
       </section>
@@ -94,7 +94,7 @@
           </div>
           <div v-if="!upcoming.length" class="empty sm"><span v-html="icon('check')"></span><p>{{ t('dashboard.none') }}</p></div>
           <ul class="due-list">
-            <li v-for="(s, i) in upcoming" :key="s.id" class="due" :class="'is-' + statusOf(s)">
+            <router-link v-for="(s, i) in upcoming" :key="s.id" :to="`/subscriptions/${s.id}`" custom v-slot="{ navigate }"><li class="due" :class="'is-' + statusOf(s)" @click="navigate" style="cursor:pointer">
               <SubIcon :icon="s.icon" :name="s.name" :size="34" />
               <div class="due-main">
                 <div class="due-top">
@@ -107,7 +107,7 @@
                 </div>
                 <div v-bind="lifeAttrs(s, i)"><i :style="lifeBar(s).fill"></i></div>
               </div>
-            </li>
+            </li></router-link>
           </ul>
         </section>
 
@@ -143,7 +143,7 @@
               <span class="cc-name"><span class="cc-ico" v-if="g.icon"><span v-if="androidPreview && categoryIconName(g.icon)" class="category-bitmap" v-html="icon(categoryIconName(g.icon))"></span><template v-else>{{ g.icon }}</template></span>{{ g.name }}</span>
               <span class="tag num">{{ g.items.length }}</span>
             </div>
-            <router-link v-for="s in g.items" :key="s.id" to="/subscriptions" class="cc-item">
+            <router-link v-for="s in g.items" :key="s.id" :to="`/subscriptions/${s.id}`" class="cc-item">
               <span class="dot" :class="statusOf(s)"></span>
               <SubIcon :icon="s.icon" :name="s.name" :size="22" />
               <span class="cc-n">{{ s.name }}</span>
@@ -157,13 +157,13 @@
       <section class="card" v-if="data.recent.length">
         <h3>{{ t('dashboard.recent') }}</h3>
         <div class="recent">
-          <div v-for="s in data.recent" :key="s.id" class="rc">
+          <router-link v-for="s in data.recent" :key="s.id" :to="`/subscriptions/${s.id}`" custom v-slot="{ navigate }"><div class="rc" @click="navigate" style="cursor:pointer">
             <SubIcon :icon="s.icon" :name="s.name" :size="32" />
             <div class="rc-main">
               <div class="rc-n">{{ s.name }}</div>
               <div class="muted num rc-a">{{ money(s.amount_in_base) }}</div>
             </div>
-          </div>
+          </div></router-link>
         </div>
       </section>
     </template>
@@ -194,11 +194,13 @@ const expiredCount = ref(0)
 const allSubs = ref([])
 const cats = ref([])
 
-const overBudget = computed(() => data.value.monthly_budget && data.value.month_spend > data.value.monthly_budget)
+// 预算按平摊口径（monthly_cost）衡量，与顶部现金口径的本月支出分离
+const budgetBase = computed(() => data.value.monthly_cost ?? data.value.month_spend)
+const overBudget = computed(() => data.value.monthly_budget && budgetBase.value > data.value.monthly_budget)
 const budgetPct = computed(() => {
   const b = data.value.monthly_budget
   if (!b) return 0
-  return Math.min(100, Math.round((data.value.month_spend / b) * 100))
+  return Math.min(100, Math.round((budgetBase.value / b) * 100))
 })
 
 // 分类用色：刻意避开状态色（绿/黄/红只表示到期状态）

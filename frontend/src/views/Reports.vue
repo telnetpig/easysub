@@ -219,7 +219,7 @@
           <SubIcon :icon="p.icon" :name="p.name" :size="32" />
           <div class="lr-main">
             <div class="lr-name">{{ p.name }}<span v-if="p.plan" class="lr-plan"> · {{ p.plan }}</span></div>
-            <div class="lr-sub">{{ p.category || catName(null) }} · {{ p.billing_type === 'recurring' ? t('sub.recurring') : t('sub.oneTime') }}</div>
+            <div class="lr-sub">{{ p.category || catName(null) }} · {{ payLabel(p) }}</div>
             <div v-if="p.remark" class="lr-remark">{{ p.remark }}</div>
           </div>
           <div class="lr-side">
@@ -258,6 +258,11 @@ const expired = ref([])
 const payments = ref([])
 const cats = ref([])
 
+const payTypeKeys = { initial: 'payInitial', renewal: 'payRenewal', backfill: 'payBackfill', one_time: 'payOneTime', legacy: 'payLegacy', refund: 'payRefundShort' }
+function payLabel(p) {
+  if (p.type && payTypeKeys[p.type]) return t('sub.' + payTypeKeys[p.type])
+  return p.billing_type === 'recurring' ? t('sub.recurring') : t('sub.oneTime')
+}
 function catName(id) {
   if (id == null) return t('sub.uncategorized')
   const c = cats.value.find((x) => x.id === id)

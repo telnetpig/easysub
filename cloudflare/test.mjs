@@ -123,6 +123,14 @@ test('original web/Android sync clients, lost response replay, and renewal deliv
       base_version: record.version, data: legacyData }],
   })
   assert.equal(legacy.results[0].record.data.billing_anchor_day, 22)
+  // payments 是独立同步 kind：服务端必须接受并原样保存付款流水记录
+  const payPush = await api.push({
+    epoch: caps.epoch, device_id: 'legacy-apk',
+    operations: [{ op_id: 'pay-1', id: crypto.randomUUID(), kind: 'payments',
+      base_version: 0, data: { subscription_id: record.id, name_snapshot: 'VPS offline', paid_date: '2026-11-01', amount: 10, currency: 'CNY', amount_in_base: 10, type: 'legacy', operation_id: 'legacy-initial-x' } }],
+  })
+  assert.equal(payPush.results[0].record.kind, 'payments')
+  assert.equal(payPush.results[0].record.data.type, 'legacy')
   const preflight = await mf.dispatchFetch(base + '/api/sync/v1/push', {
     method: 'OPTIONS',
     headers: { Origin: 'https://localhost' },

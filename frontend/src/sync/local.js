@@ -1,6 +1,6 @@
 import { edit, emptySync, synchronize, resolveConflict } from './engine.js'
 import { createTransport, serverUrl } from './transport.js'
-const kinds = { categories: 'categories', 'payment-methods': 'payment_methods', bundles: 'bundles', currencies: 'currencies', subscriptions: 'subscriptions' }
+const kinds = { categories: 'categories', 'payment-methods': 'payment_methods', bundles: 'bundles', currencies: 'currencies', subscriptions: 'subscriptions', payments: 'payments' }
 const relations = { category_id: 'categories', payment_method_id: 'payment-methods', bundle_id: 'bundles' }
 const clone = value => structuredClone(value)
 const prefs = ['base_currency', 'monthly_budget', 'notify_settings', 'category_order']
@@ -40,6 +40,7 @@ export async function createLocal(store, storage, changed, transportFactory = cr
       delete data.category_name; delete data.monthly_cost; delete data.days_until_renewal
       for (const [field, target] of Object.entries(relations)) data[field] = identity(target, row[field])
     }
+    if (kind === 'payments') data.subscription_id = identity('subscriptions', row.subscription_id)
     if (kind === 'currencies') { data.rate_base = doc.exchangeBase || 'CNY'; data.rate_to_base = store.state.rates[row.code] ?? null }
     return data
   }
@@ -103,6 +104,7 @@ export async function createLocal(store, storage, changed, transportFactory = cr
         if (record.kind !== 'currencies') data.id = Number(localIds[record.id])
         if (/^\/(static\/icons|api\/icons\/library)\//.test(data.icon || '') && doc.link) data.icon = doc.iconCache[record.id]?.source === data.icon ? doc.iconCache[record.id].data : doc.link.server + data.icon
         if (record.kind === 'subscriptions') for (const [property] of Object.entries(relations)) data[property] = data[property] ? Number(localIds[data[property]]) || null : null
+        if (record.kind === 'payments') data.subscription_id = data.subscription_id ? Number(localIds[data.subscription_id]) || null : null
         if (record.kind === 'currencies') { if (data.rate_to_base > 0) state.rates[data.code] = data.rate_to_base; delete data.rate_base; delete data.rate_to_base }
         state[field].push(data)
       } else if (record.kind === 'preferences') {

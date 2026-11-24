@@ -13,6 +13,7 @@ const kinds = new Set([
   'bundles',
   'currencies',
   'preferences',
+  'payments',
 ])
 const identifier = /^[A-Za-z0-9_-]{1,64}$/
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i

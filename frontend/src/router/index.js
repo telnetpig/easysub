@@ -11,6 +11,7 @@ const routes = [
       { path: '', redirect: '/dashboard' },
       { path: 'dashboard', component: () => import('../views/Dashboard.vue') },
       { path: 'subscriptions', component: () => import('../views/Subscriptions.vue') },
+      { path: 'subscriptions/:id', component: () => import('../views/SubscriptionDetail.vue') },
       { path: 'calendar', component: () => import('../views/Calendar.vue') },
       { path: 'reports', component: () => import('../views/Reports.vue') },
       { path: 'notifications', component: () => import('../views/Notifications.vue') },
@@ -45,7 +46,7 @@ async function checkConfigured() {
 }
 
 router.beforeEach(async (to) => {
-  if (import.meta.env.VITE_WORKER_WEB && !['/', '/login', '/dashboard', '/subscriptions', '/calendar', '/reports', '/notifications', '/logs', '/settings'].includes(to.path)) return '/dashboard'
+  if (import.meta.env.VITE_WORKER_WEB && !['/', '/login', '/dashboard', '/subscriptions', '/calendar', '/reports', '/notifications', '/logs', '/settings'].includes(to.path) && !to.path.startsWith('/subscriptions/')) return '/dashboard'
   const isConfigured = import.meta.env.VITE_WORKER_WEB || await checkConfigured()
 
   // 未配置数据库：强制进入安装向导

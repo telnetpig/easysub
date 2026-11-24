@@ -279,6 +279,21 @@
               </select>
             </div>
           </div>
+          <div class="row" v-if="form.billing_type === 'recurring'">
+            <div style="flex:1">
+              <label for="sf-premium">{{ t('sub.premium') }}</label>
+              <input id="sf-premium" v-model.number="form.premium_amount" type="number" step="0.01" />
+            </div>
+            <div style="flex:1">
+              <label for="sf-remaining">{{ t('sub.remaining') }}</label>
+              <input id="sf-remaining" v-model.number="form.remaining_value" type="number" step="0.01" :placeholder="form.amount" />
+            </div>
+            <div style="flex:1">
+              <label>{{ t('sub.firstCycle') }}</label>
+              <div class="num" style="padding:8px 0">{{ firstCycle.toFixed(2) }} {{ form.currency }}</div>
+              <button type="button" class="btn ghost sm" @click="estimateRemaining">{{ t('sub.estimateRemaining') }}</button>
+            </div>
+          </div>
         </div>
 
         <div class="block">
@@ -309,11 +324,11 @@
           </div>
           <div class="row">
             <div style="flex:1">
-              <label for="sf-start">{{ t('sub.startDate') }}</label>
+              <label for="sf-start">{{ t('sub.startDate') }}（{{ t('sub.startHint') }}）</label>
               <input id="sf-start" v-model="form.start_date" type="date" />
             </div>
             <div style="flex:1" v-if="form.billing_type === 'recurring'">
-              <label for="sf-next">{{ t('sub.nextRenewal') }}</label>
+              <label for="sf-next">{{ t('sub.nextRenewal') }}（{{ t('sub.nextHint') }}）</label>
               <input id="sf-next" v-model="form.next_renewal_date" type="date" />
             </div>
           </div>
@@ -540,7 +555,7 @@ const soonN = computed(() => subs.value.filter((s) => statusOf(s) === 'soon').le
 
 function blank() {
   return {
-    id: null, name: '', plan: '', icon: '', amount: 0, currency: 'CNY',
+    id: null, name: '', plan: '', icon: '', amount: 0, premium_amount: 0, remaining_value: null, currency: 'CNY',
     category_id: null, payment_method_id: null, bundle_id: null, billing_type: 'recurring',
     cycle: 'month', cycle_count: 1, start_date: todayYMD(),
     next_renewal_date: '', end_date: null, url: '', notes: '', remark: '', ipv4: '', ipv6: '',
@@ -550,17 +565,32 @@ function blank() {
   }
 }
 
-let suppressAuto = false
-function recomputeNext() {
-  if (form.value.billing_type !== 'recurring') { form.value.next_renewal_date = ''; return }
-  if (form.value.start_date) {
-    form.value.next_renewal_date = addCycle(form.value.start_date, form.value.cycle, form.value.cycle_count)
+// 下次续费日期不再自动推导：由用户按原周期手动填写（开始日期是支付实际发生日期，收购场景下不是周期起点）
+const firstCycle = computed(() => {
+  const f = form.value
+  if (f.billing_type === 'one_time') return Number(f.amount) || 0
+  const remaining = f.remaining_value == null || f.remaining_value === '' ? Number(f.amount) || 0 : Number(f.remaining_value) || 0
+  return (Number(f.premium_amount) || 0) + remaining
+})
+function minusOneCycle(ymd, cycle, count) {
+  const [y, m, d] = ymd.split('-').map(Number)
+  if (cycle === 'day' || cycle === 'week') {
+    const dt = new Date(Date.UTC(y, m - 1, d)); dt.setUTCDate(dt.getUTCDate() - (cycle === 'week' ? 7 : 1) * count)
+    return dt.toISOString().slice(0, 10)
   }
+  const idx = (m - 1) - (cycle === 'year' ? 12 : 1) * count
+  const yy = y + Math.floor(idx / 12), mm = ((idx % 12) + 12) % 12 + 1
+  const dim = new Date(Date.UTC(yy, mm, 0)).getUTCDate()
+  return `${yy}-${String(mm).padStart(2, '0')}-${String(Math.min(d, dim)).padStart(2, '0')}`
 }
-watch(
-  () => [form.value.start_date, form.value.cycle, form.value.cycle_count, form.value.billing_type],
-  () => { if (!suppressAuto && showForm.value) recomputeNext() }
-)
+function estimateRemaining() {
+  const f = form.value
+  if (!f.start_date || !f.next_renewal_date) return
+  const days = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000)
+  const remain = days(f.start_date, f.next_renewal_date)
+  const full = days(minusOneCycle(f.next_renewal_date, f.cycle, f.cycle_count), f.next_renewal_date)
+  if (remain > 0 && full > 0) f.remaining_value = Math.round((Number(f.amount) || 0) * remain / full * 100) / 100
+}
 
 /* ---------- 分组与拖拽排序 ---------- */
 // orderMap: { catKey: [subId, ...] } ; catOrder: [catKey, ...]
@@ -730,19 +760,16 @@ function openNew() {
   form.value = blank(); formErr.value = ''; bundleMode.value = 'none'
   newBundleName.value = ''; suggestions.value = []; showForm.value = true
   newMember.value = ''; iconUrl.value = ''
-  recomputeNext()
   initialForm = formSnapshot()
 }
 function openEdit(s) {
-  suppressAuto = true
-  form.value = { ...s, next_renewal_date: s.next_renewal_date || '', family_members: [...(s.family_members || [])] }
+  form.value = { ...s, premium_amount: s.premium_amount ?? 0, remaining_value: s.remaining_value ?? null, next_renewal_date: s.next_renewal_date || '', family_members: [...(s.family_members || [])] }
   formErr.value = ''; suggestions.value = []
   bundleMode.value = s.bundle_id ? 'join' : 'none'
   newBundleName.value = ''
   newMember.value = ''; iconUrl.value = ''
   showForm.value = true
   initialForm = formSnapshot()
-  nextTick(() => { suppressAuto = false })
 }
 
 function onNameInput() {
@@ -857,7 +884,10 @@ async function save() {
       form.value.bundle_id = null
     }
     const payload = { ...form.value }
+    if (payload.billing_type === 'recurring' && !payload.next_renewal_date) { formErr.value = '请填写下次续费日期'; saving.value = false; return }
     if (!payload.next_renewal_date) delete payload.next_renewal_date
+    if (payload.remaining_value === '' || payload.remaining_value == null) payload.remaining_value = null
+    if (payload.premium_amount === '' || payload.premium_amount == null) payload.premium_amount = 0
     // 空日期串转 null，避免后端日期解析报错
     for (const k of ['trial_end', 'cancel_by']) if (!payload[k]) payload[k] = null
     for (const k of ['card_last4', 'card_expiry']) if (!payload[k]) payload[k] = null

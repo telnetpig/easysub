@@ -3,7 +3,7 @@ import { passwordOK } from './profile.js'
 import { adminPage } from './admin.js'
 import { Failure } from './sync.js'
 
-const collections = { subscriptions: 'subscriptions', categories: 'categories', 'payment-methods': 'payment_methods', currencies: 'currencies', bundles: 'bundles' }
+const collections = { subscriptions: 'subscriptions', categories: 'categories', 'payment-methods': 'payment_methods', currencies: 'currencies', bundles: 'bundles', payments: 'payments' }
 const references = ['category_id', 'payment_method_id', 'bundle_id']
 
 // The original desktop UI uses numeric IDs. The first sequence number is a
@@ -29,6 +29,7 @@ async function readDesktop(db, username) {
     }
     if (row.kind === 'subscriptions')
       for (const key of references) data[key] = byUuid.get(data[key]) ?? null
+    if (row.kind === 'payments') data.subscription_id = byUuid.get(data.subscription_id) ?? null
     if (row.kind === 'currencies' && data.rate_to_base > 0) state.rates[data.code] = data.rate_to_base
     state[field].push({ ...data, id: row.web_id })
   }
@@ -47,8 +48,8 @@ async function readDesktop(db, username) {
 export async function desktop(req, env, url) {
   const method = req.method.toLowerCase(), path = url.pathname
   if (['/api/logs', '/api/worker/notifications', '/api/worker/scan', '/api/worker/settings'].includes(path)) return adminPage(req, env, url)
-  const read = /^\/api\/(auth\/me|dashboard|subscriptions(?:\/export\.csv)?|categories|payment-methods|currencies|bundles|icons\/library|reports\/[\w.-]+)$/
-  const write = { post: /^\/api\/(subscriptions(?:\/(reorder|import-csv|\d+\/renew))?|bundles)$/, put: /^\/api\/subscriptions\/\d+$/, delete: /^\/api\/subscriptions\/\d+$/ }
+  const read = /^\/api\/(auth\/me|dashboard|subscriptions(?:\/export\.csv)?|payments(?:\/\d+)?|categories|payment-methods|currencies|bundles|icons\/library|reports\/[\w.-]+)$/
+  const write = { post: /^\/api\/(subscriptions(?:\/(reorder|import-csv|\d+\/renew))?|bundles|payments)$/, put: /^\/api\/(subscriptions|payments)\/\d+$/, delete: /^\/api\/(subscriptions|payments)\/\d+$/ }
   const extra = (method==='get' && ['/api/backup/export','/api/currencies/rate-table'].includes(path)) ||
     (method==='post' && path==='/api/backup/import') || (method==='patch' && path==='/api/me')
   if (!extra && !(method === 'get' ? read : write[method])?.test(path)) throw new Failure(404, '接口不存在')
@@ -60,8 +61,8 @@ export async function desktop(req, env, url) {
     throw new Failure(409, '此订阅已更新，请刷新后重新编辑')
   if (method === 'delete' && !await passwordOK(env,body.password)) throw new Failure(403, '密码错误')
   if(path==='/api/backup/export') {
-    const {subscriptions,categories,payment_methods,bundles,currencies}=store.state
-    return {subscriptions,categories,payment_methods,bundles,currencies}
+    const {subscriptions,categories,payment_methods,bundles,currencies,payments}=store.state
+    return {subscriptions,categories,payment_methods,bundles,currencies,payments}
   }
   if(path==='/api/me' && method==='patch') {
     const allowedThemes=['light','dark','ocean','purple','forest','auto']
@@ -80,7 +81,7 @@ export async function desktop(req, env, url) {
     return (await readDesktop(env.DB,env.ADMIN_USERNAME)).store.state.user
   }
   const original = new Map()
-  for (const kind of ['subscriptions', 'categories', 'payment_methods','bundles','currencies'])
+  for (const kind of ['subscriptions', 'categories', 'payment_methods','bundles','currencies','payments'])
     for (const row of store.state[kind]) original.set(row.id, JSON.stringify(row))
   let value
   try {
@@ -97,7 +98,7 @@ export async function desktop(req, env, url) {
   if (method === 'get') return path.endsWith('.csv') ? new Response(value, { headers: { 'Content-Type': 'text/csv;charset=utf-8' } }) : value
 
   const changed = [], uuids = new Map([...byNumber].map(([n, row]) => [n, row.id]))
-  for (const kind of ['categories','payment-methods','bundles','currencies','subscriptions']) {
+  for (const kind of ['categories','payment-methods','bundles','currencies','subscriptions','payments']) {
     for (const row of store.state[collections[kind]]) {
       if (!uuids.has(row.id)) uuids.set(row.id, crypto.randomUUID())
       if (original.get(row.id) !== JSON.stringify(row)) changed.push({ kind, row })
@@ -114,6 +115,7 @@ export async function desktop(req, env, url) {
     delete data._version
     if (kind === 'subscriptions' && !deleted)
       for (const key of references) data[key] = uuids.get(data[key]) ?? null
+    if (kind === 'payments' && !deleted) data.subscription_id = uuids.get(data.subscription_id) ?? null
     // UNIQUE(id,version) aborts the whole D1 batch on a concurrent write.
     return env.DB.prepare('INSERT INTO changes(id,kind,version,deleted,data,device,created_at) VALUES(?,?,?,?,?,?,strftime(\'%Y-%m-%dT%H:%M:%fZ\',\'now\')) RETURNING seq')
       .bind(uuids.get(row.id), kind, (prior?.version || 0) + 1, Number(!!deleted), JSON.stringify(data), 'desktop')
