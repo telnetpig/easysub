@@ -151,6 +151,14 @@ test('original web/Android sync clients, lost response replay, and renewal deliv
   assert.ok(paysAfterDel.some(p => p.name_snapshot === 'KeepPays'), '普通删除应保留付款流水')
   assert.ok(!paysAfterDel.some(p => p.name_snapshot === 'PurgePays'), 'purge 删除应连同付款流水删除')
   assert.equal((await api.request('/api/subscriptions')).length, 1)
+  // 单条付款删除（七期：实际支出明细行删除按钮背后的接口）：带密码可删，删后列表不再包含
+  const payCreate = await api.request('/api/payments', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ subscription_id: created.id, paid_date: '2026-11-05', amount: 7, currency: 'CNY', type: 'backfill' }),
+  })
+  assert.ok((await api.request('/api/payments')).some(p => p.id === payCreate.id))
+  await api.request('/api/payments/' + payCreate.id, { method: 'DELETE', body: JSON.stringify({ password: 'local-test-only' }) })
+  assert.ok(!(await api.request('/api/payments')).some(p => p.id === payCreate.id))
   const preflight = await mf.dispatchFetch(base + '/api/sync/v1/push', {
     method: 'OPTIONS',
     headers: { Origin: 'https://localhost' },

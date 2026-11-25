@@ -14,6 +14,7 @@
                 <span class="pay-type">{{ payType(p.type) }}</span>
                 <span class="num" :class="{ refund: p.amount < 0 }">{{ Number(p.amount).toFixed(2) }} {{ p.currency }}</span>
                 <span v-if="p.currency !== base" class="num muted">≈ {{ Number(p.base_amount).toFixed(2) }} {{ base }}</span>
+                <button v-if="!androidPreview" class="pay-del" :title="t('sub.delete')" :aria-label="t('sub.delete')" @click.prevent.stop="askDelete(p)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>
               </component>
             </li>
           </ul>
@@ -27,19 +28,32 @@
             <span class="pay-type">{{ payType(p.type) }}</span>
             <span class="num" :class="{ refund: p.amount < 0 }">{{ Number(p.amount).toFixed(2) }} {{ p.currency }}</span>
             <span v-if="p.currency !== base" class="num muted">≈ {{ Number(p.base_amount).toFixed(2) }} {{ base }}</span>
+            <button v-if="!androidPreview" class="pay-del" :title="t('sub.delete')" :aria-label="t('sub.delete')" @click.prevent.stop="askDelete(p)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>
           </component>
         </li>
       </ul>
       <p v-if="loaded && !totalRows" class="muted">{{ t('reports.noData') }}</p>
     </section>
+    <BaseModal v-if="delTarget" style="width:420px" @close="closeDelete" v-slot="{ titleId }">
+      <h3 :id="titleId">{{ t('spend.delTitle') }}</h3>
+      <p style="font-size:14px;line-height:1.6">{{ t('spend.delTip', { name: delTarget.name_snapshot || subName(delTarget), date: delTarget.paid_date, amount: Number(delTarget.amount).toFixed(2) + ' ' + delTarget.currency }) }}</p>
+      <input v-model="pwd" type="password" autocomplete="current-password" :aria-label="t('sub.pwdPh')" :placeholder="t('sub.pwdPh')" @keyup.enter="confirmDelete" />
+      <p v-if="err" class="del-err" role="alert">{{ err }}</p>
+      <div class="row" style="justify-content:flex-end;margin-top:16px">
+        <button class="btn ghost" @click="closeDelete">{{ t('sub.cancel') }}</button>
+        <button class="btn danger" :disabled="deleting || !pwd" @click="confirmDelete">{{ t('sub.delete') }}</button>
+      </div>
+    </BaseModal>
   </div>
 </template>
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, inject, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api from '../api'
+import BaseModal from '../components/BaseModal.vue'
 const route = useRoute(), { t } = useI18n()
+const androidPreview = inject('preview', null)
 const month = computed(() => /^\d{4}-\d{2}$/.test(route.query.month || '') ? route.query.month : null)
 const year = computed(() => month.value ? month.value.slice(0, 4) : (/^\d{4}$/.test(route.query.year || '') ? route.query.year : String(new Date().getFullYear())))
 const period = computed(() => month.value || year.value)
@@ -60,10 +74,31 @@ const groups = computed(() => {
   }
   return [...byMonth.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([m, rs]) => ({ month: m, rows: rs, subtotal: rs.reduce((a, p) => a + (Number(p.base_amount) || 0), 0) }))
 })
+async function loadPayments() {
+  try { rows.value = (await api.get('/api/payments', { params: { year: year.value } })).data } catch { rows.value = [] }
+}
+// 单条付款删除（桌面版）：密码确认后调 DELETE /api/payments/<id>，删完刷新列表与合计
+const delTarget = ref(null), pwd = ref(''), err = ref(''), deleting = ref(false)
+function askDelete(p) { delTarget.value = p; pwd.value = ''; err.value = '' }
+function closeDelete() { delTarget.value = null }
+async function confirmDelete() {
+  if (!delTarget.value || deleting.value || !pwd.value) return
+  deleting.value = true
+  err.value = ''
+  try {
+    await api.delete(`/api/payments/${delTarget.value.id}`, { data: { password: pwd.value } })
+    delTarget.value = null
+    await loadPayments()
+  } catch (e) {
+    err.value = e.response?.data?.detail || 'Error'
+  } finally {
+    deleting.value = false
+  }
+}
 onMounted(async () => {
   try { base.value = (await api.get('/api/auth/me')).data.base_currency || 'CNY' } catch { /* keep default */ }
   try { subs.value = (await api.get('/api/subscriptions')).data } catch { subs.value = [] }
-  try { rows.value = (await api.get('/api/payments', { params: { year: year.value } })).data } catch { rows.value = [] }
+  await loadPayments()
   loaded.value = true
 })
 </script>
@@ -78,4 +113,7 @@ a.pay-row:hover .pay-name { text-decoration: underline; }
 .pay-name { font-weight: 600; }
 .pay-type { font-size: 11px; color: var(--text-faint); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
 .pay-row .refund { color: var(--late); }
+.pay-del { margin-left: auto; background: none; border: 0; color: var(--text-faint); cursor: pointer; padding: 2px 4px; display: inline-flex; align-items: center; }
+.pay-del:hover { color: var(--late); }
+.del-err { color: var(--late); font-size: 13px; }
 </style>

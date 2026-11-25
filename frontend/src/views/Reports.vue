@@ -46,7 +46,7 @@
             <div v-if="!androidPreview || segments.length <= 4" class="donut" :style="donutStyle" role="img" :aria-label="t('reports.byCategory')">
               <div class="donut-hole">
                 <div class="dh-v num">{{ (insights.monthly_total || 0).toFixed(0) }}</div>
-                <div class="dh-l">{{ cur }} {{ t('reports.monthly') }}</div>
+                <div class="dh-l">{{ cur }} {{ t('reports.donutMonthly') }}</div>
               </div>
             </div>
             <div v-if="!androidPreview || segments.length <= 4" class="legend">
@@ -177,7 +177,7 @@
         <div class="card">
           <h3 class="sh split">
             <span class="sh"><span class="ico" v-html="icon('renew')"></span>{{ t('reports.recurringSubs') }}</span>
-            <span class="total num">{{ cur }} {{ (detail.recurring_monthly_total || 0).toFixed(2) }} / {{ t('reports.monthly') }}</span>
+            <span class="total num">{{ cur }} {{ (detail.recurring_monthly_total || 0).toFixed(2) }} / {{ t('reports.monthlySum') }}</span>
           </h3>
           <div class="table-wrap">
             <table>
