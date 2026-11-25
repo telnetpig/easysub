@@ -9,7 +9,7 @@
           <span v-if="!lateList.length && !soonCount" class="sum ok">{{ t('dashboard.summaryClear') }}</span>
         </p>
       </div>
-      <router-link v-if="!androidPreview" to="/subscriptions?new=1" class="btn"><span v-html="icon('plus')"></span>{{ t('sub.add') }}</router-link>
+      <button v-if="!androidPreview" class="btn" @click="subForm?.openNew()"><span v-html="icon('plus')"></span>{{ t('sub.add') }}</button>
     </header>
 
     <div v-if="loading" class="card skeleton" aria-busy="true"></div>
@@ -175,6 +175,7 @@
         </div>
       </section>
     </template>
+    <SubscriptionForm ref="subForm" @saved="loadAll" />
   </div>
 </template>
 
@@ -189,6 +190,7 @@ import { upcomingRenewals } from '../android-preview/renewal-desk.js'
 import MobileTimeline from '../android-preview/MobileTimeline.vue'
 import { daysLeft, lifeBar, statusOf } from '../lifeline'
 import SubIcon from '../components/SubIcon.vue'
+import SubscriptionForm from '../components/SubscriptionForm.vue'
 
 const { t } = useI18n()
 const auth = useAuth()
@@ -341,8 +343,8 @@ const donutStyle = computed(() => {
   return { background: `conic-gradient(${stops.join(',')})` }
 })
 
-onMounted(async () => {
-  window.addEventListener('resize', measure)
+const subForm = ref(null)
+async function loadAll() {
   const [d, ins, exp, subs, c] = await Promise.all([
     api.get('/api/dashboard'),
     api.get('/api/reports/insights').catch(() => ({ data: { breakdown: [] } })),
@@ -357,6 +359,10 @@ onMounted(async () => {
   cats.value = c.data || []
   loading.value = false
   nextTick(measure)
+}
+onMounted(() => {
+  window.addEventListener('resize', measure)
+  loadAll()
 })
 onBeforeUnmount(() => window.removeEventListener('resize', measure))
 </script>

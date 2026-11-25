@@ -5,7 +5,7 @@
   传给组件的 class / style 落在 .modal 上（如 style="width:460px"），遮罩额外的类用 mask-class。
 -->
 <template>
-  <div class="modal-mask" :class="maskClass" @click.self="emit('close')">
+  <div class="modal-mask" :class="maskClass" @mousedown="onMaskDown" @click="onMaskClick">
     <div ref="box" class="modal" :class="{ 'android-page': androidPreview && page }" v-bind="$attrs" role="dialog" aria-modal="true" :aria-labelledby="titleId"
          tabindex="-1" @keydown="onKey">
       <header v-if="androidPreview" class="mobile-modal-header">
@@ -31,6 +31,16 @@ const { t } = useI18n()
 const titleId = useId()
 const box = ref(null)
 let opener = null
+
+// 遮罩关闭必须「按下与松开都在遮罩上」：在弹窗内按下、拖到遮罩上松开时，
+// 浏览器会把 click 记在共同祖先（遮罩）上，只判 click.self 会误关（选字拖出弹窗即中招）
+let downOnMask = false
+function onMaskDown(e) { downOnMask = e.target === e.currentTarget }
+function onMaskClick(e) {
+  const close = e.target === e.currentTarget && downOnMask
+  downOnMask = false
+  if (close) emit('close')
+}
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), ' +
   'textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
