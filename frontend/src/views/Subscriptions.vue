@@ -279,21 +279,47 @@
               </select>
             </div>
           </div>
-          <div class="row" v-if="form.billing_type === 'recurring'">
-            <div style="flex:1">
-              <label for="sf-premium">{{ t('sub.premium') }}</label>
-              <input id="sf-premium" v-model.number="form.premium_amount" type="number" step="0.01" />
+          <template v-if="form.billing_type === 'recurring'">
+            <div class="row">
+              <div style="flex:1">
+                <label for="sf-premium">{{ t('sub.premium') }}</label>
+                <input id="sf-premium" v-model.number="form.premium_amount" type="number" step="0.01" />
+              </div>
+              <div style="flex:1">
+                <label :aria-hidden="true">&nbsp;</label>
+                <select v-model="form.currency" :aria-label="t('sub.currency')">
+                  <option v-for="c in currencies" :key="c.code" :value="c.code">{{ androidPreview ? currencyName(c, locale) : c.code + ' ' + c.symbol }}</option>
+                </select>
+              </div>
             </div>
-            <div style="flex:1">
-              <label for="sf-remaining">{{ t('sub.remaining') }}</label>
-              <input id="sf-remaining" v-model.number="form.remaining_value" type="number" step="0.01" :placeholder="form.amount" />
+            <div class="row">
+              <div style="flex:1">
+                <label for="sf-remaining">{{ t('sub.remaining') }}</label>
+                <input id="sf-remaining" v-model.number="form.remaining_value" type="number" step="0.01" :placeholder="form.amount" />
+              </div>
+              <div style="flex:1">
+                <label :aria-hidden="true">&nbsp;</label>
+                <select v-model="form.currency" :aria-label="t('sub.currency')">
+                  <option v-for="c in currencies" :key="c.code" :value="c.code">{{ androidPreview ? currencyName(c, locale) : c.code + ' ' + c.symbol }}</option>
+                </select>
+              </div>
+              <div style="align-self:end;padding-bottom:2px">
+                <button type="button" class="btn ghost sm" @click="estimateRemaining">{{ t('sub.estimateRemaining') }}</button>
+              </div>
             </div>
-            <div style="flex:1">
-              <label>{{ t('sub.firstCycle') }}</label>
-              <div class="num" style="padding:8px 0">{{ firstCycle.toFixed(2) }} {{ form.currency }}</div>
-              <button type="button" class="btn ghost sm" @click="estimateRemaining">{{ t('sub.estimateRemaining') }}</button>
+            <div class="row">
+              <div style="flex:1">
+                <label>{{ t('sub.firstCycle') }}</label>
+                <div class="num" style="padding:8px 0">{{ firstCycle.toFixed(2) }}</div>
+              </div>
+              <div style="flex:1">
+                <label :aria-hidden="true">&nbsp;</label>
+                <select v-model="form.currency" :aria-label="t('sub.currency')">
+                  <option v-for="c in currencies" :key="c.code" :value="c.code">{{ androidPreview ? currencyName(c, locale) : c.code + ' ' + c.symbol }}</option>
+                </select>
+              </div>
             </div>
-          </div>
+          </template>
         </div>
 
         <div class="block">
@@ -335,7 +361,7 @@
           <div class="row" v-if="form.billing_type === 'recurring'">
             <div style="flex:1">
               <label for="sf-remind">{{ t('sub.remindDays') }}</label>
-              <input id="sf-remind" v-model="form.remind_days_before" placeholder="7,6,5,4,3,2,1" />
+              <input id="sf-remind" v-model="form.remind_days_before" placeholder="7,6,5,4,3,2,1,0,-1,-2,-3" />
             </div>
             <div style="flex:1">
               <label for="sf-active">{{ t('sub.active') }}</label>
@@ -559,7 +585,7 @@ function blank() {
     category_id: null, payment_method_id: null, bundle_id: null, billing_type: 'recurring',
     cycle: 'month', cycle_count: 1, start_date: todayYMD(),
     next_renewal_date: '', end_date: null, url: '', notes: '', remark: '', ipv4: '', ipv6: '',
-    remind_days_before: '7,6,5,4,3,2,1', auto_renew: true, is_active: true,
+    remind_days_before: '7,6,5,4,3,2,1,0,-1,-2,-3', auto_renew: true, is_active: true,
     show_in_calendar: true, family_members: [],
     trial_end: null, cancel_by: null, card_last4: '', card_expiry: ''
   }
@@ -1044,7 +1070,8 @@ onMounted(async () => {
   bundles.value = b.data
   iconLib.value = lib.data
   await load()
-  if (androidPreview) {
+  if (route.query.new) openNew()
+  else {
     const target = subs.value.find(s => s.id === Number(route.query.edit || route.query.renew || route.query.delete))
     if (target && route.query.edit) openEdit(target)
     else if (target && route.query.renew) askRenew(target)

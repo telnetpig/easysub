@@ -67,7 +67,7 @@ export async function remind(env, time, send = fetch) {
           ' · ' +
           sub.next_renewal_date +
           ' · ' +
-          (days === 0 ? '今天到期' : '还有 ' + days + ' 天'),
+          (days === 0 ? '今天到期' : days < 0 ? '已过期 ' + (-days) + ' 天' : '还有 ' + days + ' 天'),
       })
   }
   const cfg=await config(env)

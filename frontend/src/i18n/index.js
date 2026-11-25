@@ -11,6 +11,7 @@ const zh = {
     done: '配置完成，正在跳转登录...'
   },
   nav: { more: '更多', dashboard: '仪表盘', subscriptions: '订阅管理', calendar: '日历', reports: '报表分析', notifications: '通知中心', notifyConfig: '通知配置', logs: '实时日志', settings: '设置', users: '用户管理', logout: '退出' },
+  spend: { title: '支出明细', total: '合计', subtotal: '小计' },
   notifyCfg: {
     title: '通知', save: '保存通知配置', test: '测试通知', saved: '已保存', testOk: '测试通知已发送',
     tgApiBase: 'TG API 反代（可选）', httpProxy: 'HTTP 代理（可选）',
@@ -104,7 +105,7 @@ const zh = {
     premium: '溢价金额', remaining: '剩余价值', firstCycle: '首期金额', estimateRemaining: '按剩余天数估算',
     startHint: '支付实际发生日期', nextHint: '手动填写日期',
     payHistory: '付款历史', payAdd: '补计付款', payRefund: '登记回款', payDate: '付款日期', payNote: '备注（选填）', payDelete: '删除这条付款记录？',
-    payInitial: '首付', payRenewal: '续费', payBackfill: '补计', payOneTime: '买断', payLegacy: '存量播种', payRefundShort: '回款', detailTitle: '订阅详情',
+    payInitial: '首付', payRenewal: '续费', payBackfill: '补计', payOneTime: '买断', payLegacy: '存量播种', payRefundShort: '回款', detailTitle: '订阅详情', notFound: '未找到该订阅',
     category: '分类', payment: '付款方式', billingType: '计费类型', recurring: '周期订阅', oneTime: '一次性买断',
     cycle: '周期', cycleCount: '每', day: '天', week: '周', month: '月', year: '年',
     startDate: '开始日期', nextRenewal: '下次续费', endDate: '结束日期', url: '链接', notes: '备注',
@@ -213,6 +214,7 @@ const en = {
     done: 'Done, redirecting to login...'
   },
   nav: { more: 'More', dashboard: 'Dashboard', subscriptions: 'Subscriptions', calendar: 'Calendar', reports: 'Reports', notifications: 'Notifications', notifyConfig: 'Notify Channels', logs: 'Live Logs', settings: 'Settings', users: 'Users', logout: 'Logout' },
+  spend: { title: 'Spending details', total: 'Total', subtotal: 'Subtotal' },
   notifyCfg: {
     title: 'Notifications', save: 'Save config', test: 'Test', saved: 'Saved', testOk: 'Test notification sent',
     tgApiBase: 'TG API proxy (optional)', httpProxy: 'HTTP proxy (optional)',
@@ -305,7 +307,7 @@ const en = {
     premium: 'Premium', remaining: 'Remaining value', firstCycle: 'First-cycle amount', estimateRemaining: 'Estimate by remaining days',
     startHint: 'Date the payment actually occurred', nextHint: 'Enter manually',
     payHistory: 'Payment history', payAdd: 'Add past payment', payRefund: 'Record refund / resale', payDate: 'Payment date', payNote: 'Note (optional)', payDelete: 'Delete this payment record?',
-    payInitial: 'Initial', payRenewal: 'Renewal', payBackfill: 'Backfill', payOneTime: 'Buyout', payLegacy: 'Seeded', payRefundShort: 'Refund', detailTitle: 'Subscription details',
+    payInitial: 'Initial', payRenewal: 'Renewal', payBackfill: 'Backfill', payOneTime: 'Buyout', payLegacy: 'Seeded', payRefundShort: 'Refund', detailTitle: 'Subscription details', notFound: 'Subscription not found',
     category: 'Category', payment: 'Payment', billingType: 'Billing', recurring: 'Recurring', oneTime: 'One-time',
     cycle: 'Cycle', cycleCount: 'Every', day: 'day', week: 'week', month: 'month', year: 'year',
     startDate: 'Start', nextRenewal: 'Next renewal', endDate: 'End', url: 'URL', notes: 'Notes',
@@ -414,6 +416,7 @@ const ru = {
     done: 'Готово, переход ко входу...'
   },
   nav: { more: 'Ещё', dashboard: 'Панель', subscriptions: 'Подписки', calendar: 'Календарь', reports: 'Отчёты', notifications: 'Уведомления', notifyConfig: 'Каналы', logs: 'Логи', settings: 'Настройки', users: 'Пользователи', logout: 'Выход' },
+  spend: { title: 'Детализация расходов', total: 'Итого', subtotal: 'Подитог' },
   notifyCfg: {
     title: 'Уведомления', save: 'Сохранить', test: 'Тест', saved: 'Сохранено', testOk: 'Тестовое уведомление отправлено',
     tgApiBase: 'TG API прокси (опц.)', httpProxy: 'HTTP прокси (опц.)',
@@ -506,7 +509,7 @@ const ru = {
     premium: 'Наценка', remaining: 'Остаточная стоимость', firstCycle: 'Сумма первого периода', estimateRemaining: 'Оценить по оставшимся дням',
     startHint: 'Дата фактической оплаты', nextHint: 'Указывается вручную',
     payHistory: 'История платежей', payAdd: 'Добавить платёж', payRefund: 'Возврат / перепродажа', payDate: 'Дата платежа', payNote: 'Заметка (необязательно)', payDelete: 'Удалить эту запись о платеже?',
-    payInitial: 'Первый платёж', payRenewal: 'Продление', payBackfill: 'Внесён вручную', payOneTime: 'Выкуп', payLegacy: 'Импорт истории', payRefundShort: 'Возврат', detailTitle: 'Подробности подписки',
+    payInitial: 'Первый платёж', payRenewal: 'Продление', payBackfill: 'Внесён вручную', payOneTime: 'Выкуп', payLegacy: 'Импорт истории', payRefundShort: 'Возврат', detailTitle: 'Подробности подписки', notFound: 'Подписка не найдена',
     category: 'Категория', payment: 'Оплата', billingType: 'Тип', recurring: 'Регулярная', oneTime: 'Разовая',
     cycle: 'Цикл', cycleCount: 'Каждые', day: 'день', week: 'неделя', month: 'месяц', year: 'год',
     startDate: 'Начало', nextRenewal: 'Продление', endDate: 'Конец', url: 'Ссылка', notes: 'Заметки',

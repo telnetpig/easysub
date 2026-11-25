@@ -34,7 +34,7 @@ function normalize(s, today, opts = {}) {
     plan: null, icon: null, url: null, notes: null, remark: null, ipv4: null, ipv6: null,
     category_id: null, payment_method_id: null, bundle_id: null, start_date: today, end_date: null,
     billing_anchor_day: null, next_renewal_date: today, last_renewed_at: null, trial_end: null, cancel_by: null,
-    card_last4: '', card_expiry: '', family_members: [], remind_days_before: '7,6,5,4,3,2,1',
+    card_last4: '', card_expiry: '', family_members: [], remind_days_before: '7,6,5,4,3,2,1,0,-1,-2,-3',
     is_active: true, auto_renew: true, show_in_calendar: true, sort: 0, created_at: new Date().toISOString(), ...s }
   if (typeof out.name !== 'string' || !out.name.trim()) throw new Error('请输入服务名称')
   if (!Number.isFinite(Number(out.amount)) || Number(out.amount) < 0) throw new Error('金额必须是非负数')

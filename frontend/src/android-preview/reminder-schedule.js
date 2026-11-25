@@ -5,7 +5,7 @@ const copy = {
   ru: { renewal:'Напоминание о продлении', trial:'Пробный период заканчивается', cancel:'Срок отмены', card:'Срок действия карты истекает' }
 }
 export function parseReminderDays(raw) {
-  return [...new Set(String(raw ?? '').split(',').map(s=>s.trim()).filter(s=>/^\d+$/.test(s)).map(Number).filter(Number.isSafeInteger))].sort((a,b)=>a-b)
+  return [...new Set(String(raw ?? '').split(',').map(s=>s.trim()).filter(s=>/^-?\d+$/.test(s)).map(Number).filter(Number.isSafeInteger))].sort((a,b)=>a-b)
 }
 function validDay(day) {
   return /^\d{4}-\d{2}-\d{2}$/.test(day || '') && Number.isFinite(Date.parse(day)) && new Date(day).toISOString().slice(0,10) === day

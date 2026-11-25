@@ -13,7 +13,7 @@ test('null or partial user notification settings mean no quiet hours',()=>{
 })
 
 test('reminder days accept nonnegative integers, ignore invalid entries and deduplicate', () => {
-  assert.deepEqual(parseReminderDays('7, 1,1,0,-2,1.5,no,, +3'), [0,1,7])
+  assert.deepEqual(parseReminderDays('7, 1,1,0,-2,1.5,no,, +3'), [-2,0,1,7])
   assert.deepEqual(parseReminderDays(null), [])
 })
 test('renewals cross leap day and month end at local 09:00', () => {

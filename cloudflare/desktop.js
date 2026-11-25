@@ -48,7 +48,7 @@ async function readDesktop(db, username) {
 export async function desktop(req, env, url) {
   const method = req.method.toLowerCase(), path = url.pathname
   if (['/api/logs', '/api/worker/notifications', '/api/worker/scan', '/api/worker/settings'].includes(path)) return adminPage(req, env, url)
-  const read = /^\/api\/(auth\/me|dashboard|subscriptions(?:\/export\.csv)?|payments(?:\/\d+)?|categories|payment-methods|currencies|bundles|icons\/library|reports\/[\w.-]+)$/
+  const read = /^\/api\/(auth\/me|dashboard|subscriptions(?:\/\d+|\/export\.csv)?|payments(?:\/\d+)?|categories|payment-methods|currencies|bundles|icons\/library|reports\/[\w.-]+)$/
   const write = { post: /^\/api\/(subscriptions(?:\/(reorder|import-csv|\d+\/renew))?|bundles|payments)$/, put: /^\/api\/(subscriptions|payments)\/\d+$/, delete: /^\/api\/(subscriptions|payments)\/\d+$/ }
   const extra = (method==='get' && ['/api/backup/export','/api/currencies/rate-table'].includes(path)) ||
     (method==='post' && path==='/api/backup/import') || (method==='patch' && path==='/api/me')

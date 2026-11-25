@@ -11,7 +11,7 @@
         <p v-else class="muted">{{ t('reports.noData') }}</p>
       </section>
     </template>
-    <p v-else-if="!loading" role="status">{{ t('reports.noData') }}</p>
+    <p v-else-if="!loading" role="status">{{ t('sub.notFound') }}</p>
   </div>
 </template>
 <script setup>

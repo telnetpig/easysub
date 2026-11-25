@@ -9,7 +9,7 @@
           <span v-if="!lateList.length && !soonCount" class="sum ok">{{ t('dashboard.summaryClear') }}</span>
         </p>
       </div>
-      <router-link v-if="!androidPreview" to="/subscriptions" class="btn"><span v-html="icon('plus')"></span>{{ t('sub.add') }}</router-link>
+      <router-link v-if="!androidPreview" to="/subscriptions?new=1" class="btn"><span v-html="icon('plus')"></span>{{ t('sub.add') }}</router-link>
     </header>
 
     <div v-if="loading" class="card skeleton" aria-busy="true"></div>
@@ -55,11 +55,19 @@
 
       <!-- 支出概况：一条横向读数，而非四张同质卡片 -->
       <section class="card figures">
-        <div class="fig">
+        <router-link v-if="!androidPreview" class="fig fig-link" :to="{ path: '/spending', query: { month: spendMonth } }">
+          <span class="fig-l">{{ t('dashboard.monthSpend') }}</span>
+          <span class="fig-v num">{{ money(data.month_spend) }}</span>
+        </router-link>
+        <div v-else class="fig">
           <span class="fig-l">{{ t('dashboard.monthSpend') }}</span>
           <span class="fig-v num">{{ money(data.month_spend) }}</span>
         </div>
-        <div class="fig">
+        <router-link v-if="!androidPreview" class="fig fig-link" :to="{ path: '/spending', query: { year: spendYear } }">
+          <span class="fig-l">{{ t('dashboard.yearSpend') }}</span>
+          <span class="fig-v num">{{ money(data.year_spend) }}</span>
+        </router-link>
+        <div v-else class="fig">
           <span class="fig-l">{{ t('dashboard.yearSpend') }}</span>
           <span class="fig-v num">{{ money(data.year_spend) }}</span>
         </div>
@@ -187,6 +195,8 @@ const auth = useAuth()
 const androidPreview = inject('preview', null)
 const previewRevision = inject('previewRevision', null)
 const renewalCount = computed(() => { if (previewRevision) previewRevision.value; return androidPreview ? upcomingRenewals(androidPreview.state.subscriptions, 30).length : 0 })
+const spendYear = computed(() => String(new Date().getFullYear()))
+const spendMonth = computed(() => { const d = new Date(); return spendYear.value + '-' + String(d.getMonth() + 1).padStart(2, '0') })
 const loading = ref(true)
 const data = ref({ upcoming: [], recent: [] })
 const breakdown = ref([])
@@ -400,6 +410,8 @@ onBeforeUnmount(() => window.removeEventListener('resize', measure))
 /* ---------- 读数条 ---------- */
 .figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; padding: 0; }
 .fig { padding: 18px 20px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.fig-link { color: inherit; text-decoration: none; cursor: pointer; }
+.fig-link:hover .fig-v { text-decoration: underline; }
 .fig + .fig { border-left: 1px solid var(--border); }
 .fig-l { font-size: 13px; color: var(--text-soft); }
 .fig-v { font-size: 24px; font-weight: 650; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
