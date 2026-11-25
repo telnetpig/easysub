@@ -40,6 +40,10 @@
     <p v-if="manage === 'sort'" class="drag-hint mode-hint muted" role="status">
       <span class="i" v-html="icon('grip')"></span>{{ t('sub.sortHint') }}</p>
     <p v-else class="drag-hint muted"><span class="i" v-html="icon('grip')"></span>{{ t('sub.dragHint') }}</p>
+    <p v-if="statusFilter" class="drag-hint mode-hint" role="status">
+      {{ t('sub.viewing') }}：{{ statusFilter === 'active' ? t('dashboard.active') : t('dashboard.overdue') }}
+      <button class="btn ghost sm" @click="clearStatusFilter">{{ t('sub.showAll') }}</button>
+    </p>
 
     <div v-if="!subs.length" class="card empty">
       <span v-html="icon('subscriptions')"></span>
@@ -216,7 +220,7 @@
 <script setup>
 import { addCycle, todayYMD } from '../billing-date.js'
 import { computed, inject, nextTick, onMounted, reactive, ref, watch } from 'vue'
-import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api from '../api'
 import { useAuth } from '../stores/auth'
@@ -235,6 +239,8 @@ const subs = ref([])
 const categories = ref([])
 const methods = ref([])
 const filter = ref('')
+const statusFilter = ref('')
+const router = useRouter()
 const androidPreview = inject('preview', null)
 const previewRevision = inject('previewRevision', null)
 const route = useRoute()
@@ -333,7 +339,10 @@ const grouped = computed(() => {
   if (previewRevision) previewRevision.value
   const hidden = androidPreview?.deletions.hiddenIds
   const q = search.value.trim().toLowerCase()
-  const match = (s) => !hidden?.has(s.id) && (!q || [s.name, s.plan, s.remark, s.url].some((v) => (v || '').toLowerCase().includes(q)))
+  const matchStatus = (s) => !statusFilter.value || (statusFilter.value === 'active'
+    ? !!s.is_active
+    : s.billing_type === 'recurring' && !!s.next_renewal_date && s.next_renewal_date < todayYMD())
+  const match = (s) => !hidden?.has(s.id) && matchStatus(s) && (!q || [s.name, s.plan, s.remark, s.url].some((v) => (v || '').toLowerCase().includes(q)))
   return catOrder.value
     .filter((k) => orderMap[k] && orderMap[k].length)
     .map((k) => {
@@ -451,6 +460,11 @@ async function load() {
   for (const id of [...selected]) if (!ids.has(id)) selected.delete(id)
 }
 function setFilter(f) { filter.value = f; load() }
+function clearStatusFilter() {
+  statusFilter.value = ''
+  const q = { ...route.query }; delete q.status
+  router.replace({ query: q })
+}
 
 const subForm = ref(null)
 function openNew() { subForm.value?.openNew() }
@@ -611,6 +625,7 @@ onMounted(async () => {
   categories.value = cat.data
   methods.value = m.data
   await load()
+  if (route.query.status === 'active' || route.query.status === 'expired') statusFilter.value = route.query.status
   if (route.query.new) openNew()
   else {
     const target = subs.value.find(s => s.id === Number(route.query.edit || route.query.renew || route.query.delete))

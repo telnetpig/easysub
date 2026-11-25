@@ -66,6 +66,58 @@
         </div>
 
         <div class="block">
+          <div class="block-t">{{ t('sub.secBilling') }}</div>
+          <div class="row">
+            <div style="flex:1">
+              <label for="sf-billing">{{ t('sub.billingType') }}</label>
+              <select id="sf-billing" v-model="form.billing_type">
+                <option value="recurring">{{ t('sub.recurring') }}</option>
+                <option value="one_time">{{ t('sub.oneTime') }}</option>
+              </select>
+            </div>
+            <template v-if="form.billing_type === 'recurring'">
+              <div style="flex:1">
+                <label for="sf-cycle-count">{{ t('sub.cycleCount') }}</label>
+                <input id="sf-cycle-count" v-model.number="form.cycle_count" type="number" min="1" />
+              </div>
+              <div style="flex:1">
+                <label for="sf-cycle">{{ t('sub.cycle') }}</label>
+                <select id="sf-cycle" v-model="form.cycle">
+                  <option value="day">{{ t('sub.day') }}</option>
+                  <option value="week">{{ t('sub.week') }}</option>
+                  <option value="month">{{ t('sub.month') }}</option>
+                  <option value="year">{{ t('sub.year') }}</option>
+                </select>
+              </div>
+            </template>
+          </div>
+          <div class="row">
+            <div style="flex:1">
+              <label for="sf-start">{{ t('sub.startDate') }}（{{ t('sub.startHint') }}）</label>
+              <input id="sf-start" v-model="form.start_date" type="date" />
+            </div>
+            <div style="flex:1" v-if="form.billing_type === 'recurring'">
+              <label for="sf-next">{{ t('sub.nextRenewal') }}（{{ t('sub.nextHint') }}）</label>
+              <input id="sf-next" v-model="form.next_renewal_date" type="date" />
+            </div>
+          </div>
+          <div class="row" v-if="form.billing_type === 'recurring'">
+            <div style="flex:1">
+              <label for="sf-remind">{{ t('sub.remindDays') }}</label>
+              <input id="sf-remind" v-model="form.remind_days_before" placeholder="7,6,5,4,3,2,1,0,-1,-2,-3" />
+            </div>
+            <div style="flex:1">
+              <label for="sf-active">{{ t('sub.active') }}</label>
+              <select id="sf-active" v-model="form.is_active"><option :value="true">{{ t('sub.yes') }}</option><option :value="false">{{ t('sub.no') }}</option></select>
+            </div>
+            <div style="flex:1">
+              <label for="sf-auto">{{ t('sub.autoRenew') }}</label>
+              <select id="sf-auto" v-model="form.auto_renew"><option :value="true">{{ t('sub.yes') }}</option><option :value="false">{{ t('sub.no') }}</option></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="block">
           <div class="block-t">{{ t('sub.secPrice') }}</div>
           <div class="row">
             <div style="flex:1">
@@ -117,58 +169,6 @@
               </div>
             </div>
           </template>
-        </div>
-
-        <div class="block">
-          <div class="block-t">{{ t('sub.secBilling') }}</div>
-          <div class="row">
-            <div style="flex:1">
-              <label for="sf-billing">{{ t('sub.billingType') }}</label>
-              <select id="sf-billing" v-model="form.billing_type">
-                <option value="recurring">{{ t('sub.recurring') }}</option>
-                <option value="one_time">{{ t('sub.oneTime') }}</option>
-              </select>
-            </div>
-            <template v-if="form.billing_type === 'recurring'">
-              <div style="flex:1">
-                <label for="sf-cycle-count">{{ t('sub.cycleCount') }}</label>
-                <input id="sf-cycle-count" v-model.number="form.cycle_count" type="number" min="1" />
-              </div>
-              <div style="flex:1">
-                <label for="sf-cycle">{{ t('sub.cycle') }}</label>
-                <select id="sf-cycle" v-model="form.cycle">
-                  <option value="day">{{ t('sub.day') }}</option>
-                  <option value="week">{{ t('sub.week') }}</option>
-                  <option value="month">{{ t('sub.month') }}</option>
-                  <option value="year">{{ t('sub.year') }}</option>
-                </select>
-              </div>
-            </template>
-          </div>
-          <div class="row">
-            <div style="flex:1">
-              <label for="sf-start">{{ t('sub.startDate') }}（{{ t('sub.startHint') }}）</label>
-              <input id="sf-start" v-model="form.start_date" type="date" />
-            </div>
-            <div style="flex:1" v-if="form.billing_type === 'recurring'">
-              <label for="sf-next">{{ t('sub.nextRenewal') }}（{{ t('sub.nextHint') }}）</label>
-              <input id="sf-next" v-model="form.next_renewal_date" type="date" />
-            </div>
-          </div>
-          <div class="row" v-if="form.billing_type === 'recurring'">
-            <div style="flex:1">
-              <label for="sf-remind">{{ t('sub.remindDays') }}</label>
-              <input id="sf-remind" v-model="form.remind_days_before" placeholder="7,6,5,4,3,2,1,0,-1,-2,-3" />
-            </div>
-            <div style="flex:1">
-              <label for="sf-active">{{ t('sub.active') }}</label>
-              <select id="sf-active" v-model="form.is_active"><option :value="true">{{ t('sub.yes') }}</option><option :value="false">{{ t('sub.no') }}</option></select>
-            </div>
-            <div style="flex:1">
-              <label for="sf-auto">{{ t('sub.autoRenew') }}</label>
-              <select id="sf-auto" v-model="form.auto_renew"><option :value="true">{{ t('sub.yes') }}</option><option :value="false">{{ t('sub.no') }}</option></select>
-            </div>
-          </div>
         </div>
 
         <div class="block" v-if="form.billing_type === 'recurring'">
