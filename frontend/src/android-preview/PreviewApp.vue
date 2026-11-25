@@ -2,7 +2,7 @@
   <div class="android-preview">
     <header v-if="!settingsSubpage" class="mobile-masthead"><router-link to="/dashboard" class="mobile-brand"><span aria-hidden="true" v-html="icon('easysub-mark')"></span>EasySub</router-link><details class="mobile-build"><summary :aria-label="t('sync.nativeApp')">ALPHA</summary><p>{{ t(preview.isAndroid ? 'sync.nativeHint' : preview.isLocal ? 'sync.appHint' : 'mobile.previewHint') }}</p></details><router-link to="/settings/sync" class="mobile-account" :aria-label="connectionLabel"><span aria-hidden="true" v-html="icon('category-cloud')"></span><i class="app-sync-dot" :class="connectionStatus" aria-hidden="true"></i></router-link></header>
     <main ref="main" tabindex="-1" class="app-content"><div v-if="pullEnabled" class="app-pull" :class="{ dragging: pullDistance > 0, ready: pullDistance >= PULL_THRESHOLD }" :style="{ '--pull': Math.min(pullDistance * 0.5, 64) + 'px' }" aria-hidden="true"><span>{{ t(pullDistance >= PULL_THRESHOLD ? 'mobile.releaseToSync' : 'mobile.pullToSync') }}</span></div><section v-if="missingRates.length && ['/dashboard','/reports'].includes(route.path)" class="card" role="status"><h2>{{ t('mobile.unknownRate') }}</h2><p>{{ t('mobile.missingRate', { currencies: missingRates.join('、') }) }}</p><router-link to="/settings/currencies" class="btn">{{ t('mobile.manualRate') }}</router-link><router-link to="/subscriptions" class="btn ghost">{{ t('mobile.manage') }}</router-link></section><router-view v-else v-slot="{ Component, route: current }"><component :is="Component" :key="current.fullPath" /></router-view></main>
-    <div v-if="deletionEntries.length || pullNotice" class="app-delete-notices"><div v-if="pullNotice" class="app-delete-notice" role="status"><span>{{ t(pullNotice) }}</span></div><div v-for="entry in deletionEntries" :key="entry.row.id" class="app-delete-notice" role="status"><span>{{ entry.row.name }} · {{ t('mobile.' + (entry.status === 'failed' ? 'deleteFailed' : entry.status === 'saving' ? 'deleting' : 'deleted')) }}</span><button v-if="entry.status === 'pending'" class="btn ghost" @click="preview.deletions.undo(entry.row.id)">{{ t('mobile.undo') }}</button><button v-else-if="entry.status === 'failed'" class="btn ghost" @click="preview.deletions.retry(entry.row.id)">{{ t('mobile.retry') }}</button></div></div>
+    <div v-if="deletionEntries.length || paymentDeletionEntries.length || pullNotice" class="app-delete-notices"><div v-if="pullNotice" class="app-delete-notice" role="status"><span>{{ t(pullNotice) }}</span></div><div v-for="entry in deletionEntries" :key="'sub-' + entry.row.id" class="app-delete-notice" role="status"><span>{{ entry.row.name }} · {{ deletionText(entry) }}</span><button v-if="entry.status === 'pending'" class="btn ghost" @click="preview.deletions.undo(entry.row.id)">{{ t('mobile.undo') }}</button><button v-else-if="entry.status === 'failed'" class="btn ghost" @click="preview.deletions.retry(entry.row.id)">{{ t('mobile.retry') }}</button></div><div v-for="entry in paymentDeletionEntries" :key="'pay-' + entry.row.id" class="app-delete-notice" role="status"><span>{{ entry.row.name }} · {{ deletionText(entry) }}</span><button v-if="entry.status === 'pending'" class="btn ghost" @click="preview.paymentDeletions.undo(entry.row.id)">{{ t('mobile.undo') }}</button><button v-else-if="entry.status === 'failed'" class="btn ghost" @click="preview.paymentDeletions.retry(entry.row.id)">{{ t('mobile.retry') }}</button></div></div>
     <nav ref="bottomNav" class="app-bottom" :aria-label="t('sync.nav')"><router-link v-for="item in tabs" :key="item.path" :to="item.path" custom v-slot="{ href, navigate }"><a :href="href" :class="{ 'router-link-active': selectedTab === item.path }" :aria-current="selectedTab === item.path ? (route.path === item.path ? 'page' : 'location') : undefined" @click="navigateTab($event, item.path, navigate)"><span aria-hidden="true" v-html="icon(item.icon)"></span><span>{{ t(item.label) }}</span></a></router-link></nav>
   </div>
 </template>
@@ -20,6 +20,13 @@ const connectionStatus = computed(() => { revision.value; return syncStatus(loca
 const connectionLabel = computed(() => `${t('sync.title')}: ${t('mobile.syncStatus_' + connectionStatus.value)}`)
 const settingsSubpage = computed(() => route.path.startsWith('/settings/'))
 const deletionEntries = computed(() => { revision.value;return preview.deletions.entries })
+const paymentDeletionEntries = computed(() => { revision.value;return preview.paymentDeletions ? preview.paymentDeletions.entries : [] })
+function deletionText(entry) {
+  if (entry.status === 'failed') return t('mobile.deleteFailed')
+  if (entry.status === 'saving') return t('mobile.deleting')
+  if (entry.purge && entry.paymentCount > 0) return t('mobile.deletedWithPayments', { n: entry.paymentCount })
+  return t('mobile.deleted')
+}
 const main = ref(null)
 const pullEnabled = computed(() => ['/dashboard', '/subscriptions'].includes(route.path))
 const pullDistance = ref(0), pullNotice = ref('')
@@ -65,7 +72,7 @@ onMounted(() => {
   navObserver.observe(bottomNav.value)
   pullBinding = bindPullRefresh(main.value, { enabled: () => pullEnabled.value, onMove: distance => { pullDistance.value = distance }, onEnd: releasePull })
 })
-onBeforeUnmount(() => { pullBinding?.dispose(); clearTimeout(pullNoticeTimer); preview.deletions.dispose();navObserver?.disconnect(); window.visualViewport?.removeEventListener('resize', measureViewport); window.removeEventListener('resize', measureViewport); document.documentElement.style.removeProperty('--preview-viewport-height'); document.documentElement.style.removeProperty('--mobile-nav-height') })
+onBeforeUnmount(() => { pullBinding?.dispose(); clearTimeout(pullNoticeTimer); preview.deletions.dispose(); preview.paymentDeletions?.dispose(); navObserver?.disconnect(); window.visualViewport?.removeEventListener('resize', measureViewport); window.removeEventListener('resize', measureViewport); document.documentElement.style.removeProperty('--preview-viewport-height'); document.documentElement.style.removeProperty('--mobile-nav-height') })
 async function focusPage() {
   await nextTick()
   const heading = main.value?.querySelector('h1, h2')

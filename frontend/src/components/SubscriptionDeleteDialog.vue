@@ -11,7 +11,7 @@
         <ul v-if="androidPreview" class="app-delete-identities"><li><strong>{{ target.name }}</strong><span>{{ target.remark || target.plan }}</span><span>{{ Number(target.amount).toFixed(2) }} {{ target.currency }}</span></li></ul>
         <input v-else v-model="pwd" type="password" autocomplete="current-password" :aria-label="t('sub.pwdPh')"
                aria-describedby="del-tip" :placeholder="t('sub.pwdPh')" @keyup.enter="confirm" />
-        <label v-if="!androidPreview" class="purge-row"><input type="checkbox" v-model="purge"> {{ t('sub.purgePayments') }}</label>
+        <label class="purge-row"><input type="checkbox" v-model="purge"> {{ t('sub.purgePayments') }}</label>
         <p v-if="err" class="err" role="alert">{{ err }}</p>
         <div class="row" style="justify-content:flex-end;margin-top:16px">
           <button v-if="!androidPreview" class="btn ghost" @click="close">{{ t('sub.cancel') }}</button>
@@ -54,7 +54,7 @@ function close() { target.value = null }
 async function confirm() {
   if (!target.value || deleting.value) return
   if (androidPreview) {
-    androidPreview.deletions.stage([target.value])
+    androidPreview.deletions.stage([target.value], { purge: purge.value })
     const id = target.value.id
     target.value = null
     emit('done', { id })

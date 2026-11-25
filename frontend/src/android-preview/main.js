@@ -22,6 +22,7 @@ import { createReminderController, reminderDestination } from './reminder-contro
 import { setIconRenderer } from '../icons.js'
 import { bitmapIcon } from './bitmap-assets.js'
 import { createDeferredDeletion } from './deferred-deletion.js'
+import { todayYMD } from '../billing-date.js'
 import { haptics } from './haptics.js'
 import { App } from '@capacitor/app'
 import { appLockDevice } from '../native/app-lock.js'
@@ -63,12 +64,34 @@ export const preview = {
   isAndroid: isAndroid(),
   get state() { return store.state },
   backup: () => ({ ...store.backup(), ...(local ? { rate_base: local.status.exchange_base } : {}) }),
-  async request(...args) { try { return await (local ? local.request(...args) : store.request(...args)) } finally { revision.value++ } },
+  async request(...args) {
+    try {
+      const result = await (local ? local.request(...args) : store.request(...args))
+      // purge 暂存窗口内，仪表盘现金口径立即扣除待 purge 订阅的付款（撤销/失败时条目消失，数字自动恢复）
+      if (String(args[0]).toLowerCase() === 'get' && String(args[1]).split('?')[0] === '/api/dashboard' && preview.deletions) {
+        const staged = preview.deletions.purgeStagedIds
+        if (staged.size) {
+          const today = todayYMD(), round2 = v => Math.round(v * 100) / 100
+          const sub = prefix => round2((store.state.payments || []).filter(p => staged.has(p.subscription_id) && p.paid_date.startsWith(prefix)).reduce((a, p) => a + (p.amount_in_base ?? 0), 0))
+          if (typeof result.month_spend === 'number') result.month_spend = round2(result.month_spend - sub(today.slice(0, 7)))
+          if (typeof result.year_spend === 'number') result.year_spend = round2(result.year_spend - sub(today.slice(0, 4)))
+        }
+      }
+      return result
+    } finally { revision.value++ }
+  },
   restore(...args) { if (local) return local.restore(...args); const result = store.restore(...args); revision.value++; return result }
 }
-preview.deletions=createDeferredDeletion(id=>preview.request('delete',`/api/subscriptions/${id}`),()=>{revision.value++})
+preview.deletions=createDeferredDeletion(
+  (id,purge)=>preview.request('delete',`/api/subscriptions/${id}`,purge?{purge_payments:true}:undefined),
+  ()=>{revision.value++},
+  {countPayments:id=>(store.state.payments||[]).filter(p=>p.subscription_id===id).length}
+)
+preview.paymentDeletions=createDeferredDeletion(id=>preview.request('delete',`/api/payments/${id}`),()=>{revision.value++})
 const stageDeletion=preview.deletions.stage
-preview.deletions.stage=rows=>{haptics.warning();stageDeletion(rows)}
+preview.deletions.stage=(rows,stageOpts)=>{haptics.warning();stageDeletion(rows,stageOpts)}
+const stagePaymentDeletion=preview.paymentDeletions.stage
+preview.paymentDeletions.stage=rows=>{haptics.warning();stagePaymentDeletion(rows)}
 function imageData(file) {
   return new Promise((resolve, reject) => {
     if (file.size > 2 * 1024 * 1024 || !/^image\//.test(file.type)) return reject(new Error('请选择不超过 2 MB 的图片'))
@@ -100,6 +123,7 @@ const routes = [
   { path: '/', redirect: '/dashboard' },
   { path: '/dashboard', component: () => import('../views/Dashboard.vue') }, { path: '/subscriptions', component: () => import('../views/Subscriptions.vue') },
   { path: '/subscriptions/:id', component: () => import('./SubscriptionDetail.vue') },
+  { path: '/spending', component: () => import('../views/SpendingDetail.vue') },
   { path: '/calendar', component: () => import('../views/Calendar.vue') }, { path: '/reports', component: () => import('../views/Reports.vue') },
   { path: '/notifications', component: () => import('../views/Notifications.vue') }, { path: '/logs', component: () => import('../views/Logs.vue') },
   { path: '/settings/:section?', component: () => import('./MobileSettings.vue') },

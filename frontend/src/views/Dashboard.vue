@@ -55,22 +55,14 @@
 
       <!-- 支出概况：一条横向读数，而非四张同质卡片 -->
       <section class="card figures">
-        <router-link v-if="!androidPreview" class="fig fig-link" :to="{ path: '/spending', query: { month: spendMonth } }">
-          <span class="fig-l">{{ t('dashboard.monthSpend') }}</span>
+        <router-link class="fig fig-link" :to="{ path: '/spending', query: { month: spendMonth } }">
+          <span class="fig-l">{{ t('dashboard.monthSpend') }}<span v-if="androidPreview" class="fig-go" aria-hidden="true" v-html="icon('chevron')"></span></span>
           <span class="fig-v num">{{ money(data.month_spend) }}</span>
         </router-link>
-        <div v-else class="fig">
-          <span class="fig-l">{{ t('dashboard.monthSpend') }}</span>
-          <span class="fig-v num">{{ money(data.month_spend) }}</span>
-        </div>
-        <router-link v-if="!androidPreview" class="fig fig-link" :to="{ path: '/spending', query: { year: spendYear } }">
-          <span class="fig-l">{{ t('dashboard.yearSpend') }}</span>
+        <router-link class="fig fig-link" :to="{ path: '/spending', query: { year: spendYear } }">
+          <span class="fig-l">{{ t('dashboard.yearSpend') }}<span v-if="androidPreview" class="fig-go" aria-hidden="true" v-html="icon('chevron')"></span></span>
           <span class="fig-v num">{{ money(data.year_spend) }}</span>
         </router-link>
-        <div v-else class="fig">
-          <span class="fig-l">{{ t('dashboard.yearSpend') }}</span>
-          <span class="fig-v num">{{ money(data.year_spend) }}</span>
-        </div>
         <router-link v-if="!androidPreview" class="fig fig-link" :to="{ path: '/subscriptions', query: { status: 'active' } }">
           <span class="fig-l">{{ t('dashboard.active') }}</span>
           <span class="fig-v num">{{ data.active_count }}</span>
@@ -428,6 +420,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', measure))
 .fig-link:hover .fig-v { text-decoration: underline; }
 .fig + .fig { border-left: 1px solid var(--border); }
 .fig-l { font-size: 13px; color: var(--text-soft); }
+.fig-go { width: 14px; height: 14px; display: inline-flex; vertical-align: -2px; margin-left: 2px; }
 .fig-v { font-size: 24px; font-weight: 650; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fig.alarm .fig-v { color: var(--late); }
 .budget { grid-column: 1 / -1; border-top: 1px solid var(--border); padding: 14px 20px 16px; }

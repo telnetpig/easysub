@@ -13,22 +13,22 @@
                 <span class="pay-name">{{ p.name_snapshot || subName(p) }}</span>
                 <span class="pay-type">{{ payType(p.type) }}</span>
                 <span class="num" :class="{ refund: p.amount < 0 }">{{ Number(p.amount).toFixed(2) }} {{ p.currency }}</span>
-                <span v-if="p.currency !== base" class="num muted">≈ {{ Number(p.base_amount).toFixed(2) }} {{ base }}</span>
-                <button v-if="!androidPreview" class="pay-del" :title="t('sub.delete')" :aria-label="t('sub.delete')" @click.prevent.stop="askDelete(p)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>
+                <span v-if="p.currency !== base" class="num muted">≈ {{ baseAmt(p).toFixed(2) }} {{ base }}</span>
+                <button class="pay-del" :title="t('sub.delete')" :aria-label="t('sub.delete')" @click.prevent.stop="askDelete(p)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>
               </component>
             </li>
           </ul>
         </div>
       </template>
       <ul v-else-if="loaded" class="pay-list">
-        <li v-for="p in filtered" :key="p.id">
+        <li v-for="p in visible" :key="p.id">
           <component :is="exists(p) ? 'router-link' : 'div'" :to="exists(p) ? `/subscriptions/${p.subscription_id}` : undefined" class="pay-row">
             <span class="num">{{ p.paid_date }}</span>
             <span class="pay-name">{{ p.name_snapshot || subName(p) }}</span>
             <span class="pay-type">{{ payType(p.type) }}</span>
             <span class="num" :class="{ refund: p.amount < 0 }">{{ Number(p.amount).toFixed(2) }} {{ p.currency }}</span>
-            <span v-if="p.currency !== base" class="num muted">≈ {{ Number(p.base_amount).toFixed(2) }} {{ base }}</span>
-            <button v-if="!androidPreview" class="pay-del" :title="t('sub.delete')" :aria-label="t('sub.delete')" @click.prevent.stop="askDelete(p)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>
+            <span v-if="p.currency !== base" class="num muted">≈ {{ baseAmt(p).toFixed(2) }} {{ base }}</span>
+            <button class="pay-del" :title="t('sub.delete')" :aria-label="t('sub.delete')" @click.prevent.stop="askDelete(p)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>
           </component>
         </li>
       </ul>
@@ -54,6 +54,7 @@ import api from '../api'
 import BaseModal from '../components/BaseModal.vue'
 const route = useRoute(), { t } = useI18n()
 const androidPreview = inject('preview', null)
+const previewRevision = inject('previewRevision', null)
 const month = computed(() => /^\d{4}-\d{2}$/.test(route.query.month || '') ? route.query.month : null)
 const year = computed(() => month.value ? month.value.slice(0, 4) : (/^\d{4}$/.test(route.query.year || '') ? route.query.year : String(new Date().getFullYear())))
 const period = computed(() => month.value || year.value)
@@ -62,24 +63,44 @@ const payType = type => t('sub.pay' + ({ initial: 'Initial', renewal: 'Renewal',
 const exists = p => p.subscription_id != null && subs.value.some(s => s.id === p.subscription_id)
 const subName = p => subs.value.find(s => s.id === p.subscription_id)?.name || '—'
 const filtered = computed(() => (rows.value || []).filter(p => month.value ? p.paid_date.startsWith(month.value) : p.paid_date.startsWith(year.value)))
-const total = computed(() => filtered.value.reduce((a, p) => a + (Number(p.base_amount) || 0), 0))
-const totalRows = computed(() => filtered.value.length)
+// 基准币金额：正式接口用 base_amount，预览 store 的行只有 amount_in_base，缺失时回退（有 base_amount 时行为不变）
+const baseAmt = p => Number(p.base_amount ?? p.amount_in_base) || 0
+// 预览模式下，暂存删除中的付款行（单笔暂存 / purge 订阅）立即隐藏，合计只统计可见行；桌面模式与 filtered 完全一致
+const visible = computed(() => {
+  let list = filtered.value
+  if (androidPreview) {
+    if (previewRevision) previewRevision.value
+    const payHidden = androidPreview.paymentDeletions?.hiddenIds
+    const purgeSubs = androidPreview.deletions?.purgeStagedIds
+    if (payHidden || purgeSubs) list = list.filter(p => !(payHidden && payHidden.has(p.id)) && !(purgeSubs && p.subscription_id != null && purgeSubs.has(p.subscription_id)))
+  }
+  return list
+})
+const total = computed(() => visible.value.reduce((a, p) => a + baseAmt(p), 0))
+const totalRows = computed(() => visible.value.length)
 const groups = computed(() => {
   if (month.value) return null
   const byMonth = new Map()
-  for (const p of filtered.value) {
+  for (const p of visible.value) {
     const key = p.paid_date.slice(0, 7)
     if (!byMonth.has(key)) byMonth.set(key, [])
     byMonth.get(key).push(p)
   }
-  return [...byMonth.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([m, rs]) => ({ month: m, rows: rs, subtotal: rs.reduce((a, p) => a + (Number(p.base_amount) || 0), 0) }))
+  return [...byMonth.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([m, rs]) => ({ month: m, rows: rs, subtotal: rs.reduce((a, p) => a + baseAmt(p), 0) }))
 })
 async function loadPayments() {
   try { rows.value = (await api.get('/api/payments', { params: { year: year.value } })).data } catch { rows.value = [] }
 }
-// 单条付款删除（桌面版）：密码确认后调 DELETE /api/payments/<id>，删完刷新列表与合计
+// 单条付款删除：桌面版密码确认后调 DELETE /api/payments/<id>，删完刷新列表与合计；
+// 预览版无密码，改为暂存删除（行立即消失、5 秒可撤销），提示条文案带金额便于辨认是哪一笔
 const delTarget = ref(null), pwd = ref(''), err = ref(''), deleting = ref(false)
-function askDelete(p) { delTarget.value = p; pwd.value = ''; err.value = '' }
+function askDelete(p) {
+  if (androidPreview) {
+    androidPreview.paymentDeletions.stage([{ id: p.id, name: `${p.name_snapshot || subName(p)} ${Number(p.amount).toFixed(2)} ${p.currency}` }])
+    return
+  }
+  delTarget.value = p; pwd.value = ''; err.value = ''
+}
 function closeDelete() { delTarget.value = null }
 async function confirmDelete() {
   if (!delTarget.value || deleting.value || !pwd.value) return

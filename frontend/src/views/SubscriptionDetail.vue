@@ -26,15 +26,9 @@ import SubIcon from '../components/SubIcon.vue'
 import SubscriptionForm from '../components/SubscriptionForm.vue'
 import SubscriptionRenewDialog from '../components/SubscriptionRenewDialog.vue'
 import SubscriptionDeleteDialog from '../components/SubscriptionDeleteDialog.vue'
+import { urlHref } from '../url-href.js'
 const route = useRoute(), router = useRouter(), { t } = useI18n()
 const subForm = ref(null), renewDlg = ref(null), delDlg = ref(null)
-// URL 字段渲染为超链接：仅 http/https 可点；裸域名自动补 https:// 跳转；其余内容保持纯文本
-function urlHref(v) {
-  const s = String(v || '').trim()
-  if (/^https?:\/\/\S+$/i.test(s)) return s
-  if (/^[\w-]+(\.[\w-]+)+(:\d+)?([/?#]\S*)?$/.test(s)) return 'https://' + s
-  return null
-}
 const payType = type => t('sub.pay' + ({ initial: 'Initial', renewal: 'Renewal', backfill: 'Backfill', one_time: 'OneTime', legacy: 'Legacy', refund: 'RefundShort' }[type] || 'Backfill'))
 function onDeleted() { router.push('/subscriptions') }
 const s = ref(null), payments = ref(null), loading = ref(true)

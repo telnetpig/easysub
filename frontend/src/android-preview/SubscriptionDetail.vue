@@ -2,11 +2,13 @@
   <div>
     <header class="page-head"><h1>{{ t('mobile.detail') }}</h1><button class="btn ghost" @click="goBack">{{ t('mobile.backPage') }}</button></header>
     <template v-if="subscription">
-      <section class="card detail-summary"><SubIcon :icon="subscription.icon" :name="subscription.name" :size="56"/><div><h2>{{ subscription.name }}</h2><p v-if="subscription.plan">{{ subscription.plan }}</p><strong class="detail-amount num">{{ subscription.amount.toFixed(2) }} {{ subscription.currency }}</strong><p>{{ subscription.next_renewal_date || t('sub.oneTime') }}</p></div></section>
-      <section class="card"><dl class="detail-fields"><div v-for="field in fields" :key="field.key"><dt>{{ field.label }}</dt><dd>{{ field.value }}</dd></div></dl></section>
+      <section class="card detail-summary"><SubIcon :icon="subscription.icon" :name="subscription.name" :size="56"/><div><h2>{{ subscription.name }}</h2><p v-if="subscription.plan">{{ subscription.plan }}</p><div class="sum-amt"><strong class="detail-amount num">{{ subscription.billing_type === 'recurring' ? t('sub.amount') : t('sub.buyoutAmount') }}：{{ Number(subscription.amount).toFixed(2) }} {{ subscription.currency }}</strong><p v-if="subscription.billing_type === 'recurring' && subscription.next_renewal_date">{{ t('sub.nextRenewal') }}：{{ subscription.next_renewal_date }}</p><p v-else-if="subscription.billing_type === 'one_time'" class="life-center">{{ t('sub.lifetime') }}</p></div></div></section>
+      <section class="card"><dl class="detail-fields"><div v-for="field in fields" :key="field.key"><dt>{{ field.label }}</dt><dd><a v-if="field.key === 'url' && urlHref(field.value)" :href="urlHref(field.value)" target="_blank" rel="noopener noreferrer">{{ field.value }}</a><template v-else>{{ field.value }}</template></dd></div></dl></section>
       <section v-if="progress !== null" class="card app-cycle-progress"><p>{{ t('mobile.cycleElapsed',{n:progress}) }}</p><div role="progressbar" :aria-valuenow="progress" aria-valuemin="0" aria-valuemax="100" :aria-label="t('mobile.cycleElapsed',{n:progress})" class="life"><i :style="{transform:`scaleX(${progress/100})`}"></i></div></section>
       <section v-if="subscription.remark || subscription.notes" class="card"><h2>{{ t('sub.notes') }}</h2><p class="detail-notes">{{ subscription.remark }}</p><p class="detail-notes">{{ subscription.notes }}</p></section>
-      <div class="detail-actions"><router-link v-if="subscription.billing_type === 'recurring'" class="btn" :to="{path:'/subscriptions',query:{renew:subscription.id}}">{{ t('sub.renew') }}</router-link><router-link class="btn ghost" :to="{path:'/subscriptions',query:{edit:subscription.id}}">{{ t('sub.edit') }}</router-link></div>
+      <div class="detail-actions"><button v-if="subscription.billing_type === 'recurring'" class="btn" @click="renewDlg?.open(subscription)">{{ t('sub.renew') }}</button><button class="btn ghost" @click="subForm?.openEdit(subscription)">{{ t('sub.edit') }}</button></div>
+      <SubscriptionForm ref="subForm" />
+      <SubscriptionRenewDialog ref="renewDlg" />
       <section class="card"><h2>{{ t('sub.payHistory') }}</h2>
         <ul v-if="payments.length" class="pay-list"><li v-for="p in payments" :key="p.id"><span class="num">{{ p.paid_date }}</span><span>{{ payType(p.type) }}</span><span class="num" :class="{ refund: p.amount < 0 }">{{ p.amount.toFixed(2) }} {{ p.currency }}</span><span v-if="p.note" class="muted">{{ p.note }}</span><button class="btn ghost sm" @click="removePayment(p)">{{ t('sub.delete') }}</button></li></ul>
         <p v-else class="muted">{{ t('reports.noData') }}</p>
@@ -19,7 +21,8 @@
           <span v-if="payErr" class="err" role="alert">{{ payErr }}</span>
         </form>
       </section>
-      <section class="card app-danger-zone"><h2>{{ t('sub.delete') }}</h2><router-link class="btn danger" :to="{path:'/subscriptions',query:{delete:subscription.id}}">{{ t('sub.delete') }}</router-link></section>
+      <section class="card app-danger-zone"><h2>{{ t('sub.delete') }}</h2><button class="btn danger" @click="delDlg?.open(subscription)">{{ t('sub.delete') }}</button></section>
+      <SubscriptionDeleteDialog ref="delDlg" @done="onDeleted" />
     </template><p v-else role="status">{{ t('reports.noData') }}</p>
   </div>
 </template>
@@ -29,11 +32,19 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api from '../api'
 import SubIcon from '../components/SubIcon.vue'
+import SubscriptionForm from '../components/SubscriptionForm.vue'
+import SubscriptionRenewDialog from '../components/SubscriptionRenewDialog.vue'
+import SubscriptionDeleteDialog from '../components/SubscriptionDeleteDialog.vue'
+import { urlHref } from '../url-href.js'
 import { detailBackTarget } from './ui-behavior.js'
 import { billingProgress } from './billing-progress.js'
 import { paymentName } from './display-names.js'
 const route = useRoute(), router = useRouter(), preview = inject('preview'), { t, locale } = useI18n()
 const revision = inject('previewRevision')
+const subForm = ref(null), renewDlg = ref(null), delDlg = ref(null)
+// 编辑/续费成功后无需手动刷新：保存请求经 preview.request 已 bump revision，本页 computed 会带着新值重渲染。
+// 删除在弹窗内走暂存删除，done 后回列表页（与桌面详情页一致）。
+function onDeleted() { router.push('/subscriptions') }
 function goBack() {
   const state = router.options.history.state
   if (state?.back && detailBackTarget(state) === state.back) router.back()
@@ -78,6 +89,10 @@ const fields = computed(() => {
 })
 </script>
 <style>
+.sum-amt { display: inline-block; }
+.sum-amt strong { display: block; }
+.sum-amt .life-center { text-align: center; }
+.detail-fields dd a { color: var(--accent); word-break: break-all; }
 .pay-list { list-style: none; margin: 0 0 12px; padding: 0; }
 .pay-list li { display: flex; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
 .pay-list .refund { color: var(--ok); }

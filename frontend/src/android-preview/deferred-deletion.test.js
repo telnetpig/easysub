@@ -25,6 +25,40 @@ test('undo leaves actual data and the sync queue unchanged; expiry queues one to
  assert.equal(deletion.undo(row.id),false)
  deletion.dispose()
 })
+test('purge flag reaches remove, paymentCount is attached at stage time, purgeStagedIds tracks the window',async t=>{
+ t.mock.timers.enable({apis:['setTimeout']})
+ const calls=[]
+ const deletion=createDeferredDeletion(async(id,purge)=>{calls.push([id,purge])},()=>{},{countPayments:id=>id===7?3:0})
+ deletion.stage([{id:7,name:'Hulu'}],{purge:true})
+ assert.equal(deletion.entries[0].purge,true)
+ assert.equal(deletion.entries[0].paymentCount,3)
+ assert.ok(deletion.purgeStagedIds.has(7))
+ deletion.stage([{id:8,name:'VPS'}])
+ assert.equal(deletion.entries[1].purge,false)
+ assert.equal(deletion.entries[1].paymentCount,0)
+ assert.ok(!deletion.purgeStagedIds.has(8))
+ t.mock.timers.tick(5000);await setImmediate()
+ assert.deepEqual(calls,[[7,true],[8,false]])
+ // 落盘后 purge 订阅仍留在 purgeStagedIds 中：宿主持有的旧快照要继续隐藏其付款行
+ assert.ok(deletion.purgeStagedIds.has(7))
+ deletion.dispose()
+})
+test('undo and failed commit both drop the id from purgeStagedIds',async t=>{
+ t.mock.timers.enable({apis:['setTimeout']})
+ let fail=false
+ const deletion=createDeferredDeletion(async()=>{if(fail)throw new Error('nope')},()=>{},{countPayments:()=>2})
+ deletion.stage([{id:9,name:'A'}],{purge:true})
+ assert.equal(deletion.entries[0].paymentCount,2)
+ assert.ok(deletion.purgeStagedIds.has(9))
+ assert.equal(deletion.undo(9),true)
+ assert.ok(!deletion.purgeStagedIds.has(9))
+ fail=true
+ deletion.stage([{id:9,name:'A'}],{purge:true})
+ t.mock.timers.tick(5000);await setImmediate()
+ assert.equal(deletion.entries[0].status,'failed')
+ assert.ok(!deletion.purgeStagedIds.has(9))
+ deletion.dispose()
+})
 test('failed persistence restores visibility and remains explicitly retryable',async t=>{
  t.mock.timers.enable({apis:['setTimeout']})
  let fail=true,calls=0
