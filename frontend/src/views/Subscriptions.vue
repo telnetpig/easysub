@@ -209,6 +209,8 @@
     </BaseModal>
 
     <SubscriptionForm ref="subForm" @saved="load" />
+    <SubscriptionRenewDialog ref="renewDlg" @done="load" />
+    <SubscriptionDeleteDialog ref="delDlg" @done="onDlgDone" />
 
     <div class="toast-wrap" role="status" aria-live="polite">
       <div v-for="tst in toasts" :key="tst.id" class="toast" :class="tst.type"
@@ -232,6 +234,8 @@ import MobileSubscriptionList from '../android-preview/MobileSubscriptionList.vu
 import { paymentName, currencyName } from '../android-preview/display-names.js'
 import BaseModal from '../components/BaseModal.vue'
 import SubscriptionForm from '../components/SubscriptionForm.vue'
+import SubscriptionRenewDialog from '../components/SubscriptionRenewDialog.vue'
+import SubscriptionDeleteDialog from '../components/SubscriptionDeleteDialog.vue'
 
 const { t, locale } = useI18n()
 const auth = useAuth()
@@ -467,6 +471,9 @@ function clearStatusFilter() {
 }
 
 const subForm = ref(null)
+const renewDlg = ref(null)
+const delDlg = ref(null)
+function onDlgDone(payload) { if (payload && payload.id) selected.delete(payload.id); load() }
 function openNew() { subForm.value?.openNew() }
 function openEdit(s) { subForm.value?.openEdit(s) }
 
@@ -494,7 +501,7 @@ async function importCsv(e) {
 
 
 /* ---------- 续费 ---------- */
-function askRenew(s) { renewTarget.value = s; renewBulk.value = false; renewMode.value = 'today' }
+function askRenew(s) { renewDlg.value?.open(s) }
 function closeRenew() { renewTarget.value = null; renewBulk.value = false }
 const previewToday = computed(() =>
   renewTarget.value ? addCycle(todayYMD(), renewTarget.value.cycle, renewTarget.value.cycle_count) : ''
@@ -520,7 +527,7 @@ async function confirmRenew() {
   }
 }
 
-function askDelete(s) { delTarget.value = s; delBulk.value = false; delPwd.value = ''; delErr.value = '' }
+function askDelete(s) { delDlg.value?.open(s) }
 function closeDelete() { delTarget.value = null; delBulk.value = false }
 async function confirmDelete() {
   if (androidPreview) {

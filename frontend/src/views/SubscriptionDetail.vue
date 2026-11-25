@@ -5,9 +5,12 @@
       <section class="card detail-summary"><SubIcon :icon="s.icon" :name="s.name" :size="56" /><div><h2>{{ s.name }}</h2><p v-if="s.plan">{{ s.plan }}</p><div class="sum-amt"><strong class="num">{{ s.billing_type === 'recurring' ? t('sub.amount') : t('sub.buyoutAmount') }}：{{ Number(s.amount).toFixed(2) }} {{ s.currency }}</strong><p v-if="s.billing_type === 'recurring' && s.next_renewal_date">{{ t('sub.nextRenewal') }}：{{ s.next_renewal_date }}</p><p v-else-if="s.billing_type === 'one_time'" class="life-center">{{ t('sub.lifetime') }}</p></div></div></section>
       <section class="card"><dl class="detail-fields"><div v-for="f in fields" :key="f.key"><dt>{{ f.label }}</dt><dd>{{ f.value }}</dd></div></dl></section>
       <section v-if="s.remark || s.notes" class="card"><h2>{{ t('sub.notes') }}</h2><p>{{ s.remark }}</p><p>{{ s.notes }}</p></section>
-      <div class="detail-actions"><router-link v-if="s.billing_type === 'recurring'" class="btn" :to="{ path: '/subscriptions', query: { renew: s.id } }">{{ t('sub.renew') }}</router-link><router-link class="btn ghost" :to="{ path: '/subscriptions', query: { edit: s.id } }">{{ t('sub.edit') }}</router-link><router-link class="btn danger" :to="{ path: '/subscriptions', query: { delete: s.id } }">{{ t('sub.delete') }}</router-link></div>
+      <div class="detail-actions"><button v-if="s.billing_type === 'recurring'" class="btn" @click="renewDlg?.open(s)">{{ t('sub.renew') }}</button><button class="btn ghost" @click="subForm?.openEdit(s)">{{ t('sub.edit') }}</button><button class="btn danger" @click="delDlg?.open(s)">{{ t('sub.delete') }}</button></div>
+      <SubscriptionForm ref="subForm" @saved="reload" />
+      <SubscriptionRenewDialog ref="renewDlg" @done="reload" />
+      <SubscriptionDeleteDialog ref="delDlg" @done="onDeleted" />
       <section v-if="payments" class="card"><h2>{{ t('sub.payHistory') }}</h2>
-        <ul v-if="payments.length" class="pay-list"><li v-for="p in payments" :key="p.id"><span class="num">{{ p.paid_date }}</span><span>{{ p.type }}</span><span class="num">{{ Number(p.amount).toFixed(2) }} {{ p.currency }}</span><span v-if="p.note" class="muted">{{ p.note }}</span></li></ul>
+        <ul v-if="payments.length" class="pay-list"><li v-for="p in payments" :key="p.id"><span class="num">{{ p.paid_date }}</span><span>{{ payType(p.type) }}</span><span class="num">{{ Number(p.amount).toFixed(2) }} {{ p.currency }}</span><span v-if="p.note" class="muted">{{ p.note }}</span></li></ul>
         <p v-else class="muted">{{ t('reports.noData') }}</p>
       </section>
     </template>
@@ -16,11 +19,17 @@
 </template>
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api from '../api'
 import SubIcon from '../components/SubIcon.vue'
-const route = useRoute(), { t } = useI18n()
+import SubscriptionForm from '../components/SubscriptionForm.vue'
+import SubscriptionRenewDialog from '../components/SubscriptionRenewDialog.vue'
+import SubscriptionDeleteDialog from '../components/SubscriptionDeleteDialog.vue'
+const route = useRoute(), router = useRouter(), { t } = useI18n()
+const subForm = ref(null), renewDlg = ref(null), delDlg = ref(null)
+const payType = type => t('sub.pay' + ({ initial: 'Initial', renewal: 'Renewal', backfill: 'Backfill', one_time: 'OneTime', legacy: 'Legacy', refund: 'RefundShort' }[type] || 'Backfill'))
+function onDeleted() { router.push('/subscriptions') }
 const s = ref(null), payments = ref(null), loading = ref(true)
 const fields = computed(() => {
   if (!s.value) return []
@@ -35,11 +44,12 @@ const fields = computed(() => {
   ]
   return entries.filter(e => e[2]).map(([key, label, value]) => ({ key, label, value }))
 })
-onMounted(async () => {
+async function reload() {
   try { s.value = (await api.get(`/api/subscriptions/${route.params.id}`)).data } catch { s.value = null }
   loading.value = false
   try { payments.value = (await api.get('/api/payments', { params: { subscription_id: route.params.id } })).data } catch { payments.value = null }
-})
+}
+onMounted(reload)
 </script>
 <style>
 .detail-summary { display: flex; gap: 16px; align-items: center; }

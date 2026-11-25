@@ -105,7 +105,7 @@ const zh = {
     premium: '溢价金额', remaining: '剩余价值', firstCycle: '首期金额', estimateRemaining: '基于续费日期-开始日期估算',
     startHint: '支付实际发生日期', nextHint: '手动填写',
     payHistory: '付款历史', payAdd: '补计付款', payRefund: '登记回款', payDate: '付款日期', payNote: '备注（选填）', payDelete: '删除这条付款记录？',
-    payInitial: '首付', payRenewal: '续费', payBackfill: '补计', payOneTime: '买断', payLegacy: '存量播种', payRefundShort: '回款', detailTitle: '订阅详情', notFound: '未找到该订阅',
+    payInitial: '首付金额', payRenewal: '续费金额', payBackfill: '补计金额', payOneTime: '买断金额', payLegacy: '历史记录金额', payRefundShort: '回款', detailTitle: '订阅详情', notFound: '未找到该订阅',
     category: '分类', payment: '付款方式', billingType: '计费类型', recurring: '周期订阅', oneTime: '一次性买断',
     cycle: '周期', cycleCount: '每', day: '天', week: '周', month: '月', year: '年',
     startDate: '开始日期', nextRenewal: '续费日期', endDate: '结束日期', url: '链接', notes: '备注',
