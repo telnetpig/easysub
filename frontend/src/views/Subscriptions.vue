@@ -4,7 +4,7 @@
       <div>
         <h1>{{ t('nav.subscriptions') }}</h1>
         <p class="lede">
-          <span v-if="lateN" class="lede-late">{{ t('dashboard.summaryLate', { n: lateN }) }}</span>
+          <button v-if="lateN" type="button" class="lede-late lede-btn" @click="applyStatusFilter('expired')">{{ t('dashboard.summaryLate', { n: lateN }) }}</button>
           <span v-if="soonN" class="lede-soon">{{ t('dashboard.summarySoon', { n: soonN }) }}</span>
           <span v-if="!lateN && !soonN && subs.length" class="lede-ok">{{ t('dashboard.summaryClear') }}</span>
         </p>
@@ -41,7 +41,7 @@
       <span class="i" v-html="icon('grip')"></span>{{ t('sub.sortHint') }}</p>
     <p v-else class="drag-hint muted"><span class="i" v-html="icon('grip')"></span>{{ t('sub.dragHint') }}</p>
     <p v-if="statusFilter" class="drag-hint mode-hint" role="status">
-      {{ t('sub.viewing') }}：{{ statusFilter === 'active' ? t('dashboard.active') : t('dashboard.overdue') }}
+      {{ t('sub.viewing') }}：{{ statusFilter === 'active' ? t('dashboard.active') : statusFilter === 'soon' ? t('dashboard.upcoming') : t('dashboard.overdue') }}
       <button class="btn ghost sm" @click="clearStatusFilter">{{ t('sub.showAll') }}</button>
     </p>
 
@@ -87,8 +87,9 @@
              :draggable="!manage"
              @dragstart.stop="onCardDragStart(g.key, s.id, $event)"
              @dragover.prevent.stop="onCardDragOver(g.key, s.id)"
-             @dragend="clearDrag"
-             @drop.stop="onCardDrop(g.key, s.id)">
+             @dragend="onDragEnd"
+             @drop.stop="onCardDrop(g.key, s.id)"
+             @click="onCardClick(s, $event)">
           <div class="sc-head">
             <input v-if="manage === 'select'" type="checkbox" class="sc-check" :checked="selected.has(s.id)"
                    :aria-label="t('sub.selectOne', { name: s.name })" @change="toggleSel(s.id)" />
@@ -343,9 +344,13 @@ const grouped = computed(() => {
   if (previewRevision) previewRevision.value
   const hidden = androidPreview?.deletions.hiddenIds
   const q = search.value.trim().toLowerCase()
-  const matchStatus = (s) => !statusFilter.value || (statusFilter.value === 'active'
-    ? !!s.is_active
-    : s.billing_type === 'recurring' && !!s.next_renewal_date && s.next_renewal_date < todayYMD())
+  const matchStatus = (s) => {
+    if (!statusFilter.value) return true
+    if (statusFilter.value === 'active') return !!s.is_active
+    // soon 与仪表盘「即将到期」同口径：生效中、周期订阅、续费日在 0–30 天内（与管理页 7 天的 soon 标记不同）
+    if (statusFilter.value === 'soon') { const d = daysLeft(s); return !!s.is_active && s.billing_type === 'recurring' && d !== null && d >= 0 && d <= 30 }
+    return s.billing_type === 'recurring' && !!s.next_renewal_date && s.next_renewal_date < todayYMD()
+  }
   const match = (s) => !hidden?.has(s.id) && matchStatus(s) && (!q || [s.name, s.plan, s.remark, s.url].some((v) => (v || '').toLowerCase().includes(q)))
   return catOrder.value
     .filter((k) => orderMap[k] && orderMap[k].length)
@@ -464,6 +469,20 @@ async function load() {
   for (const id of [...selected]) if (!ids.has(id)) selected.delete(id)
 }
 function setFilter(f) { filter.value = f; load() }
+function applyStatusFilter(v) {
+  statusFilter.value = v
+  router.replace({ query: { ...route.query, status: v } })
+}
+// 卡片点击进详情：管理模式（排序/多选）下不跳；点在按钮/输入等交互元素上不跳；刚拖拽完或正在划选文字时不跳
+let dragEndedAt = 0
+function onDragEnd() { dragEndedAt = Date.now(); clearDrag() }
+function onCardClick(s, e) {
+  if (manage.value) return
+  if (Date.now() - dragEndedAt < 250) return
+  if (window.getSelection && window.getSelection().toString()) return
+  if (e.target.closest('button, a, input, select, textarea, label')) return
+  router.push(`/subscriptions/${s.id}`)
+}
 function clearStatusFilter() {
   statusFilter.value = ''
   const q = { ...route.query }; delete q.status
@@ -632,7 +651,7 @@ onMounted(async () => {
   categories.value = cat.data
   methods.value = m.data
   await load()
-  if (route.query.status === 'active' || route.query.status === 'expired') statusFilter.value = route.query.status
+  if (route.query.status === 'active' || route.query.status === 'expired' || route.query.status === 'soon') statusFilter.value = route.query.status
   if (route.query.new) openNew()
   else {
     const target = subs.value.find(s => s.id === Number(route.query.edit || route.query.renew || route.query.delete))
@@ -653,6 +672,8 @@ onMounted(async () => {
 .lede span { display: inline-flex; align-items: center; gap: 7px; font-weight: 550; }
 .lede span::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 .lede-late { color: var(--late); }
+.lede-btn { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+.lede-btn:hover { text-decoration: underline; }
 .lede-soon { color: var(--soon); }
 .lede-ok { color: var(--ok); }
 

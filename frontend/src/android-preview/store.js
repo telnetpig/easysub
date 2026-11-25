@@ -270,7 +270,11 @@ export function createPreviewStore(fixedDay = null) {
       }
       if (method === 'put') { const anchor = body.next_renewal_date !== undefined && body.next_renewal_date !== s.next_renewal_date ? Number((body.next_renewal_date || today).slice(8)) : s.billing_anchor_day; Object.assign(s, normalize({ ...s, ...body, billing_anchor_day: anchor, id: s.id }, today)); log('subscription.update', `编辑「${s.name}」`); return out(s) }
       if (method === 'delete') {
-        state.subscriptions = state.subscriptions.filter(x => x.id !== id); state.notifications = state.notifications.filter(x => x.subscription_id !== id); log('subscription.delete', `删除「${s.name}」`); return { ok: true }
+        state.subscriptions = state.subscriptions.filter(x => x.id !== id); state.notifications = state.notifications.filter(x => x.subscription_id !== id)
+        // purge_payments：删除弹窗勾选「本月/年度支出将相应减少」时连同付款流水一并删除（测试数据清理用）；默认不勾选则保留流水
+        let purged = 0
+        if (body.purge_payments) { purged = state.payments.filter(p => p.subscription_id === id).length; state.payments = state.payments.filter(p => p.subscription_id !== id) }
+        log('subscription.delete', `删除「${s.name}」${purged ? `，并删除付款记录 ${purged} 条` : ''}`); return { ok: true }
       }
       return out(s)
     }

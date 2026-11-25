@@ -11,6 +11,7 @@
         <ul v-if="androidPreview" class="app-delete-identities"><li><strong>{{ target.name }}</strong><span>{{ target.remark || target.plan }}</span><span>{{ Number(target.amount).toFixed(2) }} {{ target.currency }}</span></li></ul>
         <input v-else v-model="pwd" type="password" autocomplete="current-password" :aria-label="t('sub.pwdPh')"
                aria-describedby="del-tip" :placeholder="t('sub.pwdPh')" @keyup.enter="confirm" />
+        <label v-if="!androidPreview" class="purge-row"><input type="checkbox" v-model="purge"> {{ t('sub.purgePayments') }}</label>
         <p v-if="err" class="err" role="alert">{{ err }}</p>
         <div class="row" style="justify-content:flex-end;margin-top:16px">
           <button v-if="!androidPreview" class="btn ghost" @click="close">{{ t('sub.cancel') }}</button>
@@ -36,6 +37,7 @@ const emit = defineEmits(['done'])
 const androidPreview = inject('preview', null)
 const target = ref(null)
 const pwd = ref('')
+const purge = ref(false)
 const err = ref('')
 const deleting = ref(false)
 
@@ -47,7 +49,7 @@ function toast(msg, type = 'ok') {
   setTimeout(() => { toasts.value = toasts.value.filter((x) => x.id !== id) }, 2600)
 }
 
-function open(s) { target.value = s; pwd.value = ''; err.value = '' }
+function open(s) { target.value = s; pwd.value = ''; err.value = ''; purge.value = false }
 function close() { target.value = null }
 async function confirm() {
   if (!target.value || deleting.value) return
@@ -63,7 +65,7 @@ async function confirm() {
   err.value = ''
   try {
     const id = target.value.id
-    await api.delete(`/api/subscriptions/${id}`, { data: { password: pwd.value } })
+    await api.delete(`/api/subscriptions/${id}`, { data: { password: pwd.value, purge_payments: purge.value } })
     target.value = null
     toast(t('sub.delete'))
     emit('done', { id })
@@ -78,4 +80,6 @@ defineExpose({ open })
 
 <style scoped>
 .err { color: var(--late); font-size: 13px; }
+.purge-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; cursor: pointer; }
+.purge-row input { width: auto; }
 </style>

@@ -134,6 +134,23 @@ test('original web/Android sync clients, lost response replay, and renewal deliv
   })
   assert.equal(payPush.results[0].record.kind, 'payments')
   assert.equal(payPush.results[0].record.data.type, 'legacy')
+  // 删除订阅默认保留付款流水；带 purge_payments 时连同流水一并删除（六期：删除弹窗勾选项）
+  const mkSub = (name) => api.request('/api/subscriptions', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, amount: 42, currency: 'CNY', billing_type: 'recurring', cycle: 'month', cycle_count: 1, start_date: '2026-11-01', next_renewal_date: '2026-12-01' }),
+  })
+  const keepSub = await mkSub('KeepPays')
+  const purgeSub = await mkSub('PurgePays')
+  const allPays = await api.request('/api/payments')
+  assert.ok(allPays.some(p => p.subscription_id === keepSub.id))
+  assert.ok(allPays.some(p => p.subscription_id === purgeSub.id))
+  await api.request('/api/subscriptions/' + keepSub.id, { method: 'DELETE', body: JSON.stringify({ password: 'local-test-only' }) })
+  await api.request('/api/subscriptions/' + purgeSub.id, { method: 'DELETE', body: JSON.stringify({ password: 'local-test-only', purge_payments: true }) })
+  const paysAfterDel = await api.request('/api/payments')
+  // 普通删除后流水保留：重载时 subscription_id 断链为 null，靠 name_snapshot 识别（支出明细同款口径）
+  assert.ok(paysAfterDel.some(p => p.name_snapshot === 'KeepPays'), '普通删除应保留付款流水')
+  assert.ok(!paysAfterDel.some(p => p.name_snapshot === 'PurgePays'), 'purge 删除应连同付款流水删除')
+  assert.equal((await api.request('/api/subscriptions')).length, 1)
   const preflight = await mf.dispatchFetch(base + '/api/sync/v1/push', {
     method: 'OPTIONS',
     headers: { Origin: 'https://localhost' },

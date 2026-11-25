@@ -3,7 +3,7 @@
     <header class="page-head"><h1>{{ t('sub.detailTitle') }}</h1><router-link class="btn ghost" to="/subscriptions">{{ t('nav.subscriptions') }}</router-link></header>
     <template v-if="s">
       <section class="card detail-summary"><SubIcon :icon="s.icon" :name="s.name" :size="56" /><div><h2>{{ s.name }}</h2><p v-if="s.plan">{{ s.plan }}</p><div class="sum-amt"><strong class="num">{{ s.billing_type === 'recurring' ? t('sub.amount') : t('sub.buyoutAmount') }}：{{ Number(s.amount).toFixed(2) }} {{ s.currency }}</strong><p v-if="s.billing_type === 'recurring' && s.next_renewal_date">{{ t('sub.nextRenewal') }}：{{ s.next_renewal_date }}</p><p v-else-if="s.billing_type === 'one_time'" class="life-center">{{ t('sub.lifetime') }}</p></div></div></section>
-      <section class="card"><dl class="detail-fields"><div v-for="f in fields" :key="f.key"><dt>{{ f.label }}</dt><dd>{{ f.value }}</dd></div></dl></section>
+      <section class="card"><dl class="detail-fields"><div v-for="f in fields" :key="f.key"><dt>{{ f.label }}</dt><dd><a v-if="f.key === 'url' && urlHref(f.value)" :href="urlHref(f.value)" target="_blank" rel="noopener noreferrer">{{ f.value }}</a><template v-else>{{ f.value }}</template></dd></div></dl></section>
       <section v-if="s.remark || s.notes" class="card"><h2>{{ t('sub.notes') }}</h2><p>{{ s.remark }}</p><p>{{ s.notes }}</p></section>
       <div class="detail-actions"><button v-if="s.billing_type === 'recurring'" class="btn" @click="renewDlg?.open(s)">{{ t('sub.renew') }}</button><button class="btn ghost" @click="subForm?.openEdit(s)">{{ t('sub.edit') }}</button><button class="btn danger" @click="delDlg?.open(s)">{{ t('sub.delete') }}</button></div>
       <SubscriptionForm ref="subForm" @saved="reload" />
@@ -28,6 +28,13 @@ import SubscriptionRenewDialog from '../components/SubscriptionRenewDialog.vue'
 import SubscriptionDeleteDialog from '../components/SubscriptionDeleteDialog.vue'
 const route = useRoute(), router = useRouter(), { t } = useI18n()
 const subForm = ref(null), renewDlg = ref(null), delDlg = ref(null)
+// URL 字段渲染为超链接：仅 http/https 可点；裸域名自动补 https:// 跳转；其余内容保持纯文本
+function urlHref(v) {
+  const s = String(v || '').trim()
+  if (/^https?:\/\/\S+$/i.test(s)) return s
+  if (/^[\w-]+(\.[\w-]+)+(:\d+)?([/?#]\S*)?$/.test(s)) return 'https://' + s
+  return null
+}
 const payType = type => t('sub.pay' + ({ initial: 'Initial', renewal: 'Renewal', backfill: 'Backfill', one_time: 'OneTime', legacy: 'Legacy', refund: 'RefundShort' }[type] || 'Backfill'))
 function onDeleted() { router.push('/subscriptions') }
 const s = ref(null), payments = ref(null), loading = ref(true)
@@ -59,6 +66,7 @@ onMounted(reload)
 .detail-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px 20px; margin: 0; }
 .detail-fields dt { font-size: 12px; color: var(--text-faint); }
 .detail-fields dd { margin: 2px 0 0; }
+.detail-fields dd a { color: var(--accent); word-break: break-all; }
 .detail-actions { display: flex; gap: 10px; margin: 14px 0; }
 .pay-list { list-style: none; margin: 0; padding: 0; }
 .pay-list li { display: flex; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }

@@ -106,7 +106,7 @@
         <section class="card">
           <div class="sec-h">
             <h3>{{ t('dashboard.upcoming') }}</h3>
-            <router-link to="/subscriptions" class="more">{{ t('dashboard.viewAll') }}<span v-html="icon('chevron')"></span></router-link>
+            <router-link to="/subscriptions?status=soon" class="more">{{ t('dashboard.viewAll') }}<span v-html="icon('chevron')"></span></router-link>
           </div>
           <div v-if="!upcoming.length" class="empty sm"><span v-html="icon('check')"></span><p>{{ t('dashboard.none') }}</p></div>
           <ul class="due-list">
