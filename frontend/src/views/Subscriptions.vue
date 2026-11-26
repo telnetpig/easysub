@@ -5,7 +5,7 @@
         <h1>{{ t('nav.subscriptions') }}</h1>
         <p class="lede">
           <button v-if="lateN" type="button" class="lede-late lede-btn" @click="applyStatusFilter('expired')">{{ t('dashboard.summaryLate', { n: lateN }) }}</button>
-          <span v-if="soonN" class="lede-soon">{{ t('dashboard.summarySoon', { n: soonN }) }}</span>
+          <button v-if="soonN" type="button" class="lede-soon lede-btn" @click="applyStatusFilter('soon7')">{{ t('dashboard.summarySoon', { n: soonN }) }}</button>
           <span v-if="!lateN && !soonN && subs.length" class="lede-ok">{{ t('dashboard.summaryClear') }}</span>
         </p>
       </div>
