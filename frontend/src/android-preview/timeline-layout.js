@@ -11,12 +11,16 @@ export function groupRenewalDates(rows, today, horizon = 30) {
 }
 export function placeRenewalDates(groups, width, horizon = 30) {
   const lanes = []
-  return groups.map(group => {
+  const placed = []
+  for (const group of groups) {
     const x = 20 + group.offset / horizon * Math.max(0, width - 40)
-    let lane = lanes.findIndex(positions => positions.every(other => Math.abs(other - x) >= 48))
-    if (lane < 0) { lane = lanes.length; lanes.push([]) }
-    lanes[lane].push(x)
-    return { ...group, x, lane }
-  })
+    for (const s of group.items) {
+      let lane = lanes.findIndex(positions => positions.every(other => Math.abs(other - x) >= 48))
+      if (lane < 0) { lane = lanes.length; lanes.push([]) }
+      lanes[lane].push(x)
+      placed.push({ ...s, date: group.date, offset: group.offset, x, lane })
+    }
+  }
+  return placed
 }
-export const timelineLabel = group => group.items.map(s => `${s.name} ${group.date} ${Number(s.amount).toFixed(2)} ${s.currency}`).join('; ')
+export const timelineLabel = item => `${item.name} ${item.date} ${Number(item.amount).toFixed(2)} ${item.currency}`
