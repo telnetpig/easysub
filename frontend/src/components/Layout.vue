@@ -69,10 +69,6 @@
           <span class="nav-ico" v-html="icon('logout')"></span>
           <span class="nav-label">{{ t('nav.logout') }}</span>
         </button>
-        <div class="credit ms-credit">
-          <a href="https://t.me/Aiden_SU" target="_blank" rel="noopener"><span v-html="icon('send')"></span>@Aiden_SU</a>
-          <a href="mailto:aidensu8182@gmail.com"><span v-html="icon('mail')"></span>aidensu8182@gmail.com</a>
-        </div>
       </div>
     </div>
   </div>
@@ -171,13 +167,6 @@ function logout() {
 .uname { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .linkish { background: none; border: 0; padding: 0; font: inherit; font-size: 12.5px; color: var(--text-soft); cursor: pointer; }
 .linkish:hover { color: var(--late); }
-.credit { display: flex; flex-direction: column; gap: 4px; padding: 10px 8px 0; border-top: 1px solid var(--border); }
-.credit a { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text-soft); text-decoration: none;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 24px; }
-.credit a:hover { color: var(--text); }
-.credit a :deep(svg) { width: 13px; height: 13px; flex-shrink: 0; }
-.credit a > span { display: inline-flex; }
-
 /* ---------- 内容区 ---------- */
 .content { min-width: 0; width: 100%; max-width: 1240px; padding: 32px 40px 56px; }
 .upd-banner { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; padding: 10px 12px 10px 14px;
@@ -223,5 +212,4 @@ function logout() {
 .ms-item .chev { width: 16px; height: 16px; display: inline-flex; color: var(--text-faint); }
 .ms-item.router-link-active { color: var(--primary); font-weight: 600; }
 .ms-item.danger { color: var(--late); border-bottom: 0; }
-.ms-credit { border-top: 0; padding-top: 14px; }
 </style>

@@ -11,7 +11,6 @@
     </div>
     <p class="eb-tip">{{ t('eb.tip') }}</p>
     <pre>{{ err }}</pre>
-    <p class="eb-contact">TG:@Aiden_SU · E-mail:aidensu8182@gmail.com</p>
   </div>
   <slot v-else />
 </template>
@@ -42,7 +41,6 @@ onErrorCaptured((e) => {
 .eb pre { margin: 0; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface);
   border: 1px solid var(--border); font-family: var(--mono); font-size: 12px; line-height: 1.55;
   white-space: pre-wrap; overflow-wrap: anywhere; color: var(--late); max-height: 240px; overflow-y: auto; }
-.eb-contact { margin: 12px 0 0; font-size: 12.5px; color: var(--text-soft); overflow-wrap: anywhere; }
 @media (max-width: 720px) {
   .eb { padding: 16px; }
 }
