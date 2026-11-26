@@ -63,22 +63,14 @@
           <span class="fig-l">{{ t('dashboard.yearSpend') }}<span v-if="androidPreview" class="fig-go" aria-hidden="true" v-html="icon('chevron')"></span></span>
           <span class="fig-v num">{{ money(data.year_spend) }}</span>
         </router-link>
-        <router-link v-if="!androidPreview" class="fig fig-link" :to="{ path: '/subscriptions', query: { status: 'active' } }">
-          <span class="fig-l">{{ t('dashboard.active') }}</span>
+        <router-link class="fig fig-link" :to="{ path: '/subscriptions', query: { status: 'active' } }">
+          <span class="fig-l">{{ t('dashboard.active') }}<span v-if="androidPreview" class="fig-go" aria-hidden="true" v-html="icon('chevron')"></span></span>
           <span class="fig-v num">{{ data.active_count }}</span>
         </router-link>
-        <div v-else class="fig">
-          <span class="fig-l">{{ t('dashboard.active') }}</span>
-          <span class="fig-v num">{{ data.active_count }}</span>
-        </div>
-        <router-link v-if="!androidPreview" class="fig fig-link" :class="{ alarm: expiredCount > 0 }" :to="{ path: '/subscriptions', query: { status: 'expired' } }">
-          <span class="fig-l">{{ t('dashboard.overdue') }}</span>
+        <router-link class="fig fig-link" :class="{ alarm: expiredCount > 0 }" :to="{ path: '/subscriptions', query: { status: 'expired' } }">
+          <span class="fig-l">{{ t('dashboard.overdue') }}<span v-if="androidPreview" class="fig-go" aria-hidden="true" v-html="icon('chevron')"></span></span>
           <span class="fig-v num">{{ expiredCount }}</span>
         </router-link>
-        <div v-else class="fig" :class="{ alarm: expiredCount > 0 }">
-          <span class="fig-l">{{ t('dashboard.overdue') }}</span>
-          <span class="fig-v num">{{ expiredCount }}</span>
-        </div>
         <div v-if="data.monthly_budget" class="budget">
           <div class="bd-h">
             <span class="fig-l">{{ t('dashboard.budgetOf') }}</span>
