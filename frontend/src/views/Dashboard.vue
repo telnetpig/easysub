@@ -4,8 +4,8 @@
       <div>
         <h1>{{ t('dashboard.greeting', { name: auth.user?.username || '' }) }}</h1>
         <p class="lede" v-if="!loading">
-          <span v-if="lateList.length" class="sum late">{{ t('dashboard.summaryLate', { n: lateList.length }) }}</span>
-          <span v-if="soonCount" class="sum soon">{{ t('dashboard.summarySoon', { n: soonCount }) }}</span>
+          <router-link v-if="lateList.length" class="sum late" :to="{ path: '/subscriptions', query: { status: 'expired' } }">{{ t('dashboard.summaryLate', { n: lateList.length }) }}</router-link>
+          <router-link v-if="soonCount" class="sum soon" :to="{ path: '/subscriptions', query: { status: 'soon7' } }">{{ t('dashboard.summarySoon', { n: soonCount }) }}</router-link>
           <span v-if="!lateList.length && !soonCount" class="sum ok">{{ t('dashboard.summaryClear') }}</span>
         </p>
       </div>
@@ -366,6 +366,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', measure))
 .sum.late { color: var(--late); }
 .sum.soon { color: var(--soon); }
 .sum.ok { color: var(--ok); }
+.lede a.sum { text-decoration: none; }
 .page-head .btn span { display: inline-flex; }
 
 .skeleton { height: 220px; background: linear-gradient(90deg, var(--surface) 30%, var(--surface-2) 50%, var(--surface) 70%);

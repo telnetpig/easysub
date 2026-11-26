@@ -41,7 +41,7 @@
       <span class="i" v-html="icon('grip')"></span>{{ t('sub.sortHint') }}</p>
     <p v-else class="drag-hint muted"><span class="i" v-html="icon('grip')"></span>{{ t('sub.dragHint') }}</p>
     <p v-if="statusFilter" class="drag-hint mode-hint" role="status">
-      {{ t('sub.viewing') }}：{{ statusFilter === 'active' ? t('dashboard.active') : statusFilter === 'soon' ? t('dashboard.upcoming') : t('dashboard.overdue') }}
+      {{ t('sub.viewing') }}：{{ statusFilter === 'active' ? t('dashboard.active') : statusFilter === 'soon' ? t('dashboard.upcoming') : statusFilter === 'soon7' ? t('dashboard.dueIn7') : t('dashboard.overdue') }}
       <button class="btn ghost sm" @click="clearStatusFilter">{{ t('sub.showAll') }}</button>
     </p>
 
@@ -349,6 +349,8 @@ const grouped = computed(() => {
     if (statusFilter.value === 'active') return !!s.is_active
     // soon 与仪表盘「即将到期」同口径：生效中、周期订阅、续费日在 0–30 天内（与管理页 7 天的 soon 标记不同）
     if (statusFilter.value === 'soon') { const d = daysLeft(s); return !!s.is_active && s.billing_type === 'recurring' && d !== null && d >= 0 && d <= 30 }
+    // soon7 与仪表盘小结同口径：statusOf 的 soon（周期订阅、续费日在 0–7 天内，不看启用开关）
+    if (statusFilter.value === 'soon7') return statusOf(s) === 'soon'
     return s.billing_type === 'recurring' && !!s.next_renewal_date && s.next_renewal_date < todayYMD()
   }
   const match = (s) => !hidden?.has(s.id) && matchStatus(s) && (!q || [s.name, s.plan, s.remark, s.url].some((v) => (v || '').toLowerCase().includes(q)))
@@ -651,7 +653,7 @@ onMounted(async () => {
   categories.value = cat.data
   methods.value = m.data
   await load()
-  if (route.query.status === 'active' || route.query.status === 'expired' || route.query.status === 'soon') statusFilter.value = route.query.status
+  if (route.query.status === 'active' || route.query.status === 'expired' || route.query.status === 'soon' || route.query.status === 'soon7') statusFilter.value = route.query.status
   if (route.query.new) openNew()
   else {
     const target = subs.value.find(s => s.id === Number(route.query.edit || route.query.renew || route.query.delete))
