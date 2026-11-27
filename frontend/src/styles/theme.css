@@ -98,6 +98,8 @@ img { max-width: 100%; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
   box-shadow: var(--shadow); padding: 20px; }
 .card + .card { margin-top: 16px; }
+.archive-banner { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.archive-banner .ab-actions { margin-left: auto; display: flex; gap: 8px; }
 /* 网格/横排里的卡片由 gap 控制间距，否则右侧卡片会被顶低 */
 :is(.grid, .row) > .card + .card { margin-top: 0; }
 .card > h3:first-child { margin-top: 0; }

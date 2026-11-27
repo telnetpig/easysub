@@ -98,7 +98,7 @@ const zh = {
     monthSpend: '本月实际支出', yearSpend: '年度实际支出', active: '生效订阅', upcoming: '即将到期', recent: '最近订阅',
     none: '暂无数据', perMonth: '/月', daysLeft: '剩 {n} 天', today: '今天到期',
     overdue: '过期订阅', byCategory: '分类平摊占比', avgMonth: '平均月支出', expiringSoon: '即将到期', viewAll: '查看全部',
-    greeting: '你好，{name}', subtitle: '这是你的订阅总览', catOverview: '分类总览（全部订阅）', next30: '未来 30 天', nextDays: '未来 {n} 天', noneInDays: '未来 {n} 天没有续费', lateZone: '已过期', dueIn7: '7 天内到期', summarySoon: '{n} 项将在 7 天内到期', summaryLate: '{n} 项已过期', summaryClear: '7 天内没有需要续费的订阅', noneIn30: '未来 30 天没有续费', overdueDays: '过期 {n} 天', oneTimeShort: '买断', budgetOf: '月预算'
+    greeting: '你好，{name}', subtitle: '这是你的订阅总览', catOverview: '分类总览（全部订阅）', next30: '未来 30 天', nextDays: '未来 {n} 天', noneInDays: '未来 {n} 天没有续费', lateZone: '已过期', dueIn7: '7 天内到期', summarySoon: '{n} 项将在 7 天内到期', summaryLate: '{n} 项已过期', summaryClear: '7 天内没有需要续费的订阅', archiveNotice: '{n} 项订阅过期超一个月，已自动归档：{names}', noneIn30: '未来 30 天没有续费', overdueDays: '过期 {n} 天', oneTimeShort: '买断', budgetOf: '月预算'
   },
   sub: {
     add: '添加订阅', edit: '编辑订阅', name: '名称', amount: '续费金额', buyoutAmount: '买断金额', lifetime: '终身', currency: '货币',
@@ -111,7 +111,9 @@ const zh = {
     startDate: '开始日期', nextRenewal: '续费日期', endDate: '结束日期', url: '链接', notes: '备注',
     remindDays: '提前提醒(天，逗号分隔)', active: '生效中', autoRenew: '自动续费',
     icon: '图标', save: '保存', cancel: '取消', delete: '删除', renew: '续费', yes: '是', no: '否', confirmDelete: '确认删除该订阅？',
-    uploadIcon: '上传图标', filterAll: '全部', filterRecurring: '周期', filterOneTime: '买断',
+    uploadIcon: '上传图标', filterAll: '全部', filterRecurring: '周期', filterOneTime: '买断', filterArchived: '归档',
+    archive: '归档', unarchive: '取消归档', batchArchive: '批量归档', batchUnarchive: '批量取消归档',
+    autoArchived: '自动归档', manualArchived: '手动归档', noArchived: '暂无归档订阅', viewArchived: '查看归档',
     plan: '套餐', planPh: '如 高级版 / 专业版',
     secService: '服务', secPrice: '价格信息', secBilling: '计费信息', secClassify: '分类与支付',
     secFamily: '家庭共享', secBundle: '捆绑包', secExtra: '附加信息', secCalendar: '日历',
@@ -200,7 +202,7 @@ const zh = {
     howto: '升级方式（数据不丢，自动迁移）：', view: '查看更新内容', banner: '发现新版本 v{v}，前往设置查看升级方式',
     backupTip: '升级前建议先在「数据备份」导出一份。'
   },
-  common: { loading: '加载中...', save: '保存', actions: '操作', status: '状态', date: '日期', confirm: '确认', cancel: '取消', close: '关闭' }
+  common: { loading: '加载中...', save: '保存', actions: '操作', status: '状态', date: '日期', confirm: '确认', cancel: '取消', close: '关闭', gotIt: '知道了' }
 }
 
 const en = {
@@ -300,7 +302,7 @@ const en = {
     monthSpend: 'Actual Spend This Month', yearSpend: 'Actual Spend This Year', active: 'Active', upcoming: 'Upcoming', recent: 'Recent',
     none: 'No data', perMonth: '/mo', daysLeft: '{n} days left', today: 'Due today',
     overdue: 'Expired subscriptions', byCategory: 'By category (amortized)', avgMonth: 'Avg / month', expiringSoon: 'Expiring soon', viewAll: 'View all',
-    greeting: 'Hi, {name}', subtitle: 'Here is your subscription overview', catOverview: 'All subscriptions by category', next30: 'Next 30 days', nextDays: 'Next {n} days', noneInDays: 'No renewals in the next {n} days', lateZone: 'Overdue', dueIn7: 'Due within 7 days', summarySoon: '{n} due within 7 days', summaryLate: '{n} overdue', summaryClear: 'Nothing due in the next 7 days', noneIn30: 'No renewals in the next 30 days', overdueDays: '{n}d overdue', oneTimeShort: 'Lifetime', budgetOf: 'Monthly budget'
+    greeting: 'Hi, {name}', subtitle: 'Here is your subscription overview', catOverview: 'All subscriptions by category', next30: 'Next 30 days', nextDays: 'Next {n} days', noneInDays: 'No renewals in the next {n} days', lateZone: 'Overdue', dueIn7: 'Due within 7 days', summarySoon: '{n} due within 7 days', summaryLate: '{n} overdue', summaryClear: 'Nothing due in the next 7 days', archiveNotice: '{n} subscription(s) expired over a month ago and were auto-archived: {names}', noneIn30: 'No renewals in the next 30 days', overdueDays: '{n}d overdue', oneTimeShort: 'Lifetime', budgetOf: 'Monthly budget'
   },
   sub: {
     add: 'Add', edit: 'Edit', name: 'Name', amount: 'Renewal amount', buyoutAmount: 'Buyout amount', lifetime: 'Lifetime', currency: 'Currency',
@@ -313,7 +315,9 @@ const en = {
     startDate: 'Start', nextRenewal: 'Renewal date', endDate: 'End', url: 'URL', notes: 'Notes',
     remindDays: 'Remind days before (comma)', active: 'Active', autoRenew: 'Auto renew',
     icon: 'Icon', save: 'Save', cancel: 'Cancel', delete: 'Delete', renew: 'Renew', yes: 'Yes', no: 'No', confirmDelete: 'Delete this subscription?',
-    uploadIcon: 'Upload icon', filterAll: 'All', filterRecurring: 'Recurring', filterOneTime: 'One-time',
+    uploadIcon: 'Upload icon', filterAll: 'All', filterRecurring: 'Recurring', filterOneTime: 'One-time', filterArchived: 'Archived',
+    archive: 'Archive', unarchive: 'Unarchive', batchArchive: 'Archive selected', batchUnarchive: 'Unarchive selected',
+    autoArchived: 'Auto-archived', manualArchived: 'Manually archived', noArchived: 'No archived subscriptions', viewArchived: 'View archived',
     plan: 'Plan', planPh: 'e.g. Premium / Pro',
     secService: 'Service', secPrice: 'Price', secBilling: 'Billing', secClassify: 'Category & Payment',
     secFamily: 'Family sharing', secBundle: 'Bundle', secExtra: 'Extra', secCalendar: 'Calendar',
@@ -402,7 +406,7 @@ const en = {
     howto: 'How to upgrade (data preserved, auto-migrated):', view: 'View changes', banner: 'New version v{v} available — see Settings to upgrade',
     backupTip: 'Export a backup from Data backup before upgrading.'
   },
-  common: { loading: 'Loading...', save: 'Save', actions: 'Actions', status: 'Status', date: 'Date', confirm: 'Confirm', cancel: 'Cancel', close: 'Close' }
+  common: { loading: 'Loading...', save: 'Save', actions: 'Actions', status: 'Status', date: 'Date', confirm: 'Confirm', cancel: 'Cancel', close: 'Close', gotIt: 'Got it' }
 }
 
 const ru = {
@@ -502,7 +506,7 @@ const ru = {
     monthSpend: 'Факт. расходы за месяц', yearSpend: 'Факт. расходы за год', active: 'Активные', upcoming: 'Скоро', recent: 'Недавние',
     none: 'Нет данных', perMonth: '/мес', daysLeft: 'осталось {n} дн.', today: 'Сегодня',
     overdue: 'Истёкшие подписки', byCategory: 'По категориям (амортиз.)', avgMonth: 'Ср. в месяц', expiringSoon: 'Скоро истекают', viewAll: 'Все',
-    greeting: 'Привет, {name}', subtitle: 'Обзор ваших подписок', catOverview: 'Все подписки по категориям', next30: 'Ближайшие 30 дней', nextDays: 'Ближайшие {n} дн.', noneInDays: 'В ближайшие {n} дн. продлений нет', lateZone: 'Просрочено', dueIn7: 'Истекает в течение 7 дней', summarySoon: '{n} истекают в течение 7 дней', summaryLate: 'просрочено: {n}', summaryClear: 'В ближайшие 7 дней продлений нет', noneIn30: 'В ближайшие 30 дней продлений нет', overdueDays: 'просрочено {n} дн.', oneTimeShort: 'Навсегда', budgetOf: 'Бюджет на месяц'
+    greeting: 'Привет, {name}', subtitle: 'Обзор ваших подписок', catOverview: 'Все подписки по категориям', next30: 'Ближайшие 30 дней', nextDays: 'Ближайшие {n} дн.', noneInDays: 'В ближайшие {n} дн. продлений нет', lateZone: 'Просрочено', dueIn7: 'Истекает в течение 7 дней', summarySoon: '{n} истекают в течение 7 дней', summaryLate: 'просрочено: {n}', summaryClear: 'В ближайшие 7 дней продлений нет', archiveNotice: 'Подписок с истёкшим более месяца назад сроком автоматически заархивировано: {n}: {names}', noneIn30: 'В ближайшие 30 дней продлений нет', overdueDays: 'просрочено {n} дн.', oneTimeShort: 'Навсегда', budgetOf: 'Бюджет на месяц'
   },
   sub: {
     add: 'Добавить', edit: 'Изменить', name: 'Название', amount: 'Сумма продления', buyoutAmount: 'Сумма выкупа', lifetime: 'Пожизненно', currency: 'Валюта',
@@ -515,7 +519,9 @@ const ru = {
     startDate: 'Начало', nextRenewal: 'Дата продления', endDate: 'Конец', url: 'Ссылка', notes: 'Заметки',
     remindDays: 'Напомнить за (дней)', active: 'Активна', autoRenew: 'Автопродление',
     icon: 'Иконка', save: 'Сохранить', cancel: 'Отмена', delete: 'Удалить', renew: 'Продлить', yes: 'Да', no: 'Нет', confirmDelete: 'Удалить подписку?',
-    uploadIcon: 'Загрузить иконку', filterAll: 'Все', filterRecurring: 'Регулярные', filterOneTime: 'Разовые',
+    uploadIcon: 'Загрузить иконку', filterAll: 'Все', filterRecurring: 'Регулярные', filterOneTime: 'Разовые', filterArchived: 'Архив',
+    archive: 'В архив', unarchive: 'Разархивировать', batchArchive: 'В архив выбранные', batchUnarchive: 'Разархивировать выбранные',
+    autoArchived: 'Автоархив', manualArchived: 'В архив вручную', noArchived: 'Нет архивных подписок', viewArchived: 'Смотреть архив',
     plan: 'Тариф', planPh: 'напр. Premium / Pro',
     secService: 'Сервис', secPrice: 'Цена', secBilling: 'Биллинг', secClassify: 'Категория и оплата',
     secFamily: 'Семейный доступ', secBundle: 'Пакет', secExtra: 'Доп.', secCalendar: 'Календарь',
@@ -604,7 +610,7 @@ const ru = {
     howto: 'Как обновить (данные сохраняются, авто-миграция):', view: 'Что нового', banner: 'Доступна версия v{v} — см. Настройки',
     backupTip: 'Перед обновлением сделайте резервную копию.'
   },
-  common: { loading: 'Загрузка...', save: 'Сохранить', actions: 'Действия', status: 'Статус', date: 'Дата', confirm: 'Подтвердить', cancel: 'Отмена', close: 'Закрыть' }
+  common: { loading: 'Загрузка...', save: 'Сохранить', actions: 'Действия', status: 'Статус', date: 'Дата', confirm: 'Подтвердить', cancel: 'Отмена', close: 'Закрыть', gotIt: 'Понятно' }
 }
 
 export default createI18n({

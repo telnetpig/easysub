@@ -12,6 +12,14 @@
       <button v-if="!androidPreview" class="btn" @click="subForm?.openNew()"><span v-html="icon('plus')"></span>{{ t('sub.add') }}</button>
     </header>
 
+    <div v-if="!loading && data.auto_archived && data.auto_archived.length" class="card archive-banner" role="status">
+      <span>{{ t('dashboard.archiveNotice', { n: data.auto_archived.length, names: data.auto_archived.map(x => x.name).join('、') }) }}</span>
+      <span class="ab-actions">
+        <router-link class="btn ghost sm" :to="{ path: '/subscriptions', query: { filter: 'archived' } }">{{ t('sub.viewArchived') }}</router-link>
+        <button class="btn ghost sm" @click="dismissArchiveNotice">{{ t('common.gotIt') }}</button>
+      </span>
+    </div>
+
     <div v-if="loading" class="card skeleton" aria-busy="true"></div>
     <template v-else>
       <!-- 签名区：未来 30 天续费时间轴 -->
@@ -181,6 +189,7 @@ import { categoryIconName } from '../android-preview/bitmap-renderer.js'
 import { upcomingRenewals } from '../android-preview/renewal-desk.js'
 import MobileTimeline from '../android-preview/MobileTimeline.vue'
 import { daysLeft, lifeBar, statusOf } from '../lifeline'
+import { todayYMD } from '../billing-date'
 import SubIcon from '../components/SubIcon.vue'
 import SubscriptionForm from '../components/SubscriptionForm.vue'
 
@@ -351,6 +360,11 @@ async function loadAll() {
   cats.value = c.data || []
   loading.value = false
   nextTick(measure)
+}
+// 横幅已读水位存入同步偏好：一台设备点掉，所有设备同步后都不再显示
+async function dismissArchiveNotice() {
+  data.value = { ...data.value, auto_archived: [] }
+  try { await api.patch('/api/me', { archive_notice_dismissed_at: todayYMD() }) } catch { /* 保存失败则下次打开再提示 */ }
 }
 onMounted(() => {
   window.addEventListener('resize', measure)

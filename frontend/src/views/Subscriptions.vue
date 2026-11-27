@@ -6,11 +6,19 @@
         <p class="lede">
           <button v-if="lateN" type="button" class="lede-late lede-btn" @click="applyStatusFilter('expired')">{{ t('dashboard.summaryLate', { n: lateN }) }}</button>
           <button v-if="soonN" type="button" class="lede-soon lede-btn" @click="applyStatusFilter('soon7')">{{ t('dashboard.summarySoon', { n: soonN }) }}</button>
-          <span v-if="!lateN && !soonN && subs.length" class="lede-ok">{{ t('dashboard.summaryClear') }}</span>
+          <span v-if="!lateN && !soonN && subs.length && filter !== 'archived'" class="lede-ok">{{ t('dashboard.summaryClear') }}</span>
         </p>
       </div>
       <button v-if="!androidPreview" class="btn" @click="openNew"><span class="i" v-html="icon('plus')"></span>{{ t('sub.add') }}</button>
     </header>
+
+    <div v-if="archiveNoticeItems.length && filter !== 'archived'" class="card archive-banner" role="status">
+      <span>{{ t('dashboard.archiveNotice', { n: archiveNoticeItems.length, names: archiveNoticeItems.map(x => x.name).join('、') }) }}</span>
+      <span class="ab-actions">
+        <button class="btn ghost sm" @click="setFilter('archived')">{{ t('sub.viewArchived') }}</button>
+        <button class="btn ghost sm" @click="dismissArchiveNotice">{{ t('common.gotIt') }}</button>
+      </span>
+    </div>
 
     <button v-if="androidPreview" class="app-add-fab btn" :aria-label="t('sub.add')" @click="openNew"><span aria-hidden="true" v-html="icon('plus')"></span></button>
     <div class="toolbar">
@@ -18,6 +26,7 @@
         <button :class="{ on: filter === '' }" :aria-pressed="filter === ''" @click="setFilter('')">{{ t('sub.filterAll') }}</button>
         <button :class="{ on: filter === 'recurring' }" :aria-pressed="filter === 'recurring'" @click="setFilter('recurring')">{{ t('sub.filterRecurring') }}</button>
         <button :class="{ on: filter === 'one_time' }" :aria-pressed="filter === 'one_time'" @click="setFilter('one_time')">{{ t('sub.filterOneTime') }}</button>
+        <button :class="{ on: filter === 'archived' }" :aria-pressed="filter === 'archived'" @click="setFilter('archived')">{{ t('sub.filterArchived') }}</button>
       </div>
       <button v-if="androidPreview" class="btn ghost app-tools-toggle" :aria-label="t('nav.more')" :aria-expanded="toolsOpen" @click="toolsOpen = !toolsOpen"><span class="i" aria-hidden="true" v-html="icon('more')"></span></button>
       <label class="search">
@@ -47,8 +56,8 @@
 
     <div v-if="!subs.length" class="card empty">
       <span v-html="icon('subscriptions')"></span>
-      <b>{{ t('dashboard.none') }}</b>
-      <button class="btn" style="margin-top:12px" @click="openNew"><span class="i" v-html="icon('plus')"></span>{{ t('sub.add') }}</button>
+      <b>{{ filter === 'archived' ? t('sub.noArchived') : t('dashboard.none') }}</b>
+      <button v-if="filter !== 'archived'" class="btn" style="margin-top:12px" @click="openNew"><span class="i" v-html="icon('plus')"></span>{{ t('sub.add') }}</button>
     </div>
 
     <MobileSubscriptionList v-if="androidPreview && !manage" :subscriptions="compactSubs" @renew="askRenew" @edit="openEdit" />
@@ -98,7 +107,8 @@
               <div class="sc-name" :title="s.name">{{ s.name }}</div>
               <div class="sc-plan muted" v-if="s.plan">{{ s.plan }}</div>
             </div>
-            <span v-if="statusOf(s) === 'late'" class="tag late"><span class="i" v-html="icon('alert')"></span>{{ t('sub.expiredTag') }}</span>
+            <span v-if="s.archived" class="tag">{{ s.archived_via === 'auto' ? t('sub.autoArchived') : t('sub.manualArchived') }}<template v-if="s.archived_at"> · {{ s.archived_at }}</template></span>
+            <span v-else-if="statusOf(s) === 'late'" class="tag late"><span class="i" v-html="icon('alert')"></span>{{ t('sub.expiredTag') }}</span>
             <span v-else-if="statusOf(s) === 'soon'" class="tag soon"><span class="i" v-html="icon('clock')"></span>{{ t('sub.soonTag') }}</span>
             <span v-else-if="s.billing_type === 'one_time'" class="tag">{{ t('sub.oneTime') }}</span>
           </div>
@@ -152,16 +162,18 @@
       <button class="btn sm ghost" @click="toggleAllVisible">
         {{ allVisibleSelected ? t('sub.selectNone') : t('sub.selectAll') }}</button>
       <span class="bulk-sep"></span>
-      <button class="btn sm" :disabled="!selectedRecurring.length || bulkBusy" @click="askBulkRenew">
+      <button v-if="filter !== 'archived'" class="btn sm" :disabled="!selectedRecurring.length || bulkBusy" @click="askBulkRenew">
         <span class="i" v-html="icon('renew')"></span>{{ t('sub.renew') }}</button>
-      <button class="btn sm ghost" :disabled="!selected.size || bulkBusy" @click="bulkSetActive(true)">{{ t('sub.enable') }}</button>
-      <button class="btn sm ghost" :disabled="!selected.size || bulkBusy" @click="bulkSetActive(false)">{{ t('sub.disable') }}</button>
-      <select class="bulk-cat" :disabled="!selected.size || bulkBusy" :aria-label="t('sub.moveToCat')"
+      <button v-if="filter !== 'archived'" class="btn sm ghost" :disabled="!selected.size || bulkBusy" @click="bulkSetActive(true)">{{ t('sub.enable') }}</button>
+      <button v-if="filter !== 'archived'" class="btn sm ghost" :disabled="!selected.size || bulkBusy" @click="bulkSetActive(false)">{{ t('sub.disable') }}</button>
+      <select v-if="filter !== 'archived'" class="bulk-cat" :disabled="!selected.size || bulkBusy" :aria-label="t('sub.moveToCat')"
               :value="''" @change="bulkSetCategory($event)">
         <option value="" disabled>{{ t('sub.moveToCat') }}</option>
         <option value="none">— {{ t('sub.uncategorized') }}</option>
         <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.icon }} {{ c.name }}</option>
       </select>
+      <button v-if="filter !== 'archived'" class="btn sm ghost" :disabled="!selected.size || bulkBusy" @click="bulkSetArchived(true)">{{ t('sub.batchArchive') }}</button>
+      <button v-else class="btn sm ghost" :disabled="!selected.size || bulkBusy" @click="bulkSetArchived(false)">{{ t('sub.batchUnarchive') }}</button>
       <button class="btn sm ghost danger" :disabled="!selected.size || bulkBusy" @click="askBulkDelete">
         <span class="i" v-html="icon('trash')"></span>{{ t('sub.delete') }}</button>
       <button class="btn sm ghost bulk-done" @click="setManage('select')">{{ t('sub.done') }}</button>
@@ -295,8 +307,8 @@ function lifeAttrs(s, i) {
   const b = lifeBar(s, i)
   return { class: b.cls, style: b.style }
 }
-const lateN = computed(() => subs.value.filter((s) => statusOf(s) === 'late').length)
-const soonN = computed(() => subs.value.filter((s) => statusOf(s) === 'soon').length)
+const lateN = computed(() => filter.value === 'archived' ? 0 : subs.value.filter((s) => statusOf(s) === 'late').length)
+const soonN = computed(() => filter.value === 'archived' ? 0 : subs.value.filter((s) => statusOf(s) === 'soon').length)
 
 
 /* ---------- 分组与拖拽排序 ---------- */
@@ -461,8 +473,14 @@ async function onCardDrop(catKey, id) {
   try { await api.post('/api/subscriptions/reorder', { ordered_ids: arr }) } catch { /* ignore */ }
 }
 
+const archiveNoticeItems = ref([])
+async function dismissArchiveNotice() {
+  archiveNoticeItems.value = []
+  try { await api.patch('/api/me', { archive_notice_dismissed_at: todayYMD() }) } catch { /* 保存失败则下次打开再提示 */ }
+}
 async function load() {
-  const params = filter.value ? { billing_type: filter.value } : {}
+  const params = filter.value === 'archived' ? { archived: 'only' } : filter.value ? { billing_type: filter.value } : {}
+  api.get('/api/archive-notice').then(r => { archiveNoticeItems.value = r.data.items || [] }).catch(() => {})
   const { data } = await api.get('/api/subscriptions', { params })
   subs.value = data
   rebuild()
@@ -470,7 +488,7 @@ async function load() {
   const ids = new Set(data.map((s) => s.id))
   for (const id of [...selected]) if (!ids.has(id)) selected.delete(id)
 }
-function setFilter(f) { filter.value = f; load() }
+function setFilter(f) { filter.value = f; if (f === 'archived' && statusFilter.value) clearStatusFilter(); load() }
 function applyStatusFilter(v) {
   statusFilter.value = v
   router.replace({ query: { ...route.query, status: v } })
@@ -617,6 +635,10 @@ async function confirmBulkRenew() {
 function bulkSetActive(active) {
   runBulk([...selected], (id) => api.put(`/api/subscriptions/${id}`, { is_active: active }))
 }
+function bulkSetArchived(archived) {
+  const body = archived ? { archived: true, archived_via: 'manual', archived_at: todayYMD() } : { archived: false, archived_at: null, archived_via: null }
+  runBulk([...selected], (id) => api.put(`/api/subscriptions/${id}`, body))
+}
 function bulkSetCategory(e) {
   const v = e.target.value
   e.target.value = ''
@@ -652,6 +674,7 @@ onMounted(async () => {
   ])
   categories.value = cat.data
   methods.value = m.data
+  if (route.query.filter === 'archived') filter.value = 'archived'
   await load()
   if (route.query.status === 'active' || route.query.status === 'expired' || route.query.status === 'soon' || route.query.status === 'soon7') statusFilter.value = route.query.status
   if (route.query.new) openNew()

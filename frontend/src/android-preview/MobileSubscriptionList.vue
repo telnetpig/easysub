@@ -5,7 +5,7 @@ import { daysLeft, statusOf } from '../lifeline.js'
 defineProps({subscriptions:{type:Array,required:true}})
 defineEmits(['renew','edit'])
 const {t}=useI18n()
-function dueText(s){const d=daysLeft(s);return d===null?t('sub.oneTime'):d<0?t('dashboard.overdueDays',{n:-d}):d===0?t('dashboard.today'):t('dashboard.daysLeft',{n:d})}
+function dueText(s){if(s.archived)return (s.archived_via==='auto'?t('sub.autoArchived'):t('sub.manualArchived'))+(s.archived_at?' · '+s.archived_at:'');const d=daysLeft(s);return d===null?t('sub.oneTime'):d<0?t('dashboard.overdueDays',{n:-d}):d===0?t('dashboard.today'):t('dashboard.daysLeft',{n:d})}
 function cycleText(s){return s.billing_type==='one_time'?t('sub.oneTime'):`${s.cycle_count>1?s.cycle_count+' ':''}${t('sub.'+s.cycle)}`}
 </script>
 <template>

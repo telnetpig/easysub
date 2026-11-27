@@ -170,3 +170,95 @@ test('ledger: payment after end_date is rejected; acquisition start_date attribu
   const dash = await store.request('get', '/api/dashboard')
   assert.equal(dash.year_spend - base.year_spend, 10)
 })
+
+test('auto-archive: one calendar month after renewal date, month-end clamped, boundary day excluded', async () => {
+  // EDDY 的例子：续费日 3-31，4-5 回来不归档，4-30 当天也不归档，5-1 起归档
+  for (const [today, expected] of [['2026-04-05', false], ['2026-04-30', false], ['2026-05-01', true]]) {
+    const store = createPreviewStore(today)
+    const a = await store.request('post', '/api/subscriptions', { name: 'A-old', amount: 10, start_date: '2026-03-31', next_renewal_date: '2026-03-31' })
+    await store.request('get', '/api/dashboard')
+    const after = await store.request('get', `/api/subscriptions/${a.id}`)
+    assert.equal(after.archived, expected, `today=${today}`)
+    if (expected) {
+      assert.equal(after.archived_via, 'auto')
+      assert.equal(after.archived_at, '2026-05-01')
+      assert.equal(after.auto_archived_for, '2026-03-31')
+    }
+  }
+  // 月末钳制：1-31 + 1 月 = 2-28，2-28 当天不归档，3-1 起归档
+  for (const [today, expected] of [['2026-02-28', false], ['2026-03-01', true]]) {
+    const store = createPreviewStore(today)
+    const a = await store.request('post', '/api/subscriptions', { name: 'A-clamp', amount: 10, start_date: '2026-01-31', next_renewal_date: '2026-01-31' })
+    await store.request('get', '/api/dashboard')
+    const after = await store.request('get', `/api/subscriptions/${a.id}`)
+    assert.equal(after.archived, expected, `clamp today=${today}`)
+    if (expected) assert.equal(after.archived_at, '2026-03-01')
+  }
+  // 已停用且过期超一月：同样自动归档（规则只看日期）
+  const store = createPreviewStore('2026-05-01')
+  const d = await store.request('post', '/api/subscriptions', { name: 'A-disabled', amount: 10, is_active: false, start_date: '2026-03-01', next_renewal_date: '2026-03-01' })
+  await store.request('get', '/api/dashboard')
+  assert.equal((await store.request('get', `/api/subscriptions/${d.id}`)).archived, true)
+})
+
+test('auto-archive: exclusions everywhere except cash, notice + dismissal, anti-repeat after manual unarchive', async () => {
+  const store = createPreviewStore('2026-05-01')
+  const a = await store.request('post', '/api/subscriptions', { name: 'A-old', amount: 10, start_date: '2026-03-31', next_renewal_date: '2026-03-31' })
+  const dash = await store.request('get', '/api/dashboard')
+  // 演示数据 6 条全生效，A 被归档后不计入；过期名单只剩演示的 SIM 保号
+  assert.equal(dash.active_count, 6)
+  assert.deepEqual(dash.auto_archived.map(x => x.name), ['A-old'])
+  const expired = await store.request('get', '/api/reports/expired')
+  assert.ok(!expired.some(s => s.name === 'A-old'))
+  assert.ok(expired.some(s => s.name === 'SIM 保号'))
+  // 列表：默认不含归档，archived=only 只含归档，详情仍可达
+  assert.ok(!(await store.request('get', '/api/subscriptions')).some(s => s.name === 'A-old'))
+  assert.deepEqual((await store.request('get', '/api/subscriptions', {}, { archived: 'only' })).map(s => s.name), ['A-old'])
+  assert.equal((await store.request('get', `/api/subscriptions/${a.id}`)).archived, true)
+  // 现金不动：给已归档订阅补计一笔，月支出照常增加
+  const m1 = (await store.request('get', '/api/dashboard')).month_spend
+  await store.request('post', '/api/payments', { subscription_id: a.id, paid_date: '2026-05-01', amount: 40, type: 'backfill' })
+  assert.equal((await store.request('get', '/api/dashboard')).month_spend, m1 + 40)
+  // 横幅已读：点掉后（水位=今天）不再出现
+  await store.request('patch', '/api/me', { archive_notice_dismissed_at: '2026-05-01' })
+  assert.deepEqual((await store.request('get', '/api/dashboard')).auto_archived, [])
+  assert.deepEqual((await store.request('get', '/api/archive-notice')).items, [])
+  // 手动取消归档后，续费日期不变 → 不再被自动归档；且重新进入过期名单
+  await store.request('put', `/api/subscriptions/${a.id}`, { archived: false, archived_at: null, archived_via: null })
+  await store.request('get', '/api/dashboard')
+  assert.equal((await store.request('get', `/api/subscriptions/${a.id}`)).archived, false)
+  assert.ok((await store.request('get', '/api/reports/expired')).some(s => s.name === 'A-old'))
+})
+
+test('renewing an archived subscription unarchives it and a changed renewal date re-arms auto-archive', async () => {
+  const store = createPreviewStore('2026-05-01')
+  const a = await store.request('post', '/api/subscriptions', { name: 'A-old', amount: 10, start_date: '2026-03-31', next_renewal_date: '2026-03-31' })
+  await store.request('get', '/api/dashboard')
+  assert.equal((await store.request('get', `/api/subscriptions/${a.id}`)).archived, true)
+  const renewed = await store.request('post', `/api/subscriptions/${a.id}/renew`, { mode: 'today' })
+  assert.equal(renewed.archived, false)
+  assert.equal(renewed.next_renewal_date, '2026-06-01')
+  // 备份搬到两个月后：新续费日期 6-1 的阈值是 7-1，7-2 应再次自动归档
+  const later = createPreviewStore('2026-07-02')
+  later.restore(store.backup(), true)
+  await later.request('get', '/api/dashboard')
+  const after = (await later.request('get', '/api/subscriptions', {}, { include_archived: 'true' })).find(s => s.name === 'A-old')
+  assert.equal(after.archived, true)
+  assert.equal(after.archived_at, '2026-07-02')
+})
+
+test('buyout and dateless subscriptions never auto-archive; manual archive hides from lists but not the notice', async () => {
+  const store = createPreviewStore('2026-05-01')
+  const b = await store.request('post', '/api/subscriptions', { name: 'B-out', amount: 99, billing_type: 'one_time', start_date: '2026-01-01' })
+  await store.request('post', '/api/subscriptions/import-csv', { content: 'name,amount,start_date\nNoDate,10,2026-01-01' })
+  await store.request('get', '/api/dashboard')
+  assert.equal((await store.request('get', `/api/subscriptions/${b.id}`)).archived, false)
+  const all = await store.request('get', '/api/subscriptions', {}, { include_archived: 'true' })
+  assert.equal(all.find(s => s.name === 'NoDate').archived, false)
+  // 手动归档买断：默认列表消失、归档页签可见、横幅不提示（只提示自动归档）
+  await store.request('put', `/api/subscriptions/${b.id}`, { archived: true, archived_via: 'manual', archived_at: '2026-05-01' })
+  assert.ok(!(await store.request('get', '/api/subscriptions')).some(s => s.name === 'B-out'))
+  assert.ok((await store.request('get', '/api/subscriptions', {}, { archived: 'only' })).some(s => s.name === 'B-out'))
+  assert.ok(!(await store.request('get', '/api/dashboard')).auto_archived.some(x => x.name === 'B-out'))
+  assert.ok(!(await store.request('get', '/api/reports/one-time')).some(s => s.name === 'B-out'))
+})

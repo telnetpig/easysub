@@ -48,7 +48,7 @@ async function readDesktop(db, username) {
 export async function desktop(req, env, url) {
   const method = req.method.toLowerCase(), path = url.pathname
   if (['/api/logs', '/api/worker/notifications', '/api/worker/scan', '/api/worker/settings'].includes(path)) return adminPage(req, env, url)
-  const read = /^\/api\/(auth\/me|dashboard|subscriptions(?:\/\d+|\/export\.csv)?|payments(?:\/\d+)?|categories|payment-methods|currencies|bundles|icons\/library|reports\/[\w.-]+)$/
+  const read = /^\/api\/(auth\/me|dashboard|archive-notice|subscriptions(?:\/\d+|\/export\.csv)?|payments(?:\/\d+)?|categories|payment-methods|currencies|bundles|icons\/library|reports\/[\w.-]+)$/
   const write = { post: /^\/api\/(subscriptions(?:\/(reorder|import-csv|\d+\/renew))?|bundles|payments)$/, put: /^\/api\/(subscriptions|payments)\/\d+$/, delete: /^\/api\/(subscriptions|payments)\/\d+$/ }
   const extra = (method==='get' && ['/api/backup/export','/api/currencies/rate-table'].includes(path)) ||
     (method==='post' && path==='/api/backup/import') || (method==='patch' && path==='/api/me')
@@ -70,7 +70,7 @@ export async function desktop(req, env, url) {
     const jobs=[]
     if(body.theme || body.locale) jobs.push(env.DB.prepare('UPDATE desktop_appearance SET theme=coalesce(?,theme),locale=coalesce(?,locale) WHERE id=1').bind(body.theme || null,body.locale || null))
     const patch={}
-    for(const k of ['base_currency','monthly_budget','notify_settings']) if(Object.hasOwn(body,k)) patch[k]=body[k]
+    for(const k of ['base_currency','monthly_budget','notify_settings','archive_notice_dismissed_at']) if(Object.hasOwn(body,k)) patch[k]=body[k]
     if(patch.base_currency && !store.state.currencies.some(c=>c.code===patch.base_currency)) throw new Failure(422,'基准货币无效')
     if(patch.monthly_budget!=null && !(Number.isFinite(patch.monthly_budget) && patch.monthly_budget>=0)) throw new Failure(422,'预算无效')
     if(Object.keys(patch).length) {

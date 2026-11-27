@@ -115,6 +115,12 @@
               <select id="sf-auto" v-model="form.auto_renew"><option :value="true">{{ t('sub.yes') }}</option><option :value="false">{{ t('sub.no') }}</option></select>
             </div>
           </div>
+          <div class="row" v-if="form.id">
+            <div style="flex:1">
+              <label for="sf-archived">{{ t('sub.archive') }}</label>
+              <select id="sf-archived" v-model="form.archived"><option :value="false">{{ t('sub.no') }}</option><option :value="true">{{ t('sub.yes') }}</option></select>
+            </div>
+          </div>
         </div>
 
         <div class="block">
@@ -325,6 +331,7 @@ function toast(msg, type = 'ok') {
 }
 
 let initialForm = ''
+let initialArchived = false
 function confirmFormExit() {
   return !androidPreview || !showForm.value || formSnapshot() === initialForm || window.confirm(t('mobile.unsaved'))
 }
@@ -353,7 +360,7 @@ function blank() {
     category_id: null, payment_method_id: null, bundle_id: null, billing_type: 'recurring',
     cycle: 'month', cycle_count: 1, start_date: todayYMD(),
     next_renewal_date: '', end_date: null, url: '', notes: '', remark: '', ipv4: '', ipv6: '',
-    remind_days_before: '7,6,5,4,3,2,1,0,-1,-2,-3', auto_renew: true, is_active: true,
+    remind_days_before: '7,6,5,4,3,2,1,0,-1,-2,-3', auto_renew: true, is_active: true, archived: false,
     show_in_calendar: true, family_members: [],
     trial_end: null, cancel_by: null, card_last4: '', card_expiry: ''
   }
@@ -395,7 +402,8 @@ async function openNew() {
 }
 async function openEdit(s) {
   await ensureLoaded()
-  form.value = { ...s, premium_amount: s.premium_amount ?? 0, remaining_value: s.remaining_value ?? null, next_renewal_date: s.next_renewal_date || '', family_members: [...(s.family_members || [])] }
+  initialArchived = !!s.archived
+  form.value = { ...s, archived: !!s.archived, premium_amount: s.premium_amount ?? 0, remaining_value: s.remaining_value ?? null, next_renewal_date: s.next_renewal_date || '', family_members: [...(s.family_members || [])] }
   formErr.value = ''; suggestions.value = []
   bundleMode.value = s.bundle_id ? 'join' : 'none'
   newBundleName.value = ''
@@ -495,6 +503,11 @@ async function save() {
       form.value.bundle_id = null
     }
     const payload = { ...form.value }
+    // 归档开关翻转时同步来源与日期；未翻转时保留订阅原有的归档信息（已随表单带入）
+    if (payload.id) {
+      if (payload.archived && !initialArchived) { payload.archived_via = 'manual'; payload.archived_at = todayYMD() }
+      else if (!payload.archived && initialArchived) { payload.archived_at = null; payload.archived_via = null }
+    }
     if (payload.billing_type === 'recurring' && !payload.next_renewal_date) { formErr.value = '请填写下次续费日期'; saving.value = false; return }
     if (!payload.next_renewal_date) delete payload.next_renewal_date
     if (payload.remaining_value === '' || payload.remaining_value == null) payload.remaining_value = null

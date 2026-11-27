@@ -35,7 +35,8 @@ function normalize(s, today, opts = {}) {
     category_id: null, payment_method_id: null, bundle_id: null, start_date: today, end_date: null,
     billing_anchor_day: null, next_renewal_date: today, last_renewed_at: null, trial_end: null, cancel_by: null,
     card_last4: '', card_expiry: '', family_members: [], remind_days_before: '7,6,5,4,3,2,1,0,-1,-2,-3',
-    is_active: true, auto_renew: true, show_in_calendar: true, sort: 0, created_at: new Date().toISOString(), ...s }
+    is_active: true, auto_renew: true, show_in_calendar: true, sort: 0, created_at: new Date().toISOString(),
+    archived: false, archived_at: null, archived_via: null, auto_archived_for: null, ...s }
   if (typeof out.name !== 'string' || !out.name.trim()) throw new Error('请输入服务名称')
   if (!Number.isFinite(Number(out.amount)) || Number(out.amount) < 0) throw new Error('金额必须是非负数')
   if (!['recurring', 'one_time'].includes(out.billing_type) || !['day', 'week', 'month', 'year'].includes(out.cycle)) throw new Error('周期类型无效')
@@ -51,7 +52,9 @@ function normalize(s, today, opts = {}) {
   else if (out.premium_amount + (out.remaining_value ?? out.amount) < 0) throw new Error('溢价金额与剩余价值之和不能为负')
   if (out.family_members == null) out.family_members = []
   if (!Array.isArray(out.family_members)) throw new Error('家庭成员格式不正确')
-  for (const k of ['start_date', 'end_date', 'next_renewal_date', 'trial_end', 'cancel_by', 'last_renewed_at']) {
+  out.archived = !!out.archived
+  if (![null, 'auto', 'manual'].includes(out.archived_via ?? null)) throw new Error('归档来源无效')
+  for (const k of ['start_date', 'end_date', 'next_renewal_date', 'trial_end', 'cancel_by', 'last_renewed_at', 'archived_at']) {
     if (out[k] && (!/^\d{4}-\d{2}-\d{2}$/.test(out[k]) || Number.isNaN(Date.parse(out[k])) || new Date(out[k]).toISOString().slice(0, 10) !== out[k])) throw new Error('日期格式不正确')
   }
   if (out.card_last4 && !/^\d{4}$/.test(out.card_last4)) throw new Error('卡末四位应为四个数字')
@@ -118,6 +121,35 @@ export function createPreviewStore(fixedDay = null) {
         addPayment(s, { paid_date: s.last_renewed_at, amount: s.amount, currency: s.currency, type: 'legacy', operation_id: `legacy-renew-${s.id}` })
     }
   }
+  // 加 n 个自然月，月末钳制（如 1-31 + 1 月 = 2-28，3-31 + 1 月 = 4-30）
+  function addMonthsClamped(day, n) {
+    const [y, m, d] = day.split('-').map(Number)
+    const total = m - 1 + n, ny = y + Math.floor(total / 12), nm = total % 12 + 1
+    const nd = Math.min(d, new Date(Date.UTC(ny, nm, 0)).getUTCDate())
+    return `${ny}-${String(nm).padStart(2, '0')}-${String(nd).padStart(2, '0')}`
+  }
+  // 自动归档：周期订阅过期满一个自然月（续费日 + 1 个自然月，次日起）自动归档；买断与无续费
+  // 日期者永不触发，已停用者同样适用；现金流水不动。与播种同触发点、同落盘方式。
+  // archived_at 取“应归档日”（阈值次日），是续费日期的纯函数：桌面端 GET 不落盘时每次重建
+  // 都得到同一日期，横幅已读水位因此稳定。auto_archived_for 记触发时的续费日期：手动取消
+  // 归档后日期不变不再重复触发；续费使日期变化后，未来再过期超月重新适用。
+  function autoArchive() {
+    const today = currentDay()
+    for (const s of state.subscriptions) {
+      if (s.archived || s.billing_type !== 'recurring' || !s.next_renewal_date) continue
+      if (s.auto_archived_for === s.next_renewal_date) continue
+      const threshold = addMonthsClamped(s.next_renewal_date, 1)
+      if (today > threshold) {
+        s.archived = true; s.archived_via = 'auto'; s.archived_at = addDays(threshold, 1); s.auto_archived_for = s.next_renewal_date
+      }
+    }
+  }
+  // 自动归档横幅数据：已读水位（偏好 archive_notice_dismissed_at，全端同步）之后的自动归档项
+  function archiveNotice() {
+    const dismissed = state.user.archive_notice_dismissed_at || ''
+    return state.subscriptions.filter(s => s.archived && s.archived_via === 'auto' && (s.archived_at || '') > dismissed)
+      .map(s => ({ id: s.id, name: s.name, archived_at: s.archived_at }))
+  }
   // 现金口径：按付款日期归属年月汇总已付金额（回款为负数行，自然冲减）；不按订阅是否生效过滤
   function cashSpend(prefix) {
     return round(state.payments.filter(p => p.paid_date.startsWith(prefix)).reduce((a, p) => a + (p.amount_in_base ?? 0), 0))
@@ -126,9 +158,9 @@ export function createPreviewStore(fixedDay = null) {
   const monthly = s => { const amount = converted(s); return amount == null ? null : amount * ({ day: 30, week: 52 / 12, month: 1, year: 1 / 12 }[s.cycle]) / s.cycle_count }
   function insights() {
     const map = new Map()
-    state.subscriptions.filter(s => s.is_active && s.billing_type === 'recurring').forEach(s => map.set(catName(s), (map.get(catName(s)) || 0) + (monthly(s) || 0)))
+    state.subscriptions.filter(s => s.is_active && !s.archived && s.billing_type === 'recurring').forEach(s => map.set(catName(s), (map.get(catName(s)) || 0) + (monthly(s) || 0)))
     const total = [...map.values()].reduce((a, n) => a + n, 0)
-    const unconverted = state.subscriptions.filter(s => s.is_active && s.billing_type === 'recurring' && converted(s) == null).length
+    const unconverted = state.subscriptions.filter(s => s.is_active && !s.archived && s.billing_type === 'recurring' && converted(s) == null).length
     return { base_currency: state.user.base_currency, monthly_total: unconverted ? null : round(total), unconverted_count: unconverted, breakdown: [...map].map(([category, value]) => ({ category, monthly: round(value), percent: total ? round(value / total * 100) : 0 })).sort((a, b) => b.monthly - a.monthly) }
   }
   const backup = () => copy({ app: 'EasySub', export_version: 2, exported_at: new Date().toISOString(), user: { ...state.user, notify_config: state.config }, ...Object.fromEntries(['subscriptions', 'categories', 'payment_methods', 'currencies', 'bundles', 'rates', 'rates_updated_at', 'logs', 'notifications', 'payments'].map(k => [k, state[k]])) })
@@ -185,8 +217,8 @@ export function createPreviewStore(fixedDay = null) {
   async function request(method, path, body = {}, params = {}) {
     const today = currentDay()
     method = method.toLowerCase(); path = path.split('?')[0]
-    // 播种只在读取支出/流水的入口触发，避免在订阅增删改等无关请求里改动订阅记录（会污染同步队列）
-    if (path === '/api/dashboard' || path.startsWith('/api/reports/') || path === '/api/payments') seedLegacy()
+    // 播种与自动归档只在读取支出/仪表盘的入口触发，避免在订阅列表等无关请求里改动订阅记录（会污染同步队列）
+    if (path === '/api/dashboard' || path.startsWith('/api/reports/') || path === '/api/payments') { seedLegacy(); autoArchive() }
     if (path === '/api/auth/me') return copy(state.user)
     if (path === '/api/me' && method === 'patch') { Object.assign(state.user, body); log('preferences.update', '更新偏好'); return copy(state.user) }
     if (path === '/api/icons/library') return seed.catalog.map(s => ({ ...s, icon: cachedIcons.includes(s.slug) ? `/preview-icons/${s.slug}.png` : 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#e3f3ec"/><text x="32" y="43" text-anchor="middle" fill="#12805c" font-size="36" font-family="sans-serif">${s.name.slice(0,1).replace(/[<>&]/g,'')}</text></svg>`) }))
@@ -196,12 +228,13 @@ export function createPreviewStore(fixedDay = null) {
     }
     if (path === '/api/notifications/logs') return copy(state.notifications).reverse()
     if (path === '/api/notifications/run-scan') {
-      const items = state.subscriptions.filter(s => s.is_active && s.next_renewal_date && (s.remind_days_before || '').split(',').map(Number).includes(dayDiff(today, s.next_renewal_date)))
+      const items = state.subscriptions.filter(s => s.is_active && !s.archived && s.next_renewal_date && (s.remind_days_before || '').split(',').map(Number).includes(dayDiff(today, s.next_renewal_date)))
       for (const s of items) if (!state.notifications.some(n => n.subscription_id === s.id && n.sent_at.startsWith(today))) state.notifications.push({ id: next++, subscription_id: s.id, channel: 'preview', status: 'failed', days_before: dayDiff(today, s.next_renewal_date), sent_at: today + 'T09:00:00', message: `${s.name}：交互预览，不发送系统或外部通知` })
       return { sent: 0, failed: items.length }
     }
     if (path.startsWith('/api/notifications/')) throw new Error('交互预览不发送真实通知或验证第三方凭据；完整配置已保留，等待 Android 实现与测试')
     if (path === '/api/logs') return copy(state.logs.filter(l => !params.after || l.id > params.after)).slice(-(params.limit || 100))
+    if (path === '/api/archive-notice') return { items: archiveNotice(), dismissed_at: state.user.archive_notice_dismissed_at || null }
     if (path === '/api/currencies/rate-table') return { base: state.user.base_currency, updated_at: state.rates_updated_at, items: state.currencies.filter(c => c.code !== state.user.base_currency).map(c => ({ ...c, per_unit_in_base: state.rates[c.code] && state.rates[state.user.base_currency] ? round(state.rates[state.user.base_currency] / state.rates[c.code]) : '未缓存' })) }
     if (path.startsWith('/api/currencies/rates/')) throw new Error('预览使用示例汇率，不伪装为实时汇率；可通过自定义币种体验手动汇率')
     if (path === '/api/subscriptions/reorder') { body.ordered_ids.forEach((id, sort) => { const s = state.subscriptions.find(s => s.id === id); if (s) s.sort = sort }); return { ok: true } }
@@ -258,11 +291,13 @@ export function createPreviewStore(fixedDay = null) {
     const subMatch = path.match(/^\/api\/subscriptions(?:\/(\d+))?(\/renew)?$/)
     if (subMatch) {
       const id = Number(subMatch[1]); const s = state.subscriptions.find(s => s.id === id)
-      if (!id && method === 'get') return state.subscriptions.filter(s => (params.active == null || s.is_active === params.active) && (!params.billing_type || s.billing_type === params.billing_type)).sort((a, b) => a.sort - b.sort || (a.next_renewal_date || '9999').localeCompare(b.next_renewal_date || '9999')).map(out)
+      if (!id && method === 'get') return state.subscriptions.filter(s => (params.archived === 'only' ? !!s.archived : (params.include_archived === true || params.include_archived === 'true') ? true : !s.archived) && (params.active == null || s.is_active === params.active) && (!params.billing_type || s.billing_type === params.billing_type)).sort((a, b) => a.sort - b.sort || (a.next_renewal_date || '9999').localeCompare(b.next_renewal_date || '9999')).map(out)
       if (!id && method === 'post') { const item = normalize({ ...body, id: next++ }, today, { allowMissingRenewal: body.__allow_missing_renewal === true }); item.ledger_seeded = true; state.subscriptions.push(item); addPayment(item, { paid_date: item.start_date, amount: firstCycleAmount(item), currency: item.currency, type: item.billing_type === 'one_time' ? 'one_time' : 'initial' }); log('subscription.create', `新增「${item.name}」`); return out(item) }
       if (!s) throw new Error('订阅不存在')
       if (subMatch[2]) {
         if (s.billing_type === 'one_time') throw new Error('买断无需续费')
+        // 续费即恢复：已归档订阅被续费时自动取消归档（新周期已付款，不再是闲置订阅）
+        if (s.archived) { s.archived = false; s.archived_at = null; s.archived_via = null }
         if (body.mode !== 'due') s.billing_anchor_day = ['month', 'year'].includes(s.cycle) ? Number(today.slice(8)) : null
         s.next_renewal_date = addCycle(body.mode === 'due' ? s.next_renewal_date || today : today, s.cycle, s.cycle_count, s.billing_anchor_day)
         if (body.mode !== 'due') s.start_date = today
@@ -303,15 +338,15 @@ export function createPreviewStore(fixedDay = null) {
       if (field) state.subscriptions.forEach(s => { if (String(s[field]) === id) s[field] = null })
       log('entity.delete', `删除${item.name}并解除关联`); return { ok: true }
     }
-    const active = state.subscriptions.filter(s => s.is_active), recurring = active.filter(s => s.billing_type === 'recurring')
+    const active = state.subscriptions.filter(s => s.is_active && !s.archived), recurring = active.filter(s => s.billing_type === 'recurring')
     const upcoming = recurring.filter(s => s.next_renewal_date && dayDiff(today, s.next_renewal_date) >= 0 && dayDiff(today, s.next_renewal_date) <= Number(params.days || 30)).sort((a, b) => a.next_renewal_date.localeCompare(b.next_renewal_date))
     // 仪表盘本月/本年支出为现金口径（流水汇总）；monthly_cost 保留平摊口径供预算使用
-    if (path === '/api/dashboard') return { base_currency: state.user.base_currency, month_spend: cashSpend(today.slice(0, 7)), year_spend: cashSpend(today.slice(0, 4)), monthly_cost: insights().monthly_total, active_count: active.length, monthly_budget: state.user.monthly_budget, upcoming: upcoming.slice(0, 8).map(out), recent: [...active].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 8).map(out) }
+    if (path === '/api/dashboard') return { base_currency: state.user.base_currency, month_spend: cashSpend(today.slice(0, 7)), year_spend: cashSpend(today.slice(0, 4)), monthly_cost: insights().monthly_total, active_count: active.length, monthly_budget: state.user.monthly_budget, auto_archived: archiveNotice(), upcoming: upcoming.slice(0, 8).map(out), recent: [...active].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 8).map(out) }
     if (path === '/api/reports/insights') return insights()
     if (path === '/api/reports/ranking') return [...recurring].sort((a, b) => monthly(b) - monthly(a)).map(s => ({ ...out(s), amount_in_base: round(monthly(s) || 0) }))
-    if (path === '/api/reports/one-time') return state.subscriptions.filter(s => s.billing_type === 'one_time').map(out)
+    if (path === '/api/reports/one-time') return state.subscriptions.filter(s => !s.archived && s.billing_type === 'one_time').map(out)
     if (path === '/api/reports/upcoming') return upcoming.map(out)
-    if (path === '/api/reports/expired') return state.subscriptions.filter(s => s.billing_type === 'recurring' && s.next_renewal_date < today).map(out)
+    if (path === '/api/reports/expired') return state.subscriptions.filter(s => !s.archived && s.billing_type === 'recurring' && s.next_renewal_date < today).map(out)
     if (path === '/api/reports/recent-payments') return { base_currency: state.user.base_currency, items: state.payments.map(p => { const s = state.subscriptions.find(x => x.id === p.subscription_id); return { id: p.id, subscription_id: p.subscription_id, name: p.name_snapshot, category: s ? catName(s) : '—', date: p.paid_date, amount: p.amount, currency: p.currency, amount_in_base: p.amount_in_base, type: p.type, icon: s?.icon || null } }).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id) }
     if (path === '/api/reports/category-detail') {
       const group = type => [...new Set(active.filter(s => s.billing_type === type).map(catName))].map(category => {
@@ -321,7 +356,7 @@ export function createPreviewStore(fixedDay = null) {
       const recurring = group('recurring'), one_time = group('one_time')
       return { recurring, one_time, recurring_monthly_total: insights().monthly_total, one_time_total: round(one_time.reduce((a, s) => a + s.total, 0)) }
     }
-    if (path === '/api/reports/export.csv') return csv([['name', 'currency', 'amount', 'monthly_in_base', 'yearly_in_base'], ...state.subscriptions.map(s => [s.name, s.currency, s.amount, s.billing_type === 'recurring' ? round(monthly(s) || 0) : 0, s.billing_type === 'recurring' ? round((monthly(s) || 0) * 12) : 0])])
+    if (path === '/api/reports/export.csv') return csv([['name', 'currency', 'amount', 'monthly_in_base', 'yearly_in_base'], ...state.subscriptions.filter(s => !s.archived).map(s => [s.name, s.currency, s.amount, s.billing_type === 'recurring' ? round(monthly(s) || 0) : 0, s.billing_type === 'recurring' ? round((monthly(s) || 0) * 12) : 0])])
     throw new Error(`预览尚未支持该操作：${method} ${path}`)
   }
   log('preview.start', '打开完整功能预览；刷新重置，不连接正式 API')

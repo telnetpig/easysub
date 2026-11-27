@@ -5,7 +5,8 @@
       <section class="card detail-summary"><SubIcon :icon="s.icon" :name="s.name" :size="56" /><div><h2>{{ s.name }}</h2><p v-if="s.plan">{{ s.plan }}</p><div class="sum-amt"><strong class="num">{{ s.billing_type === 'recurring' ? t('sub.amount') : t('sub.buyoutAmount') }}：{{ Number(s.amount).toFixed(2) }} {{ s.currency }}</strong><p v-if="s.billing_type === 'recurring' && s.next_renewal_date">{{ t('sub.nextRenewal') }}：{{ s.next_renewal_date }}</p><p v-else-if="s.billing_type === 'one_time'" class="life-center">{{ t('sub.lifetime') }}</p></div></div></section>
       <section class="card"><dl class="detail-fields"><div v-for="f in fields" :key="f.key"><dt>{{ f.label }}</dt><dd><a v-if="f.key === 'url' && urlHref(f.value)" :href="urlHref(f.value)" target="_blank" rel="noopener noreferrer">{{ f.value }}</a><template v-else>{{ f.value }}</template></dd></div></dl></section>
       <section v-if="s.remark || s.notes" class="card"><h2>{{ t('sub.notes') }}</h2><p>{{ s.remark }}</p><p>{{ s.notes }}</p></section>
-      <div class="detail-actions"><button v-if="s.billing_type === 'recurring'" class="btn" @click="renewDlg?.open(s)">{{ t('sub.renew') }}</button><button class="btn ghost" @click="subForm?.openEdit(s)">{{ t('sub.edit') }}</button><button class="btn danger" @click="delDlg?.open(s)">{{ t('sub.delete') }}</button></div>
+      <p v-if="s.archived" class="archived-note">{{ s.archived_via === 'auto' ? t('sub.autoArchived') : t('sub.manualArchived') }}<template v-if="s.archived_at"> · {{ s.archived_at }}</template></p>
+      <div class="detail-actions"><button v-if="s.billing_type === 'recurring'" class="btn" @click="renewDlg?.open(s)">{{ t('sub.renew') }}</button><button class="btn ghost" @click="subForm?.openEdit(s)">{{ t('sub.edit') }}</button><button class="btn ghost" @click="toggleArchive">{{ s.archived ? t('sub.unarchive') : t('sub.archive') }}</button><button class="btn danger" @click="delDlg?.open(s)">{{ t('sub.delete') }}</button></div>
       <SubscriptionForm ref="subForm" @saved="reload" />
       <SubscriptionRenewDialog ref="renewDlg" @done="reload" />
       <SubscriptionDeleteDialog ref="delDlg" @done="onDeleted" />
@@ -27,6 +28,7 @@ import SubscriptionForm from '../components/SubscriptionForm.vue'
 import SubscriptionRenewDialog from '../components/SubscriptionRenewDialog.vue'
 import SubscriptionDeleteDialog from '../components/SubscriptionDeleteDialog.vue'
 import { urlHref } from '../url-href.js'
+import { todayYMD } from '../billing-date.js'
 const route = useRoute(), router = useRouter(), { t } = useI18n()
 const subForm = ref(null), renewDlg = ref(null), delDlg = ref(null)
 const payType = type => t('sub.pay' + ({ initial: 'Initial', renewal: 'Renewal', backfill: 'Backfill', one_time: 'OneTime', legacy: 'Legacy', refund: 'RefundShort' }[type] || 'Backfill'))
@@ -45,6 +47,12 @@ const fields = computed(() => {
   ]
   return entries.filter(e => e[2]).map(([key, label, value]) => ({ key, label, value }))
 })
+async function toggleArchive() {
+  if (!s.value) return
+  const body = s.value.archived ? { archived: false, archived_at: null, archived_via: null } : { archived: true, archived_via: 'manual', archived_at: todayYMD() }
+  try { await api.put(`/api/subscriptions/${s.value.id}`, body) } catch { /* 失败时也刷新，以服务端状态为准 */ }
+  reload()
+}
 async function reload() {
   try { s.value = (await api.get(`/api/subscriptions/${route.params.id}`)).data } catch { s.value = null }
   loading.value = false
@@ -62,6 +70,7 @@ onMounted(reload)
 .detail-fields dd { margin: 2px 0 0; }
 .detail-fields dd a { color: var(--accent); word-break: break-all; }
 .detail-actions { display: flex; gap: 10px; margin: 14px 0; }
+.archived-note { margin: 12px 2px 0; color: var(--muted, #8a8a8a); font-size: 14px; }
 .pay-list { list-style: none; margin: 0; padding: 0; }
 .pay-list li { display: flex; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
 </style>
