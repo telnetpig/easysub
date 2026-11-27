@@ -7,7 +7,7 @@
       <section class="card"><dl class="detail-fields"><div v-for="field in fields" :key="field.key"><dt>{{ field.label }}</dt><dd><a v-if="field.key === 'url' && urlHref(field.value)" :href="urlHref(field.value)" target="_blank" rel="noopener noreferrer">{{ field.value }}</a><template v-else>{{ field.value }}</template></dd></div></dl></section>
       <section v-if="progress !== null" class="card app-cycle-progress"><p>{{ t('mobile.cycleElapsed',{n:progress}) }}</p><div role="progressbar" :aria-valuenow="progress" aria-valuemin="0" aria-valuemax="100" :aria-label="t('mobile.cycleElapsed',{n:progress})" class="life"><i :style="{transform:`scaleX(${progress/100})`}"></i></div></section>
       <section v-if="subscription.remark || subscription.notes" class="card"><h2>{{ t('sub.notes') }}</h2><p class="detail-notes">{{ subscription.remark }}</p><p class="detail-notes">{{ subscription.notes }}</p></section>
-      <div class="detail-actions"><button v-if="subscription.billing_type === 'recurring'" class="btn" @click="renewDlg?.open(subscription)">{{ t('sub.renew') }}</button><button class="btn ghost" @click="subForm?.openEdit(subscription)">{{ t('sub.edit') }}</button><button class="btn ghost" @click="toggleArchive">{{ subscription.archived ? t('sub.unarchive') : t('sub.archive') }}</button></div>
+      <div class="detail-actions"><button v-if="subscription.billing_type === 'recurring'" class="btn" @click="renewDlg?.open(subscription)">{{ t('sub.renew') }}</button><button class="btn ghost" @click="subForm?.openEdit(subscription)">{{ t('sub.edit') }}</button><button class="btn ghost" @click="toggleArchive">{{ subscription.archived ? t('sub.unarchive') : t('sub.archive') }}</button><button class="btn danger" @click="delDlg?.open(subscription)">{{ t('sub.delete') }}</button></div>
       <SubscriptionForm ref="subForm" />
       <SubscriptionRenewDialog ref="renewDlg" />
       <section class="card"><h2>{{ t('sub.payHistory') }}</h2>
@@ -22,9 +22,8 @@
           <span v-if="payErr" class="err" role="alert">{{ payErr }}</span>
         </form>
       </section>
-      <section class="card app-danger-zone"><h2>{{ t('sub.delete') }}</h2><button class="btn danger" @click="delDlg?.open(subscription)">{{ t('sub.delete') }}</button></section>
       <SubscriptionDeleteDialog ref="delDlg" @done="onDeleted" />
-    </template><p v-else role="status">{{ t('reports.noData') }}</p>
+    </template><p v-else role="status">{{ t('sub.notFound') }}</p>
   </div>
 </template>
 <script setup>
@@ -86,7 +85,7 @@ const fields = computed(() => {
   const bundle = preview.state.bundles.find(c=>c.id===s.bundle_id)?.name
   const entries = [
     ['category',t('sub.category'),category],['payment',t('sub.payment'),payment],['bundle',t('mobile.bundles'),bundle],
-    ['start',t('sub.startDate'),s.start_date],['end',t('sub.endDate'),s.end_date],['cycle',t('sub.cycle'),`${s.cycle_count} ${t('sub.' + s.cycle)}`],
+    ['start',t('sub.startDate'),s.start_date],['end',t('sub.endDate'),s.end_date],['cycle',t('sub.cycle'),s.billing_type === 'recurring' ? `${s.cycle_count} ${t('sub.' + s.cycle)}` : t('sub.oneTime')],
     ['last',t('reports.recentPayments'),s.last_renewed_at],
     ...(s.billing_type === 'recurring' ? [['premium',t('sub.premium'),(s.premium_amount || 0) ? String(s.premium_amount) : null],['remaining',t('sub.remaining'),s.remaining_value != null ? String(s.remaining_value) : null]] : []),
     ['remind',t('sub.remindDays'),s.remind_days_before],['trial',t('sub.trialEnd'),s.trial_end],['cancel',t('sub.cancelBy'),s.cancel_by],
