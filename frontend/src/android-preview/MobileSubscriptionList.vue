@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n'
 import SubIcon from '../components/SubIcon.vue'
 import { daysLeft, statusOf } from '../lifeline.js'
 defineProps({subscriptions:{type:Array,required:true}})
-defineEmits(['renew','edit'])
+defineEmits(['renew','edit','unarchive'])
 const {t}=useI18n()
 function dueText(s){if(s.archived)return (s.archived_via==='auto'?t('sub.autoArchived'):t('sub.manualArchived'))+(s.archived_at?' · '+s.archived_at:'');const d=daysLeft(s);return d===null?t('sub.oneTime'):d<0?t('dashboard.overdueDays',{n:-d}):d===0?t('dashboard.today'):t('dashboard.daysLeft',{n:d})}
 function cycleText(s){return s.billing_type==='one_time'?t('sub.oneTime'):`${s.cycle_count>1?s.cycle_count+' ':''}${t('sub.'+s.cycle)}`}
@@ -12,7 +12,7 @@ function cycleText(s){return s.billing_type==='one_time'?t('sub.oneTime'):`${s.c
   <div class="app-subscription-list">
     <article v-for="s in subscriptions" :key="s.id" class="app-subscription" :class="'is-'+statusOf(s)">
       <div class="app-subscription-top"><router-link class="app-subscription-identity" :to="'/subscriptions/'+s.id"><SubIcon :icon="s.icon" :name="s.name" :size="32"/><span><strong>{{ s.name }}</strong><small>{{ s.remark || s.plan || s.next_renewal_date || t('sub.oneTime') }}</small></span></router-link><div class="app-subscription-amount"><strong>{{ Number(s.amount).toFixed(2) }} {{ s.currency }}</strong><small>/ {{ cycleText(s) }}</small></div></div>
-      <div class="app-subscription-bottom"><span class="tag" :class="statusOf(s)">{{ dueText(s) }}</span><div class="app-subscription-actions"><button v-if="s.billing_type==='recurring'" class="btn ghost" @click="$emit('renew',s)">{{ t('sub.renew') }}</button><button class="btn ghost" @click="$emit('edit',s)">{{ t('sub.edit') }}</button></div></div>
+      <div class="app-subscription-bottom"><span class="tag" :class="statusOf(s)">{{ dueText(s) }}</span><div class="app-subscription-actions"><button v-if="s.billing_type==='recurring'" class="btn ghost" @click="$emit('renew',s)">{{ t('sub.renew') }}</button><button class="btn ghost" @click="$emit('edit',s)">{{ t('sub.edit') }}</button><button v-if="s.archived" class="btn ghost" @click="$emit('unarchive',s)">{{ t('sub.unarchive') }}</button></div></div>
     </article>
   </div>
 </template>

@@ -60,7 +60,7 @@
       <button v-if="filter !== 'archived'" class="btn" style="margin-top:12px" @click="openNew"><span class="i" v-html="icon('plus')"></span>{{ t('sub.add') }}</button>
     </div>
 
-    <MobileSubscriptionList v-if="androidPreview && !manage" :subscriptions="compactSubs" @renew="askRenew" @edit="openEdit" />
+    <MobileSubscriptionList v-if="androidPreview && !manage" :subscriptions="compactSubs" @renew="askRenew" @edit="openEdit" @unarchive="unarchiveCard" />
     <template v-if="!androidPreview || manage">
     <!-- 按分类分组 -->
     <section v-for="(g, gi) in grouped" :key="g.key" class="cat-group"
@@ -148,6 +148,7 @@
             <button v-if="s.billing_type === 'recurring'" class="btn sm renew" @click="askRenew(s)">
               <span class="i" v-html="icon('renew')"></span>{{ t('sub.renew') }}</button>
             <button class="btn sm ghost" @click="openEdit(s)"><span class="i" v-html="icon('edit')"></span>{{ t('sub.edit') }}</button>
+            <button v-if="s.archived" class="btn sm ghost" @click="unarchiveCard(s)"><span class="i" v-html="icon('archive')"></span>{{ t('sub.unarchive') }}</button>
             <button class="btn sm ghost danger icon" :aria-label="t('sub.delete')" :title="t('sub.delete')" @click="askDelete(s)">
               <span class="i" v-html="icon('trash')"></span></button>
           </div>
@@ -638,6 +639,11 @@ function bulkSetActive(active) {
 function bulkSetArchived(archived) {
   const body = archived ? { archived: true, archived_via: 'manual', archived_at: todayYMD() } : { archived: false, archived_at: null, archived_via: null }
   runBulk([...selected], (id) => api.put(`/api/subscriptions/${id}`, body))
+}
+// 卡片/行内单条取消归档（归档视图专用按钮，与批量取消归档同一组字段）
+async function unarchiveCard(s) {
+  try { await api.put(`/api/subscriptions/${s.id}`, { archived: false, archived_at: null, archived_via: null }); load() }
+  catch (e) { toast.error(e.message) }
 }
 function bulkSetCategory(e) {
   const v = e.target.value

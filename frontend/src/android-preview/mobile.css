@@ -47,7 +47,10 @@ html[data-desk-navigation] .app-page-enter-active, html[data-desk-navigation] .a
 .android-preview .app-compact-subs > .toolbar { gap:var(--es-space-2); margin-bottom:var(--es-space-2); }
 .android-preview .app-compact-subs .toolbar .seg { flex:1; }
 .android-preview .app-compact-subs .app-tools-toggle { padding:var(--es-space-2); }
-.android-preview .app-compact-subs .search { margin:0; }
+.android-preview .app-compact-subs .search { margin:0; order:3; flex-basis:100%; max-width:none; }
+.android-preview .app-compact-subs .toolbar .seg { display:flex; overflow:visible; }
+.android-preview .app-compact-subs .toolbar .seg button { flex:1; white-space:nowrap; padding-left:6px; padding-right:6px; }
+.android-preview .app-compact-subs .tb-right { order:2; flex-basis:100%; margin-left:0; justify-content:flex-start; flex-wrap:wrap; }
 :root body .android-preview .app-subscription small { font-size:var(--es-text-caption); line-height:var(--es-leading-title); }
 .android-preview .app-compact-subs .page-head .lede { line-height:var(--es-leading-title); }
 .android-preview .app-danger-zone { margin-top:var(--es-space-6); border-color:var(--late); }
