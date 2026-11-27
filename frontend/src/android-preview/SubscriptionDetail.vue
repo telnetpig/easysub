@@ -3,10 +3,11 @@
     <header class="page-head"><h1>{{ t('mobile.detail') }}</h1><button class="btn ghost" @click="goBack">{{ t('mobile.backPage') }}</button></header>
     <template v-if="subscription">
       <section class="card detail-summary"><SubIcon :icon="subscription.icon" :name="subscription.name" :size="56"/><div><h2>{{ subscription.name }}</h2><p v-if="subscription.plan">{{ subscription.plan }}</p><div class="sum-amt"><strong class="detail-amount num">{{ subscription.billing_type === 'recurring' ? t('sub.amount') : t('sub.buyoutAmount') }}：{{ Number(subscription.amount).toFixed(2) }} {{ subscription.currency }}</strong><p v-if="subscription.billing_type === 'recurring' && subscription.next_renewal_date">{{ t('sub.nextRenewal') }}：{{ subscription.next_renewal_date }}</p><p v-else-if="subscription.billing_type === 'one_time'" class="life-center">{{ t('sub.lifetime') }}</p></div></div></section>
+      <p v-if="subscription.archived" class="archived-note">{{ subscription.archived_via === 'auto' ? t('sub.autoArchived') : t('sub.manualArchived') }}<template v-if="subscription.archived_at"> · {{ subscription.archived_at }}</template></p>
       <section class="card"><dl class="detail-fields"><div v-for="field in fields" :key="field.key"><dt>{{ field.label }}</dt><dd><a v-if="field.key === 'url' && urlHref(field.value)" :href="urlHref(field.value)" target="_blank" rel="noopener noreferrer">{{ field.value }}</a><template v-else>{{ field.value }}</template></dd></div></dl></section>
       <section v-if="progress !== null" class="card app-cycle-progress"><p>{{ t('mobile.cycleElapsed',{n:progress}) }}</p><div role="progressbar" :aria-valuenow="progress" aria-valuemin="0" aria-valuemax="100" :aria-label="t('mobile.cycleElapsed',{n:progress})" class="life"><i :style="{transform:`scaleX(${progress/100})`}"></i></div></section>
       <section v-if="subscription.remark || subscription.notes" class="card"><h2>{{ t('sub.notes') }}</h2><p class="detail-notes">{{ subscription.remark }}</p><p class="detail-notes">{{ subscription.notes }}</p></section>
-      <div class="detail-actions"><button v-if="subscription.billing_type === 'recurring'" class="btn" @click="renewDlg?.open(subscription)">{{ t('sub.renew') }}</button><button class="btn ghost" @click="subForm?.openEdit(subscription)">{{ t('sub.edit') }}</button></div>
+      <div class="detail-actions"><button v-if="subscription.billing_type === 'recurring'" class="btn" @click="renewDlg?.open(subscription)">{{ t('sub.renew') }}</button><button class="btn ghost" @click="subForm?.openEdit(subscription)">{{ t('sub.edit') }}</button><button class="btn ghost" @click="toggleArchive">{{ subscription.archived ? t('sub.unarchive') : t('sub.archive') }}</button></div>
       <SubscriptionForm ref="subForm" />
       <SubscriptionRenewDialog ref="renewDlg" />
       <section class="card"><h2>{{ t('sub.payHistory') }}</h2>
@@ -36,6 +37,7 @@ import SubscriptionForm from '../components/SubscriptionForm.vue'
 import SubscriptionRenewDialog from '../components/SubscriptionRenewDialog.vue'
 import SubscriptionDeleteDialog from '../components/SubscriptionDeleteDialog.vue'
 import { urlHref } from '../url-href.js'
+import { todayYMD } from '../billing-date.js'
 import { detailBackTarget } from './ui-behavior.js'
 import { billingProgress } from './billing-progress.js'
 import { paymentName } from './display-names.js'
@@ -45,6 +47,13 @@ const subForm = ref(null), renewDlg = ref(null), delDlg = ref(null)
 // 编辑/续费成功后无需手动刷新：保存请求经 preview.request 已 bump revision，本页 computed 会带着新值重渲染。
 // 删除在弹窗内走暂存删除，done 后回列表页（与桌面详情页一致）。
 function onDeleted() { router.push('/subscriptions') }
+// 归档/取消归档与桌面详情页同一组字段；保存经 preview.request bump revision，本页 computed 自动重渲染。
+async function toggleArchive() {
+  const s = subscription.value
+  if (!s) return
+  const body = s.archived ? { archived: false, archived_at: null, archived_via: null } : { archived: true, archived_via: 'manual', archived_at: todayYMD() }
+  try { await api.put(`/api/subscriptions/${s.id}`, body) } catch { /* 失败时状态不变，以服务端为准 */ }
+}
 function goBack() {
   const state = router.options.history.state
   if (state?.back && detailBackTarget(state) === state.back) router.back()
@@ -89,6 +98,7 @@ const fields = computed(() => {
 })
 </script>
 <style>
+.archived-note { margin: 12px 2px 0; color: var(--muted, #8a8a8a); font-size: 14px; }
 .sum-amt { display: inline-block; }
 .sum-amt strong { display: block; }
 .sum-amt .life-center { text-align: center; }
