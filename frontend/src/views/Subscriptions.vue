@@ -54,7 +54,11 @@
       <button class="btn ghost sm" @click="clearStatusFilter">{{ t('sub.showAll') }}</button>
     </p>
 
-    <div v-if="!subs.length" class="card empty">
+    <div v-if="loading" class="card empty" role="status" aria-busy="true">
+      <b>{{ t('common.loading') }}</b>
+    </div>
+
+    <div v-else-if="!subs.length" class="card empty">
       <span v-html="icon('subscriptions')"></span>
       <b>{{ filter === 'archived' ? t('sub.noArchived') : t('dashboard.none') }}</b>
       <button v-if="filter !== 'archived'" class="btn" style="margin-top:12px" @click="openNew"><span class="i" v-html="icon('plus')"></span>{{ t('sub.add') }}</button>
@@ -253,6 +257,7 @@ import SubscriptionDeleteDialog from '../components/SubscriptionDeleteDialog.vue
 
 const { t, locale } = useI18n()
 const auth = useAuth()
+const loading = ref(true)
 const subs = ref([])
 const categories = ref([])
 const methods = ref([])
@@ -482,12 +487,14 @@ async function dismissArchiveNotice() {
 async function load() {
   const params = filter.value === 'archived' ? { archived: 'only' } : filter.value ? { billing_type: filter.value } : {}
   api.get('/api/archive-notice').then(r => { archiveNoticeItems.value = r.data.items || [] }).catch(() => {})
-  const { data } = await api.get('/api/subscriptions', { params })
-  subs.value = data
-  rebuild()
-  // 已删除或被筛选掉的订阅不再保留选中
-  const ids = new Set(data.map((s) => s.id))
-  for (const id of [...selected]) if (!ids.has(id)) selected.delete(id)
+  try {
+    const { data } = await api.get('/api/subscriptions', { params })
+    subs.value = data
+    rebuild()
+    // 已删除或被筛选掉的订阅不再保留选中
+    const ids = new Set(data.map((s) => s.id))
+    for (const id of [...selected]) if (!ids.has(id)) selected.delete(id)
+  } finally { loading.value = false }
 }
 function setFilter(f) { filter.value = f; if (f === 'archived' && statusFilter.value) clearStatusFilter(); load() }
 function applyStatusFilter(v) {

@@ -16,6 +16,8 @@
       </div>
     </div>
 
+    <p v-if="loading" class="cal-loading muted" role="status">{{ t('common.loading') }}</p>
+
     <div class="card cal-card">
       <div class="cal">
         <div v-for="(d, i) in dows" :key="d" class="dow" :class="{ wknd: i === 0 || i === 6 }">{{ d }}</div>
@@ -64,7 +66,7 @@
           </div>
         </component>
       </div>
-      <div v-else class="empty">
+      <div v-else-if="!loading" class="empty">
         <span class="empty-ico" v-html="icon('calendar')"></span>
         <div>{{ t(selected ? 'calendar.noEventsDay' : 'calendar.noEvents') }}</div>
       </div>
@@ -86,6 +88,7 @@ const androidPreview = inject('preview', null)
 const now = new Date()
 const year = ref(now.getFullYear())
 const month = ref(now.getMonth())
+const loading = ref(true)
 const subs = ref([])
 const selected = ref(null)   // 选中的日期 YYYY-MM-DD；为空时列表显示整月
 
@@ -175,8 +178,10 @@ function leftText(s) {
 }
 
 onMounted(async () => {
-  const { data } = await api.get('/api/subscriptions', { params: { billing_type: 'recurring', active: true } })
-  subs.value = data
+  try {
+    const { data } = await api.get('/api/subscriptions', { params: { billing_type: 'recurring', active: true } })
+    subs.value = data
+  } finally { loading.value = false }
 })
 </script>
 
@@ -185,6 +190,7 @@ onMounted(async () => {
 .ico :deep(svg) { width: 100%; height: 100%; }
 
 .cal-title { font-variant-numeric: tabular-nums; }
+.cal-loading { margin: 0 0 12px; font-size: 14px; }
 .cal-year { color: var(--text-soft); font-weight: 450; }
 .cal-nav { display: flex; align-items: center; gap: 6px; }
 

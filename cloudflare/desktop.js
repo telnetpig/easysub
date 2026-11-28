@@ -8,10 +8,50 @@ const references = ['category_id', 'payment_method_id', 'bundle_id']
 
 // The original desktop UI uses numeric IDs. The first sequence number is a
 // permanent numeric alias for a sync UUID, even after renewals and APK edits.
+const ROWS_SQL = 'SELECT c.*, first.seq AS web_id FROM current_records c JOIN changes first ON first.id=c.id AND first.version=1 WHERE c.deleted=0 ORDER BY first.seq'
+const APPEARANCE_SQL = 'SELECT theme,locale FROM desktop_appearance WHERE id=1'
+const PROFILE_SQL = 'SELECT rates,rate_time,email,otp IS NOT NULL AS twofa FROM profile'
+
+// readDesktop 的三份原始查询（全表 JOIN + appearance + profile）每个请求都跑一遍很贵，
+// 而绝大多数请求之间数据并没有变化。isolate 内缓存三份查询的原始结果，校验指纹 =
+// changes 的最大 seq + appearance 行 + profile 中 readDesktop 用到的字段：任何写入
+// （桌面写接口、手机 sync push、定时任务）都会给 changes 追加更大的 seq，指纹必然
+// 变化，缓存不会返回旧数据。指纹未变时用缓存的原始行走完原有组装逻辑，每请求仍是
+// 全新的 store 实例，请求处理对 store 的修改不会触及缓存。
+let rowsCache = null
+let rowsInflight = null
+
+function rowsFingerprint(maxSeq, appearance, profile) {
+  return JSON.stringify([
+    maxSeq,
+    appearance?.theme ?? null, appearance?.locale ?? null,
+    profile?.rates ?? null, profile?.rate_time ?? null, profile?.email ?? null, profile?.twofa ? 1 : 0,
+  ])
+}
+
+async function desktopRows(db) {
+  if (rowsInflight) return rowsInflight
+  rowsInflight = (async () => {
+    try {
+      const [seqRow, appearance, profile] = await Promise.all([
+        db.prepare('SELECT MAX(seq) AS max_seq FROM changes').first(),
+        db.prepare(APPEARANCE_SQL).first(),
+        db.prepare(PROFILE_SQL).first(),
+      ])
+      const fingerprint = rowsFingerprint(seqRow?.max_seq ?? null, appearance, profile)
+      if (rowsCache?.fingerprint === fingerprint) return rowsCache
+      const { results } = await db.prepare(ROWS_SQL).all()
+      rowsCache = { fingerprint, results, appearance, profile }
+      return rowsCache
+    } finally {
+      rowsInflight = null
+    }
+  })()
+  return rowsInflight
+}
+
 async function readDesktop(db, username) {
-  const { results } = await db.prepare(
-    'SELECT c.*, first.seq AS web_id FROM current_records c JOIN changes first ON first.id=c.id AND first.version=1 WHERE c.deleted=0 ORDER BY first.seq'
-  ).all()
+  const { results, appearance, profile } = await desktopRows(db)
   const store = createPreviewStore()
   const state = store.state
   for (const field of Object.values(collections)) state[field] = []
@@ -33,14 +73,13 @@ async function readDesktop(db, username) {
     if (row.kind === 'currencies' && data.rate_to_base > 0) state.rates[data.code] = data.rate_to_base
     state[field].push({ ...data, id: row.web_id })
   }
-  Object.assign(state.user, await db.prepare('SELECT theme,locale FROM desktop_appearance WHERE id=1').first())
+  Object.assign(state.user, appearance)
   state.user.username = username
   state.user.category_order = (state.user.category_order || []).map(id => byUuid.get(id)).filter(Boolean)
-  const cache=await db.prepare('SELECT rates,rate_time,email,otp IS NOT NULL AS twofa FROM profile').first()
-  state.user.email=cache.email
-  state.user.totp_enabled=!!cache.twofa
-  if(cache.rates) Object.assign(state.rates,JSON.parse(cache.rates))
-  state.rates_updated_at=cache.rate_time
+  state.user.email=profile.email
+  state.user.totp_enabled=!!profile.twofa
+  if(profile.rates) Object.assign(state.rates,JSON.parse(profile.rates))
+  state.rates_updated_at=profile.rate_time
   store.loadState(state)
   return { store, byNumber }
 }

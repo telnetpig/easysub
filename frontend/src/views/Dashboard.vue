@@ -20,7 +20,7 @@
       </span>
     </div>
 
-    <div v-if="loading" class="card skeleton" aria-busy="true"></div>
+    <div v-if="loading" class="card skeleton" role="status" aria-busy="true"><span class="skeleton-label">{{ t('common.loading') }}</span></div>
     <template v-else>
       <!-- 签名区：未来 30 天续费时间轴 -->
       <MobileTimeline v-if="androidPreview" :subscriptions="allSubs" />
@@ -383,8 +383,10 @@ onBeforeUnmount(() => window.removeEventListener('resize', measure))
 .lede a.sum { text-decoration: none; }
 .page-head .btn span { display: inline-flex; }
 
-.skeleton { height: 220px; background: linear-gradient(90deg, var(--surface) 30%, var(--surface-2) 50%, var(--surface) 70%);
+.skeleton { height: 220px; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(90deg, var(--surface) 30%, var(--surface-2) 50%, var(--surface) 70%);
   background-size: 300% 100%; animation: shimmer 1.4s linear infinite; }
+.skeleton-label { color: var(--text-soft); font-size: 14px; }
 @keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
 
 .more { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; color: var(--text-soft); text-decoration: none; }

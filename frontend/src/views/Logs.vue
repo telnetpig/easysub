@@ -10,7 +10,10 @@
     </div>
 
     <div class="card stream-card">
-      <div v-if="logs.length" class="log-stream">
+      <div v-if="loading" class="empty" role="status" aria-busy="true">
+        <b>{{ t('common.loading') }}</b>
+      </div>
+      <div v-else-if="logs.length" class="log-stream">
         <div v-for="l in logs" :key="l.id" class="log-line">
           <div class="lh">
             <span class="time">{{ fmt(l.created_at) }}</span>
@@ -38,6 +41,7 @@ import { icon } from '../icons'
 import api from '../api'
 
 const { t } = useI18n()
+const loading = ref(true)
 const logs = ref([])
 const live = ref(true)
 let lastId = 0
@@ -46,9 +50,11 @@ let timer = null
 function fmt(s) { return s ? new Date(s).toLocaleTimeString() : '' }
 
 async function initial() {
-  const { data } = await api.get('/api/logs', { params: { limit: 100 } })
-  logs.value = data
-  lastId = data.length ? data[data.length - 1].id : 0
+  try {
+    const { data } = await api.get('/api/logs', { params: { limit: 100 } })
+    logs.value = data
+    lastId = data.length ? data[data.length - 1].id : 0
+  } finally { loading.value = false }
 }
 
 async function poll() {

@@ -294,3 +294,69 @@ test('original web/Android sync clients, lost response replay, and renewal deliv
   assert.deepEqual(delivered, ['EasySub 续费提醒 · ' + day + '\nViu · 2026-11-21 · 今天到期'])
 
 })
+
+test('desktop read cache invalidates on sync push and appearance change', async (t) => {
+  const options = {
+    modules: true,
+    script: (await build({ entryPoints: ['worker.js'], bundle: true, write: false, format: 'esm', target: 'es2022' })).outputFiles[0].text,
+    compatibilityDate: '2026-06-01',
+    d1Databases: ['DB'],
+    ratelimits: {
+      LOGIN_LIMIT: { namespace_id: '1001', simple: { limit: 10, period: 60 } },
+    },
+    bindings: {
+      ADMIN_USERNAME: 'test',
+      ADMIN_PASSWORD: 'local-test-only',
+      TOKEN_SECRET: crypto.randomUUID(),
+    },
+  }
+  const mf = new runtime.Miniflare(runtime.convertV4MiniflareOptions(options))
+  t.after(() => mf.dispose())
+  const db = await mf.getD1Database('DB')
+  for (const path of ['0001_sync.sql', '0002_defaults.sql', '0003_desktop_admin.sql', '0004_settings.sql', '0005_delivery_item_keys.sql']) {
+    const sql = await readFile('migrations/' + path, 'utf8')
+    await db.batch(
+      sql
+        .split(';')
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .map((s) => db.prepare(s)),
+    )
+  }
+  const base = 'https://easysub.example'
+  const store = createPreviewStore()
+  let snapshot
+  const transport = (server, tokens) =>
+    createTransport(server, tokens, async (url, init) => mf.dispatchFetch(url, init))
+  const local = await createLocal(
+    store,
+    { load: async () => null, save: async () => {} },
+    () => {},
+    transport,
+    { synced: (s) => { snapshot = s } },
+  )
+  await local.connect(await local.test(base, 'test', 'local-test-only'))
+  const api = createTransport(base, snapshot.tokens, (url, init) => mf.dispatchFetch(url, init))
+
+  // 预热缓存：连续读两次，第二次起走缓存（指纹不变）
+  assert.deepEqual(await api.request('/api/subscriptions'), [])
+  await api.request('/api/dashboard')
+  assert.deepEqual(await api.request('/api/subscriptions'), [])
+
+  // 经 sync push 写入新订阅：changes 追加更大 seq，指纹变化，下一次读必须立即反映
+  const caps = await api.capabilities()
+  const pushed = await api.push({
+    epoch: caps.epoch, device_id: 'cache-test',
+    operations: [{ op_id: 'cache-new-sub', id: crypto.randomUUID(), kind: 'subscriptions',
+      base_version: 0, data: { name: 'CacheProbe', billing_type: 'recurring', cycle: 'month', cycle_count: 1,
+        amount: 9, currency: 'CNY', start_date: '2026-11-01', next_renewal_date: '2026-12-01', is_active: true } }],
+  })
+  assert.equal(pushed.results[0].record.data.name, 'CacheProbe')
+  const afterPush = await api.request('/api/subscriptions')
+  assert.ok(afterPush.some((s) => s.name === 'CacheProbe'), 'sync push 后订阅列表必须立即包含新订阅')
+  assert.equal((await api.request('/api/dashboard')).active_count, 1)
+
+  // PATCH /api/me 只改 desktop_appearance（不动 changes）：appearance 在指纹内，必须立即生效
+  await api.request('/api/me', { method: 'PATCH', body: JSON.stringify({ theme: 'ocean' }) })
+  assert.equal((await api.request('/api/auth/me')).theme, 'ocean')
+})

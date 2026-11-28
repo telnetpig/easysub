@@ -7,7 +7,10 @@
 
     <p v-if="message" role="status">{{ message }}</p>
     <div class="card list-card">
-      <div v-if="logs.length" class="n-list">
+      <div v-if="loading" class="empty" role="status" aria-busy="true">
+        <b>{{ t('common.loading') }}</b>
+      </div>
+      <div v-else-if="logs.length" class="n-list">
         <div v-for="l in logs" :key="l.id" class="n-row">
           <div class="n-top">
             <span class="tag" :class="l.status === 'pending' ? 'soon' : l.status === 'sent' ? 'ok' : 'late'">
@@ -35,11 +38,15 @@ import { icon } from '../icons'
 import api from '../api'
 
 const { t } = useI18n()
+const loading = ref(true)
 const logs = ref([])
 
 function fmt(s) { return s ? new Date(s).toLocaleString() : '' }
 
-async function load() { logs.value = (await api.get('/api/notifications/logs')).data }
+async function load() {
+  try { logs.value = (await api.get('/api/notifications/logs')).data }
+  finally { loading.value = false }
+}
 const message=ref(''), scanning=ref(false)
 async function runScan() {
   scanning.value=true

@@ -18,8 +18,12 @@
       </div>
     </div>
 
+    <div v-if="loading" class="card empty" role="status" aria-busy="true">
+      <div>{{ t('common.loading') }}</div>
+    </div>
+
     <!-- 总览（图表） -->
-    <div v-if="active === 'overview'">
+    <div v-else-if="active === 'overview'">
       <div class="card stats">
         <div class="stat">
           <div class="stat-l">{{ t('reports.monthlyTotal') }}</div>
@@ -247,6 +251,7 @@ const androidPreview = inject('preview', null)
 const auth = useAuth()
 const tabs = ['overview', 'insights', 'categoryDetail', 'recentPayments']
 const active = ref('overview')
+const loading = ref(true)
 const cur = auth.user?.base_currency || 'CNY'
 
 const insights = ref({ breakdown: [] })
@@ -313,11 +318,13 @@ async function loadInsights() {
 async function loadDetail() { detail.value = (await api.get('/api/reports/category-detail')).data }
 async function loadPayments() { payments.value = (await api.get('/api/reports/recent-payments')).data.items }
 
-function loadActive() {
-  if (active.value === 'overview') loadOverview()
-  else if (active.value === 'insights') loadInsights()
-  else if (active.value === 'categoryDetail') loadDetail()
-  else loadPayments()
+async function loadActive() {
+  try {
+    if (active.value === 'overview') await loadOverview()
+    else if (active.value === 'insights') await loadInsights()
+    else if (active.value === 'categoryDetail') await loadDetail()
+    else await loadPayments()
+  } finally { loading.value = false }
 }
 
 // 浏览器以 text 取回 CSV 时会吞掉开头的 BOM，拼下载文件时补回，Windows Excel 才能按 UTF-8 打开；已有则不重复加
