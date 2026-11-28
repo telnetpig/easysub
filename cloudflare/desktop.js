@@ -88,7 +88,7 @@ export async function desktop(req, env, url) {
   const method = req.method.toLowerCase(), path = url.pathname
   if (['/api/logs', '/api/worker/notifications', '/api/worker/scan', '/api/worker/settings'].includes(path)) return adminPage(req, env, url)
   const read = /^\/api\/(auth\/me|dashboard|archive-notice|subscriptions(?:\/\d+|\/export\.csv)?|payments(?:\/\d+)?|categories|payment-methods|currencies|bundles|icons\/library|reports\/[\w.-]+)$/
-  const write = { post: /^\/api\/(subscriptions(?:\/(reorder|import-csv|\d+\/renew))?|bundles|payments|categories)$/, put: /^\/api\/(subscriptions|payments)\/\d+$/, delete: /^\/api\/(subscriptions|payments)\/\d+$/ }
+  const write = { post: /^\/api\/(subscriptions(?:\/(reorder|import-csv|\d+\/renew))?|bundles|payments|categories)$/, put: /^\/api\/(subscriptions|payments)\/\d+$/, delete: /^\/api\/(subscriptions|payments|categories)\/\d+$/ }
   const extra = (method==='get' && ['/api/backup/export','/api/currencies/rate-table'].includes(path)) ||
     (method==='post' && path==='/api/backup/import') || (method==='patch' && path==='/api/me')
   if (!extra && !(method === 'get' ? read : write[method])?.test(path)) throw new Failure(404, '接口不存在')
@@ -148,7 +148,8 @@ export async function desktop(req, env, url) {
   if (!changed.length) return value
   const statements = changed.map(({ kind, row, deleted }) => {
     const prior = byNumber.get(row.id)
-    if (prior?.readonly) throw new Failure(403, '系统项目不能修改')
+    // categories 例外：手机端可改 / 可删系统自带分类，桌面端与之对齐；其它 kind 的只读守卫不动
+    if (prior?.readonly && kind !== 'categories') throw new Failure(403, '系统项目不能修改')
     const data = { ...row }
     delete data.id
     delete data._version

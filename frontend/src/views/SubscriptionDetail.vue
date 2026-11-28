@@ -33,7 +33,7 @@
         <button class="btn danger" :disabled="payDeleting || !payPwd" @click="confirmDeletePay">{{ t('sub.delete') }}</button>
       </div>
     </BaseModal>
-    <p v-else-if="!loading" role="status">{{ t('sub.notFound') }}</p>
+    <p v-if="!s && !loading" role="status">{{ t('sub.notFound') }}</p>
   </div>
 </template>
 <script setup>

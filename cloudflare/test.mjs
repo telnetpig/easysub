@@ -406,3 +406,67 @@ test('desktop web can create a category via POST /api/categories', async (t) => 
   const list = await (await mf.dispatchFetch(base + '/api/categories', { headers })).json()
   assert.ok(list.some((c) => c.id === cat.id && c.name === '分类1'))
 })
+
+test('desktop web can delete categories via DELETE /api/categories/:id (custom and system)', async (t) => {
+  const options = {
+    modules: true,
+    script: (await build({ entryPoints: ['worker.js'], bundle: true, write: false, format: 'esm', target: 'es2022' })).outputFiles[0].text,
+    compatibilityDate: '2026-06-01',
+    d1Databases: ['DB'],
+    ratelimits: {
+      LOGIN_LIMIT: { namespace_id: '1001', simple: { limit: 10, period: 60 } },
+    },
+    bindings: {
+      ADMIN_USERNAME: 'test',
+      ADMIN_PASSWORD: 'local-test-only',
+      TOKEN_SECRET: 'local-test-secret-local-test-secret-0123456789',
+    },
+  }
+  const mf = new runtime.Miniflare(runtime.convertV4MiniflareOptions(options))
+  t.after(() => mf.dispose())
+  const db = await mf.getD1Database('DB')
+  for (const path of ['0001_sync.sql', '0002_defaults.sql', '0003_desktop_admin.sql', '0004_settings.sql', '0005_delivery_item_keys.sql']) {
+    const sql = await readFile('migrations/' + path, 'utf8')
+    await db.batch(
+      sql
+        .split(';')
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .map((s) => db.prepare(s)),
+    )
+  }
+  const base = 'https://easysub.example'
+  const login = await mf.dispatchFetch(base + '/api/auth/login', { method: 'POST', body: new URLSearchParams({ username: 'test', password: 'local-test-only' }) })
+  assert.equal(login.status, 200)
+  const { access_token } = await login.json()
+  const headers = { Authorization: 'Bearer ' + access_token, 'Content-Type': 'application/json' }
+  const getCats = async () => (await mf.dispatchFetch(base + '/api/categories', { headers })).json()
+  const delCat = (id) => mf.dispatchFetch(base + '/api/categories/' + id, { method: 'DELETE', headers, body: JSON.stringify({ password: 'local-test-only' }) })
+
+  // 自建分类：建分类 -> 建订阅引用它 -> 删分类 -> 列表不再含它，且订阅 category_id 变为 null
+  const catRes = await mf.dispatchFetch(base + '/api/categories', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ name: '待删分类', icon: '📦', color: '#6b7280', sort: 98 }),
+  })
+  assert.equal(catRes.status, 200)
+  const cat = await catRes.json()
+  const subRes = await mf.dispatchFetch(base + '/api/subscriptions', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ name: '引用分类的订阅', billing_type: 'recurring', cycle: 'month', cycle_count: 1, amount: 10, currency: 'CNY', start_date: '2026-11-01', next_renewal_date: '2026-12-01', is_active: true, category_id: cat.id }),
+  })
+  assert.equal(subRes.status, 200)
+  const sub = await subRes.json()
+  assert.equal(sub.category_id, cat.id)
+  assert.equal((await delCat(cat.id)).status, 200)
+  assert.ok(!(await getCats()).some((c) => c.id === cat.id), 'deleted custom category must leave the list')
+  const after = await (await mf.dispatchFetch(base + '/api/subscriptions/' + sub.id, { headers })).json()
+  assert.equal(after.category_id, null, 'deleting a category unlinks referencing subscriptions')
+
+  // 系统自带分类（迁移种子 readonly=1）：桌面通道同样可删（categories 豁免只读守卫，与手机端对齐）
+  const sys = (await getCats()).find((c) => c.name === '其它 / Other')
+  assert.ok(sys, 'seeded system category present before delete')
+  assert.equal((await delCat(sys.id)).status, 200)
+  assert.ok(!(await getCats()).some((c) => c.id === sys.id), 'deleted system category must leave the list')
+})

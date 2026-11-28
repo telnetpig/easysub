@@ -18,7 +18,7 @@ class FakeStorage {
 }
 globalThis.localStorage = new FakeStorage()
 
-const { findCategoryByKey, findCategoryByName, nextCategorySort, groupItemsVisible, createCategory } = await import('../category-picker.js')
+const { findCategoryByKey, findCategoryByName, nextCategorySort, groupItemsVisible, createCategory, unmatchedCategories } = await import('../category-picker.js')
 const apiModule = await import('../api/index.js')
 const api = apiModule.default
 
@@ -168,6 +168,62 @@ test('createCategory refuses a blank name without posting', async () => {
   assert.equal(postCalls.length, 0)
 })
 
+/* ---------- 二、底部自建分类行（行为测试） ---------- */
+
+const CATS_PLUS = [
+  ...CATS,
+  { id: 4, name: '测试分类', icon: '📦', sort: 5 },
+  { id: 5, name: '播客', icon: '🎙️', sort: 4 }
+]
+const ALL_KEYS = ['streaming', 'music', 'ai', 'gaming', 'vps', 'carrier', 'cloud', 'software', 'domain', 'education', 'news', 'fitness', 'membership', 'other']
+
+test('unmatchedCategories lists only categories no library group can match, sorted by sort', () => {
+  assert.deepEqual(unmatchedCategories(CATS_PLUS, ALL_KEYS, '').map((c) => c.id), [5, 4], 'unmatched only, ascending sort (newest last)')
+  assert.deepEqual(unmatchedCategories(CATS, ALL_KEYS, ''), [], 'fully matched categories never repeat at the bottom')
+})
+
+test('unmatchedCategories filters by category name while searching', () => {
+  assert.deepEqual(unmatchedCategories(CATS_PLUS, ALL_KEYS, '测试').map((c) => c.id), [4])
+  assert.deepEqual(unmatchedCategories(CATS_PLUS, ALL_KEYS, 'vps'), [], 'a matched category stays hidden even when the query hits its name')
+  assert.deepEqual(unmatchedCategories(CATS_PLUS, ALL_KEYS, '   ').map((c) => c.id), [5, 4], 'a blank query counts as no search')
+})
+
+test('unmatchedCategories with an unloaded library lists everything (graceful fallback)', () => {
+  assert.deepEqual(unmatchedCategories(CATS, [], '').map((c) => c.id), [1, 2, 3])
+})
+
+/* ---------- 二、底部行与删除分类（源码断言） ---------- */
+
+test('the dialog lists unmatched user categories between the groups and the sticky bar', () => {
+  assert.ok(formSource.includes('const ownCategories = computed('), 'bottom rows derive from unmatchedCategories')
+  assert.ok(formSource.includes('unmatchedCategories('), 'the pure helper is used')
+  assert.ok(formSource.includes('v-for="c in ownCategories"'), 'rows render for every unmatched category')
+  assert.ok(formSource.includes('@click="pickOwnCategory(c)"'), 'a row picks its category directly by id')
+  assert.ok(formSource.includes('form.category_id === c.id') && formSource.includes("t('sub.current')"), 'the current category carries a ✓ 当前 marker')
+  const groupsAt = formSource.indexOf('v-for="g in groupedLib"')
+  const ownAt = formSource.indexOf('v-for="c in ownCategories"')
+  const barAt = formSource.indexOf('class="browser-bar"')
+  assert.ok(groupsAt < ownAt && ownAt < barAt, 'rows sit between the groups and the sticky bar')
+})
+
+test('category deletion is desktop-only, confirmed with password re-verification, and wired to the API', () => {
+  assert.ok(formSource.includes('v-if="workerWeb && categoryIdForGroup(g)"'), 'group delete shows only on desktop web and only when the group matches a category')
+  assert.ok(formSource.includes('@click="askDeleteGroupCategory(g)"'), 'group delete asks for confirmation first')
+  assert.ok(formSource.includes('@click="askDeleteCategory(c)"'), 'own-row delete asks for confirmation first')
+  assert.ok(formSource.includes("t('sub.deleteCategoryConfirm', { name: delCatTarget.name })"), 'the confirm dialog names the category and the consequences')
+  assert.ok(formSource.includes("t('sub.deleteConfirm')"), 'confirm button uses the danger label')
+  assert.ok(formSource.includes('await api.delete(`/api/categories/${id}`, { data: { password: delCatPwd.value } })'), 'delete goes to the desktop API with the re-verified login password')
+  assert.ok(formSource.includes('if (form.value.category_id === id) form.value.category_id = null'), 'deleting the selected category clears the form selection')
+  assert.ok(formSource.includes('categories.value = categories.value.filter((c) => c.id !== id)'), 'a successful delete removes the category locally; the dialog stays open')
+})
+
+test('desktop detail page: the not-found line is an independent condition, not a truncated else-if', () => {
+  const detail = read('../views/SubscriptionDetail.vue')
+  assert.ok(detail.includes('v-if="!s && !loading"'), 'not-found shows only when there is no subscription and loading finished')
+  assert.ok(detail.includes("t('sub.notFound')"), 'the line itself stays')
+  assert.ok(!detail.includes('v-else-if="!loading"'), 'the else-if chain truncated by the delete-payment modal is gone')
+})
+
 /* ---------- i18n ---------- */
 
 test('dialog and bar labels exist in all three locales; browse labels were renamed', () => {
@@ -185,5 +241,19 @@ test('dialog and bar labels exist in all three locales; browse labels were renam
   ]) assert.ok(i18n.includes(s), `missing i18n entry: ${s}`)
   for (const old of ["browse: '按分类浏览'", "browseTitle: '选择服务'", "browse: 'Browse by category'", "browseTitle: 'Pick a service'", "browse: 'По категориям'", "browseTitle: 'Выбор сервиса'"]) {
     assert.ok(!i18n.includes(old), `stale browse label remains: ${old}`)
+  }
+})
+
+test('secClassify now reads 支付方式 in all locales; delete-category labels exist in all three', () => {
+  const i18n = read('../i18n/index.js')
+  for (const s of [
+    "secClassify: '支付方式'", "secClassify: 'Payment'", "secClassify: 'Оплата'",
+    "deleteCategory: '删除分类'", "deleteConfirm: '确认删除'", "current: '当前'",
+    "deleteCategory: 'Delete category'", "deleteConfirm: 'Confirm delete'", "current: 'Current'",
+    "deleteCategory: 'Удалить категорию'", "deleteConfirm: 'Подтвердить удаление'", "current: 'Текущая'",
+    '确认删除「{name}」？相关订阅会保留，分类将变回未分类。'
+  ]) assert.ok(i18n.includes(s), `missing i18n entry: ${s}`)
+  for (const old of ["secClassify: '分类与支付'", "secClassify: 'Category & Payment'", "secClassify: 'Категория и оплата'"]) {
+    assert.ok(!i18n.includes(old), `stale secClassify value remains: ${old}`)
   }
 })

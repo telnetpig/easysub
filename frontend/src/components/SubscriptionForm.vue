@@ -282,6 +282,7 @@
             <span class="lib-group-t">{{ g.label }}</span>
             <span class="lib-group-actions">
               <button v-if="categoryIdForGroup(g)" type="button" class="btn ghost sm" @click="pickCategory(g)">{{ t('sub.pickCategory') }}</button>
+              <button v-if="workerWeb && categoryIdForGroup(g)" type="button" class="btn ghost sm del-cat-btn" @click="askDeleteGroupCategory(g)">{{ t('sub.deleteCategory') }}</button>
               <button type="button" class="btn ghost sm" @click="toggleGroup(g.key)">{{ groupShown(g) ? t('sub.foldServices') : t('sub.moreServices') }}</button>
             </span>
           </div>
@@ -291,7 +292,19 @@
             </button>
           </div>
         </div>
-        <p v-if="!groupedLib.length && iconLibState === 'ok'" class="muted">{{ t('reports.empty') }}</p>
+        <!-- 没有服务库分组能匹配到的用户分类（自建 / 改名）：逐行列在全部分组之后，可直接选 -->
+        <template v-if="iconLibState !== 'loading'">
+          <div v-for="c in ownCategories" :key="'cat-' + c.id" class="lib-group">
+            <div class="lib-group-head">
+              <span class="lib-group-t">{{ c.icon }} {{ c.name }} <span v-if="form.category_id === c.id" class="cat-current">✓ {{ t('sub.current') }}</span></span>
+              <span class="lib-group-actions">
+                <button type="button" class="btn ghost sm" @click="pickOwnCategory(c)">{{ t('sub.pickCategory') }}</button>
+                <button v-if="workerWeb" type="button" class="btn ghost sm del-cat-btn" @click="askDeleteCategory(c)">{{ t('sub.deleteCategory') }}</button>
+              </span>
+            </div>
+          </div>
+        </template>
+        <p v-if="!groupedLib.length && !ownCategories.length && iconLibState === 'ok'" class="muted">{{ t('reports.empty') }}</p>
         <!-- 吸底栏：不随上方列表滚动 -->
         <div class="browser-bar">
           <template v-if="catBarMode === 'default'">
@@ -304,6 +317,17 @@
             <button type="button" class="btn ghost sm" @click="cancelNewCategory">{{ t('common.cancel') }}</button>
           </template>
         </div>
+    </BaseModal>
+
+    <!-- 删除分类二次确认（仅桌面网页版有删除入口）：桌面删除接口要求复验登录密码，与删订阅 / 删付款记录一致 -->
+    <BaseModal v-if="delCatTarget" style="width:420px" @close="closeDeleteCategory" v-slot="{ titleId }">
+      <h3 :id="titleId" style="margin:0">{{ t('sub.deleteCategory') }}</h3>
+      <p style="font-size:14px;line-height:1.6">{{ t('sub.deleteCategoryConfirm', { name: delCatTarget.name }) }}</p>
+      <input v-model="delCatPwd" type="password" autocomplete="current-password" :aria-label="t('sub.pwdPh')" :placeholder="t('sub.pwdPh')" @keyup.enter="confirmDeleteCategory" />
+      <div class="row" style="justify-content:flex-end;margin-top:16px">
+        <button type="button" class="btn ghost" @click="closeDeleteCategory">{{ t('common.cancel') }}</button>
+        <button type="button" class="btn danger" :disabled="deletingCat || !delCatPwd" @click="confirmDeleteCategory">{{ t('sub.deleteConfirm') }}</button>
+      </div>
     </BaseModal>
 
     <div class="toast-wrap" role="status" aria-live="polite">
@@ -322,7 +346,7 @@ import api from '../api'
 import { icon } from '../icons'
 import SubIcon from './SubIcon.vue'
 import BaseModal from './BaseModal.vue'
-import { findCategoryByKey, groupItemsVisible, createCategory } from '../category-picker.js'
+import { findCategoryByKey, groupItemsVisible, createCategory, unmatchedCategories } from '../category-picker.js'
 import { paymentName, currencyName } from '../android-preview/display-names.js'
 
 const { t, locale } = useI18n()
@@ -523,6 +547,33 @@ function pickCategory(g) {
   showBrowser.value = false
 }
 function pickNoCategory() { form.value.category_id = null; showBrowser.value = false }
+// 底部自建分类行：直接按 id 选，不经服务库匹配
+function pickOwnCategory(c) { form.value.category_id = c.id; showBrowser.value = false }
+
+// 删除分类（仅桌面网页版显示入口）：二次确认后 DELETE；成功才从本地列表移除，弹窗保持打开
+const delCatTarget = ref(null)
+const delCatPwd = ref('')
+const deletingCat = ref(false)
+function askDeleteCategory(c) { delCatTarget.value = c; delCatPwd.value = '' }
+function askDeleteGroupCategory(g) {
+  const cid = categoryIdForGroup(g)
+  const c = categories.value.find((x) => x.id === cid)
+  if (c) askDeleteCategory(c)
+}
+function closeDeleteCategory() { delCatTarget.value = null; delCatPwd.value = '' }
+async function confirmDeleteCategory() {
+  if (!delCatTarget.value || deletingCat.value || !delCatPwd.value) return
+  deletingCat.value = true
+  try {
+    const id = delCatTarget.value.id
+    await api.delete(`/api/categories/${id}`, { data: { password: delCatPwd.value } })
+    categories.value = categories.value.filter((c) => c.id !== id)
+    if (form.value.category_id === id) form.value.category_id = null
+    closeDeleteCategory()
+  } catch (e) {
+    toast(e.response?.data?.detail || e.message || 'Error', 'err') // 失败：分类保留，留在弹窗里
+  } finally { deletingCat.value = false }
+}
 
 // 吸底栏新建分类：默认栏 <-> 输入状态原地切换
 const catBarMode = ref('default')
@@ -556,6 +607,12 @@ const groupedLib = computed(() => {
   return [...groups.values()]
 })
 function pickFromBrowser(s) { pickService(s); showBrowser.value = false }
+// 没有任何服务库分组能匹配到的用户分类（自建 / 改名）：列在全部分组之后；匹配宇宙取服务库全部 key，与搜索过滤无关
+const ownCategories = computed(() => unmatchedCategories(
+  categories.value,
+  [...new Set(iconLib.value.map((s) => s.category || 'other'))],
+  browserQ.value
+))
 
 function addMember() {
   const v = newMember.value.trim()
@@ -675,6 +732,8 @@ defineExpose({ openNew, openEdit })
 .lib-group-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .lib-group-t { font-size: 13px; font-weight: 600; color: var(--text-soft); }
 .lib-group-actions { display: inline-flex; gap: 6px; flex-shrink: 0; }
+.cat-current { color: var(--primary); font-size: 12px; font-weight: 600; margin-left: 6px; }
+.del-cat-btn { color: var(--late); }
 .browser-bar { position: sticky; bottom: 0; display: flex; align-items: center; gap: 8px;
   margin-top: 14px; padding: 12px 0 2px; background: var(--surface); border-top: 1px solid var(--border); }
 .svc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }

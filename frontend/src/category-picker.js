@@ -29,6 +29,22 @@ export function nextCategorySort(categories) {
   return sorts.length ? Math.max(...sorts) + 1 : 0
 }
 
+// 没有任何服务库分组能匹配到的用户分类（自建分类、改名后对不上关键字的分类）：
+// 匹配宇宙是服务库全部分组 key（与搜索过滤无关）；结果按 sort 排列（新建的天然在最后）；
+// 有搜索词时再按分类名过滤。这些分类在弹窗底部分组之后逐行列出，可直接选。
+export function unmatchedCategories(categories, groupKeys, query) {
+  const matched = new Set()
+  for (const key of groupKeys || []) {
+    const id = findCategoryByKey(categories, key)
+    if (id != null) matched.add(id)
+  }
+  const q = (query || '').trim().toLowerCase()
+  return [...(categories || [])]
+    .filter((c) => !matched.has(c.id))
+    .filter((c) => !q || (c.name || '').toLowerCase().includes(q))
+    .sort((a, b) => (Number(a.sort) || 0) - (Number(b.sort) || 0))
+}
+
 // 分组商家是否显示：有搜索词时含命中商家的分组强制展开；无搜索词时看会话内的展开状态（默认折叠）
 export function groupItemsVisible(expanded, key, query) {
   if ((query || '').trim()) return true
