@@ -360,3 +360,49 @@ test('desktop read cache invalidates on sync push and appearance change', async 
   await api.request('/api/me', { method: 'PATCH', body: JSON.stringify({ theme: 'ocean' }) })
   assert.equal((await api.request('/api/auth/me')).theme, 'ocean')
 })
+
+test('desktop web can create a category via POST /api/categories', async (t) => {
+  const options = {
+    modules: true,
+    script: (await build({ entryPoints: ['worker.js'], bundle: true, write: false, format: 'esm', target: 'es2022' })).outputFiles[0].text,
+    compatibilityDate: '2026-06-01',
+    d1Databases: ['DB'],
+    ratelimits: {
+      LOGIN_LIMIT: { namespace_id: '1001', simple: { limit: 10, period: 60 } },
+    },
+    bindings: {
+      ADMIN_USERNAME: 'test',
+      ADMIN_PASSWORD: 'local-test-only',
+      TOKEN_SECRET: 'local-test-secret-local-test-secret-0123456789',
+    },
+  }
+  const mf = new runtime.Miniflare(runtime.convertV4MiniflareOptions(options))
+  t.after(() => mf.dispose())
+  const db = await mf.getD1Database('DB')
+  for (const path of ['0001_sync.sql', '0002_defaults.sql', '0003_desktop_admin.sql', '0004_settings.sql', '0005_delivery_item_keys.sql']) {
+    const sql = await readFile('migrations/' + path, 'utf8')
+    await db.batch(
+      sql
+        .split(';')
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .map((s) => db.prepare(s)),
+    )
+  }
+  const base = 'https://easysub.example'
+  const login = await mf.dispatchFetch(base + '/api/auth/login', { method: 'POST', body: new URLSearchParams({ username: 'test', password: 'local-test-only' }) })
+  assert.equal(login.status, 200)
+  const { access_token } = await login.json()
+  const headers = { Authorization: 'Bearer ' + access_token, 'Content-Type': 'application/json' }
+  const created = await mf.dispatchFetch(base + '/api/categories', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ name: '分类1', icon: '📦', color: '#6b7280', sort: 99 }),
+  })
+  assert.equal(created.status, 200)
+  const cat = await created.json()
+  assert.equal(cat.name, '分类1')
+  assert.ok(Number.isFinite(cat.id))
+  const list = await (await mf.dispatchFetch(base + '/api/categories', { headers })).json()
+  assert.ok(list.some((c) => c.id === cat.id && c.name === '分类1'))
+})
