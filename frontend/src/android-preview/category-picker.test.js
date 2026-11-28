@@ -244,16 +244,17 @@ test('dialog and bar labels exist in all three locales; browse labels were renam
   }
 })
 
-test('secClassify now reads 支付方式 in all locales; delete-category labels exist in all three', () => {
+test('secClassify now reads 付款方式 in all locales (bold block title, no field label); delete-category labels exist in all three', () => {
   const i18n = read('../i18n/index.js')
+  assert.ok(!formSource.includes('<label for="sf-pay">'), 'the duplicate payment field label is gone')
   for (const s of [
-    "secClassify: '支付方式'", "secClassify: 'Payment'", "secClassify: 'Оплата'",
+    "secClassify: '付款方式'", "secClassify: 'Payment'", "secClassify: 'Оплата'",
     "deleteCategory: '删除分类'", "deleteConfirm: '确认删除'", "current: '当前'",
     "deleteCategory: 'Delete category'", "deleteConfirm: 'Confirm delete'", "current: 'Current'",
     "deleteCategory: 'Удалить категорию'", "deleteConfirm: 'Подтвердить удаление'", "current: 'Текущая'",
     '确认删除「{name}」？相关订阅会保留，分类将变回未分类。'
   ]) assert.ok(i18n.includes(s), `missing i18n entry: ${s}`)
-  for (const old of ["secClassify: '分类与支付'", "secClassify: 'Category & Payment'", "secClassify: 'Категория и оплата'"]) {
+  for (const old of ["secClassify: '分类与支付'", "secClassify: 'Category & Payment'", "secClassify: 'Категория и оплата'", "secClassify: '支付方式'"]) {
     assert.ok(!i18n.includes(old), `stale secClassify value remains: ${old}`)
   }
 })

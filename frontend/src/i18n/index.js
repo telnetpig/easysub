@@ -115,7 +115,7 @@ const zh = {
     archive: '归档', unarchive: '取消归档', batchArchive: '批量归档', batchUnarchive: '批量取消归档',
     autoArchived: '自动归档', manualArchived: '手动归档', noArchived: '暂无归档订阅', viewArchived: '查看归档',
     plan: '套餐', planPh: '如 高级版 / 专业版',
-    secService: '服务', secPrice: '价格信息', secBilling: '计费信息', secClassify: '支付方式',
+    secService: '服务', secPrice: '价格信息', secBilling: '计费信息', secClassify: '付款方式',
     secFamily: '家庭共享', secBundle: '捆绑包', secExtra: '附加信息', secCalendar: '日历',
     iconLibrary: '图标库', iconUrl: '图标 URL', iconUrlImport: '下载', nameSuggest: '常用服务（点击选择）',
     family: '家庭成员', familyAdd: '添加成员', familyPh: '成员名称',

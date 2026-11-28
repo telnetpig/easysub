@@ -208,8 +208,7 @@
           <div class="block-t">{{ t('sub.secClassify') }}</div>
           <div class="row">
             <div style="flex:1">
-              <label for="sf-pay">{{ t('sub.payment') }}</label>
-              <select id="sf-pay" v-model="form.payment_method_id">
+              <select id="sf-pay" v-model="form.payment_method_id" :aria-label="t('sub.payment')">
                 <option :value="null">—</option>
                 <option v-for="p in methods" :key="p.id" :value="p.id">{{ p.icon }} {{ androidPreview ? paymentName(p, locale) : p.name }}</option>
               </select>
