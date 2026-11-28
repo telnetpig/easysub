@@ -299,24 +299,25 @@ function rankW(s) { return Math.max(1, Math.round(((s.amount_in_base || 0) / max
 const recurringCount = computed(() => (detail.value.recurring || []).reduce((a, r) => a + r.count, 0))
 
 async function loadOverview() {
+  // onCacheRefresh：命中网页缓存时先用缓存渲染，后台刷新出新数据时按接口逐个重新套用
   const [ins, det] = await Promise.all([
-    api.get('/api/reports/insights'),
-    api.get('/api/reports/category-detail')
+    api.get('/api/reports/insights', { onCacheRefresh: (fresh) => { insights.value = fresh } }),
+    api.get('/api/reports/category-detail', { onCacheRefresh: (fresh) => { detail.value = fresh } })
   ])
   insights.value = ins.data
   detail.value = det.data
 }
 async function loadInsights() {
   const [r, o, u, e] = await Promise.all([
-    api.get('/api/reports/ranking'),
-    api.get('/api/reports/one-time'),
-    api.get('/api/reports/upcoming'),
-    api.get('/api/reports/expired')
+    api.get('/api/reports/ranking', { onCacheRefresh: (fresh) => { ranking.value = fresh } }),
+    api.get('/api/reports/one-time', { onCacheRefresh: (fresh) => { oneTime.value = fresh } }),
+    api.get('/api/reports/upcoming', { onCacheRefresh: (fresh) => { upcoming.value = fresh } }),
+    api.get('/api/reports/expired', { onCacheRefresh: (fresh) => { expired.value = fresh } })
   ])
   ranking.value = r.data; oneTime.value = o.data; upcoming.value = u.data; expired.value = e.data
 }
-async function loadDetail() { detail.value = (await api.get('/api/reports/category-detail')).data }
-async function loadPayments() { payments.value = (await api.get('/api/reports/recent-payments')).data.items }
+async function loadDetail() { detail.value = (await api.get('/api/reports/category-detail', { onCacheRefresh: (fresh) => { detail.value = fresh } })).data }
+async function loadPayments() { payments.value = (await api.get('/api/reports/recent-payments', { onCacheRefresh: (fresh) => { payments.value = fresh.items } })).data.items }
 
 async function loadActive() {
   try {
@@ -342,7 +343,7 @@ async function exportCsv() {
 
 watch(active, loadActive)
 onMounted(async () => {
-  cats.value = (await api.get('/api/categories').catch(() => ({ data: [] }))).data || []
+  cats.value = (await api.get('/api/categories', { onCacheRefresh: (fresh) => { cats.value = fresh || [] } }).catch(() => ({ data: [] }))).data || []
   loadActive()
 })
 </script>

@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import api from '../api'
+import { clearCacheEntries } from '../api/cache.js'
 import { applyTheme } from '../theme'
 
 export const useAuth = defineStore('auth', {
@@ -54,6 +55,8 @@ export const useAuth = defineStore('auth', {
     logout() {
       localStorage.removeItem('access_token')
       localStorage.removeItem('refresh_token')
+      // 登出同时清掉网页版前端缓存，避免下个登录者先看到上个账号的缓存数据
+      clearCacheEntries()
       this.user = null
     }
   }

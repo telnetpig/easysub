@@ -346,12 +346,13 @@ const donutStyle = computed(() => {
 
 const subForm = ref(null)
 async function loadAll() {
+  // onCacheRefresh：命中网页缓存时先用缓存渲染，后台刷新出新数据时按接口逐个重新套用
   const [d, ins, exp, subs, c] = await Promise.all([
-    api.get('/api/dashboard'),
-    api.get('/api/reports/insights').catch(() => ({ data: { breakdown: [] } })),
-    api.get('/api/reports/expired').catch(() => ({ data: [] })),
-    api.get('/api/subscriptions', { params: { active: true } }).catch(() => ({ data: [] })),
-    api.get('/api/categories').catch(() => ({ data: [] }))
+    api.get('/api/dashboard', { onCacheRefresh: (fresh) => { data.value = fresh; nextTick(measure) } }),
+    api.get('/api/reports/insights', { onCacheRefresh: (fresh) => { breakdown.value = fresh.breakdown || [] } }).catch(() => ({ data: { breakdown: [] } })),
+    api.get('/api/reports/expired', { onCacheRefresh: (fresh) => { expiredCount.value = (fresh || []).length } }).catch(() => ({ data: [] })),
+    api.get('/api/subscriptions', { params: { active: true }, onCacheRefresh: (fresh) => { allSubs.value = fresh || [] } }).catch(() => ({ data: [] })),
+    api.get('/api/categories', { onCacheRefresh: (fresh) => { cats.value = fresh || [] } }).catch(() => ({ data: [] }))
   ])
   data.value = d.data
   breakdown.value = ins.data.breakdown || []

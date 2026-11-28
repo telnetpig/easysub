@@ -179,7 +179,7 @@ function leftText(s) {
 
 onMounted(async () => {
   try {
-    const { data } = await api.get('/api/subscriptions', { params: { billing_type: 'recurring', active: true } })
+    const { data } = await api.get('/api/subscriptions', { params: { billing_type: 'recurring', active: true }, onCacheRefresh: (fresh) => { subs.value = fresh } })
     subs.value = data
   } finally { loading.value = false }
 })

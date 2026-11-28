@@ -484,16 +484,20 @@ async function dismissArchiveNotice() {
   archiveNoticeItems.value = []
   try { await api.patch('/api/me', { archive_notice_dismissed_at: todayYMD() }) } catch { /* 保存失败则下次打开再提示 */ }
 }
+function applySubs(data) {
+  subs.value = data
+  rebuild()
+  // 已删除或被筛选掉的订阅不再保留选中
+  const ids = new Set(data.map((s) => s.id))
+  for (const id of [...selected]) if (!ids.has(id)) selected.delete(id)
+}
 async function load() {
   const params = filter.value === 'archived' ? { archived: 'only' } : filter.value ? { billing_type: filter.value } : {}
-  api.get('/api/archive-notice').then(r => { archiveNoticeItems.value = r.data.items || [] }).catch(() => {})
+  api.get('/api/archive-notice', { onCacheRefresh: (fresh) => { archiveNoticeItems.value = fresh.items || [] } }).then(r => { archiveNoticeItems.value = r.data.items || [] }).catch(() => {})
   try {
-    const { data } = await api.get('/api/subscriptions', { params })
-    subs.value = data
-    rebuild()
-    // 已删除或被筛选掉的订阅不再保留选中
-    const ids = new Set(data.map((s) => s.id))
-    for (const id of [...selected]) if (!ids.has(id)) selected.delete(id)
+    // onCacheRefresh：命中网页缓存时先用缓存渲染，后台刷新出新数据时重新套用
+    const { data } = await api.get('/api/subscriptions', { params, onCacheRefresh: applySubs })
+    applySubs(data)
   } finally { loading.value = false }
 }
 function setFilter(f) { filter.value = f; if (f === 'archived' && statusFilter.value) clearStatusFilter(); load() }

@@ -1,7 +1,7 @@
 import { createApp, reactive, ref, watch } from 'vue'
 import { createPinia } from 'pinia'
 import { createRouter, createWebHashHistory } from 'vue-router'
-import api from '../api/index.js'
+import api, { setApiCacheEnabled } from '../api/index.js'
 import { useAuth } from '../stores/auth.js'
 import i18n from '../i18n/index.js'
 import { applyTheme } from '../theme.js'
@@ -99,6 +99,8 @@ function imageData(file) {
   })
 }
 // Adapter only exists in this entry. The normal website keeps its own API unchanged.
+// 本地数据本来即时，网页版前端缓存只作用于真实 HTTP 路径，这里显式关闭以免污染样例数据。
+setApiCacheEnabled(false)
 api.defaults.adapter = async config => {
   try {
     let body = config.data
