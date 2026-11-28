@@ -203,7 +203,7 @@ const zh = {
     howto: '升级方式（数据不丢，自动迁移）：', view: '查看更新内容', banner: '发现新版本 v{v}，前往设置查看升级方式',
     backupTip: '升级前建议先在「数据备份」导出一份。'
   },
-  common: { loading: '加载中...', save: '保存', actions: '操作', status: '状态', date: '日期', confirm: '确认', cancel: '取消', close: '关闭', gotIt: '知道了' }
+  common: { loading: '加载中...', loadFailedRetry: '加载失败，重试', save: '保存', actions: '操作', status: '状态', date: '日期', confirm: '确认', cancel: '取消', close: '关闭', gotIt: '知道了' }
 }
 
 const en = {
@@ -408,7 +408,7 @@ const en = {
     howto: 'How to upgrade (data preserved, auto-migrated):', view: 'View changes', banner: 'New version v{v} available — see Settings to upgrade',
     backupTip: 'Export a backup from Data backup before upgrading.'
   },
-  common: { loading: 'Loading...', save: 'Save', actions: 'Actions', status: 'Status', date: 'Date', confirm: 'Confirm', cancel: 'Cancel', close: 'Close', gotIt: 'Got it' }
+  common: { loading: 'Loading...', loadFailedRetry: 'Failed to load — retry', save: 'Save', actions: 'Actions', status: 'Status', date: 'Date', confirm: 'Confirm', cancel: 'Cancel', close: 'Close', gotIt: 'Got it' }
 }
 
 const ru = {
@@ -613,7 +613,7 @@ const ru = {
     howto: 'Как обновить (данные сохраняются, авто-миграция):', view: 'Что нового', banner: 'Доступна версия v{v} — см. Настройки',
     backupTip: 'Перед обновлением сделайте резервную копию.'
   },
-  common: { loading: 'Загрузка...', save: 'Сохранить', actions: 'Действия', status: 'Статус', date: 'Дата', confirm: 'Подтвердить', cancel: 'Отмена', close: 'Закрыть', gotIt: 'Понятно' }
+  common: { loading: 'Загрузка...', loadFailedRetry: 'Не удалось загрузить — повторить', save: 'Сохранить', actions: 'Действия', status: 'Статус', date: 'Дата', confirm: 'Подтвердить', cancel: 'Отмена', close: 'Закрыть', gotIt: 'Понятно' }
 }
 
 export default createI18n({

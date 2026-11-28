@@ -1,6 +1,7 @@
 <!--
   订阅添加/编辑表单（共享组件）：订阅管理页与仪表盘共用，宿主页通过 ref 调 openNew/openEdit，
-  保存成功后 emit('saved') 由宿主刷新自身数据。参考数据（币种/分类/支付方式/套装/图标库）首次打开时自加载。
+  保存成功后 emit('saved') 由宿主刷新自身数据。参考数据（币种/分类/支付方式/套装）首次打开时自加载、各样独立成败可单独重试；
+  图标库按需懒加载（名称联想 / 图标折叠区 / 按分类浏览三个入口触发）。
 -->
 <template>
   <div>
@@ -46,7 +47,7 @@
 
           <button class="btn ghost sm browse-btn" @click="openBrowser"><span class="i" v-html="icon('library')"></span>{{ t('sub.browse') }}</button>
 
-          <details class="icon-lib">
+          <details class="icon-lib" @toggle="onIconLibToggle">
             <summary>{{ t('sub.icon') }} — {{ t('sub.iconLibrary') }} / URL / {{ t('sub.uploadIcon') }}</summary>
             <input v-model="form.icon" :aria-label="t('sub.icon')" placeholder="emoji / /static/... / https://..." style="margin:8px 0" />
             <div class="row" style="margin-bottom:8px">
@@ -62,6 +63,8 @@
                 <img :src="it.icon" alt="" loading="lazy" decoding="async" />
               </button>
             </div>
+            <p v-if="iconLibState === 'loading'" class="muted" role="status" style="font-size:13px">{{ t('common.loading') }}</p>
+            <button v-else-if="iconLibState === 'err'" type="button" class="ref-retry" @click="retryIconLib">{{ t('common.loadFailedRetry') }}</button>
           </details>
         </div>
 
@@ -135,6 +138,7 @@
               <select id="sf-currency" v-model="form.currency">
                 <option v-for="c in currencies" :key="c.code" :value="c.code">{{ androidPreview ? currencyName(c, locale) : c.code + ' ' + c.symbol }}</option>
               </select>
+              <button v-if="refState.currencies === 'err'" type="button" class="ref-retry" @click="retryRef('currencies')">{{ t('common.loadFailedRetry') }}</button>
             </div>
           </div>
           <template v-if="form.billing_type === 'recurring'">
@@ -198,6 +202,7 @@
                 <option :value="null">—</option>
                 <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.icon }} {{ c.name }}</option>
               </select>
+              <button v-if="refState.categories === 'err'" type="button" class="ref-retry" @click="retryRef('categories')">{{ t('common.loadFailedRetry') }}</button>
             </div>
             <div style="flex:1">
               <label for="sf-pay">{{ t('sub.payment') }}</label>
@@ -205,6 +210,7 @@
                 <option :value="null">—</option>
                 <option v-for="p in methods" :key="p.id" :value="p.id">{{ p.icon }} {{ androidPreview ? paymentName(p, locale) : p.name }}</option>
               </select>
+              <button v-if="refState.methods === 'err'" type="button" class="ref-retry" @click="retryRef('methods')">{{ t('common.loadFailedRetry') }}</button>
             </div>
           </div>
         </div>
@@ -233,6 +239,7 @@
             <option :value="null">—</option>
             <option v-for="b in bundles" :key="b.id" :value="b.id">{{ b.name }}</option>
           </select>
+          <button v-if="refState.bundles === 'err'" type="button" class="ref-retry" @click="retryRef('bundles')">{{ t('common.loadFailedRetry') }}</button>
           <input v-if="bundleMode === 'create'" v-model="newBundleName" :aria-label="t('sub.bundleName')" :placeholder="t('sub.bundleName')" />
         </div>
 
@@ -264,6 +271,8 @@
         </div>
         <p class="muted" style="font-size:13px;margin-top:0">{{ t('sub.pickHint') }}</p>
         <input v-model="browserQ" type="search" :aria-label="t('sub.searchPh')" :placeholder="t('sub.searchPh')" style="margin-bottom:12px" />
+        <p v-if="iconLibState === 'loading'" class="muted" role="status">{{ t('common.loading') }}</p>
+        <button v-else-if="iconLibState === 'err'" type="button" class="ref-retry" @click="retryIconLib">{{ t('common.loadFailedRetry') }}</button>
         <div v-for="g in groupedLib" :key="g.key" class="lib-group">
           <div class="lib-group-t">{{ g.label }}</div>
           <div class="svc-grid">
@@ -272,7 +281,7 @@
             </button>
           </div>
         </div>
-        <p v-if="!groupedLib.length" class="muted">{{ t('reports.empty') }}</p>
+        <p v-if="!groupedLib.length && iconLibState === 'ok'" class="muted">{{ t('reports.empty') }}</p>
     </BaseModal>
 
     <div class="toast-wrap" role="status" aria-live="polite">
@@ -284,7 +293,7 @@
 
 <script setup>
 import { todayYMD } from '../billing-date.js'
-import { computed, inject, nextTick, ref } from 'vue'
+import { computed, inject, nextTick, reactive, ref } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api from '../api'
@@ -298,29 +307,52 @@ const emit = defineEmits(['saved'])
 const androidPreview = inject('preview', null)
 const showForm = ref(false)
 
-// 参考数据由组件自加载：首次打开时拉取，仪表盘与订阅管理页共用同一组件
+// 参考数据由组件自加载：首次打开时拉取，仪表盘与订阅管理页共用同一组件。
+// 四样轻选项各自独立加载、独立成败：一项失败只影响自己的控件并可单独重试，不连累其他项；
+// 图标库最重，移出捆绑加载，改由 ensureIconLib() 按需懒加载。
 const currencies = ref([])
 const categories = ref([])
 const methods = ref([])
 const bundles = ref([])
 const iconLib = ref([])
-let refsLoaded = false
-async function ensureLoaded() {
-  if (refsLoaded) return
-  const [c, cat, m, b, lib] = await Promise.all([
-    api.get('/api/currencies'),
-    api.get('/api/categories'),
-    api.get('/api/payment-methods'),
-    api.get('/api/bundles'),
-    api.get('/api/icons/library')
-  ])
-  currencies.value = c.data
-  categories.value = cat.data
-  methods.value = m.data
-  bundles.value = b.data
-  iconLib.value = lib.data
-  refsLoaded = true
+const REF_DEFS = [
+  { key: 'currencies', url: '/api/currencies', target: currencies },
+  { key: 'categories', url: '/api/categories', target: categories },
+  { key: 'methods', url: '/api/payment-methods', target: methods },
+  { key: 'bundles', url: '/api/bundles', target: bundles }
+]
+// 每样参考数据的状态：idle 未加载 | loading 加载中 | ok 已加载 | err 失败待重试
+const refState = reactive(Object.fromEntries(REF_DEFS.map((d) => [d.key, 'idle'])))
+async function loadRef(def) {
+  if (refState[def.key] === 'loading' || refState[def.key] === 'ok') return
+  refState[def.key] = 'loading'
+  try {
+    const { data } = await api.get(def.url)
+    def.target.value = data
+    refState[def.key] = 'ok'
+  } catch { refState[def.key] = 'err' }
 }
+function retryRef(key) {
+  const def = REF_DEFS.find((d) => d.key === key)
+  if (def) { refState[key] = 'idle'; return loadRef(def) }
+}
+function ensureLoaded() { return Promise.all(REF_DEFS.map(loadRef)) }
+
+// 图标库懒加载：名称联想、图标折叠区、「按分类浏览」三个入口哪个先用哪个触发，只拉一次；
+// 失败只影响图标相关区域（联想 / 网格 / 分类浏览），带自己的重试，表单其余部分照常可用。
+const iconLibState = ref('idle')
+async function ensureIconLib() {
+  if (iconLibState.value === 'loading' || iconLibState.value === 'ok') return
+  iconLibState.value = 'loading'
+  try {
+    const { data } = await api.get('/api/icons/library')
+    iconLib.value = data
+    iconLibState.value = 'ok'
+    onNameInput() // 联想可能在库加载完成前就已触发过，数据到位后按当前输入补算一次
+  } catch { iconLibState.value = 'err' }
+}
+function retryIconLib() { iconLibState.value = 'idle'; return ensureIconLib() }
+function onIconLibToggle(e) { if (e.target.open) ensureIconLib() }
 
 const toasts = ref([])
 let toastId = 0
@@ -414,6 +446,7 @@ async function openEdit(s) {
 
 function onNameInput() {
   const q = (form.value.name || '').toLowerCase().trim()
+  if (q.length >= 1) ensureIconLib() // 需要出服务联想时才拉图标库
   suggestions.value = q.length < 1 ? []
     : iconLib.value.filter((s) => s.name.toLowerCase().includes(q)).slice(0, 6)
 }
@@ -453,7 +486,7 @@ function closeSuggest(e) {
   suggestions.value = []
 }
 
-function openBrowser() { browserQ.value = ''; showBrowser.value = true }
+function openBrowser() { ensureIconLib(); browserQ.value = ''; showBrowser.value = true }
 const groupedLib = computed(() => {
   const q = browserQ.value.toLowerCase().trim()
   const groups = new Map()
@@ -539,6 +572,7 @@ defineExpose({ openNew, openEdit })
 .err { color: var(--late); font-size: 13px; }
 .ico { width: 18px; height: 18px; vertical-align: middle; border-radius: 4px; }
 .est-link { background: none; border: 0; padding: 0; font: inherit; color: var(--primary); cursor: pointer; text-decoration: underline; }
+.ref-retry { background: none; border: 0; padding: 2px 0; font: inherit; font-size: 12.5px; color: var(--late); cursor: pointer; text-decoration: underline; }
 
 /* ---------- 表单 ---------- */
 .block { padding: 4px 0 16px; margin-bottom: 14px; border-bottom: 1px solid var(--border); }

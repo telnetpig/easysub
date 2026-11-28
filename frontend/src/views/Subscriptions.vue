@@ -58,6 +58,10 @@
       <b>{{ t('common.loading') }}</b>
     </div>
 
+    <div v-else-if="loadError && !subs.length" class="card empty" role="alert">
+      <button class="btn" @click="load">{{ t('common.loadFailedRetry') }}</button>
+    </div>
+
     <div v-else-if="!subs.length" class="card empty">
       <span v-html="icon('subscriptions')"></span>
       <b>{{ filter === 'archived' ? t('sub.noArchived') : t('dashboard.none') }}</b>
@@ -243,6 +247,7 @@ import { computed, inject, nextTick, onMounted, reactive, ref, watch } from 'vue
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api from '../api'
+import { createLoadGuard } from '../load-guard.js'
 import { useAuth } from '../stores/auth'
 import { icon } from '../icons'
 import { categoryIconName } from '../android-preview/bitmap-renderer.js'
@@ -491,14 +496,24 @@ function applySubs(data) {
   const ids = new Set(data.map((s) => s.id))
   for (const id of [...selected]) if (!ids.has(id)) selected.delete(id)
 }
+// 列表加载失败且无数据可显示时置真，列表区显示重试入口；已有数据时刷新失败保留已显示内容
+const loadError = ref(false)
+// 时序守卫：快速切换筛选会连发多次 load，先发后到的旧响应（及缓存的迟到刷新回调）不得覆盖当前列表
+const subsLoadGuard = createLoadGuard()
 async function load() {
+  const seq = subsLoadGuard.next()
   const params = filter.value === 'archived' ? { archived: 'only' } : filter.value ? { billing_type: filter.value } : {}
   api.get('/api/archive-notice', { onCacheRefresh: (fresh) => { archiveNoticeItems.value = fresh.items || [] } }).then(r => { archiveNoticeItems.value = r.data.items || [] }).catch(() => {})
+  const applyIfCurrent = (data) => { if (subsLoadGuard.isCurrent(seq)) applySubs(data) }
   try {
-    // onCacheRefresh：命中网页缓存时先用缓存渲染，后台刷新出新数据时重新套用
-    const { data } = await api.get('/api/subscriptions', { params, onCacheRefresh: applySubs })
+    // onCacheRefresh：命中网页缓存时先用缓存渲染，后台刷新出新数据时重新套用（同样过时序守卫）
+    const { data } = await api.get('/api/subscriptions', { params, onCacheRefresh: applyIfCurrent })
+    if (!subsLoadGuard.isCurrent(seq)) return
     applySubs(data)
-  } finally { loading.value = false }
+    loadError.value = false
+  } catch {
+    if (subsLoadGuard.isCurrent(seq) && !subs.value.length) loadError.value = true
+  } finally { if (subsLoadGuard.isCurrent(seq)) loading.value = false }
 }
 function setFilter(f) { filter.value = f; if (f === 'archived' && statusFilter.value) clearStatusFilter(); load() }
 function applyStatusFilter(v) {

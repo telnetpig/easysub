@@ -58,8 +58,9 @@ let apiCacheEnabled = true
 export function setApiCacheEnabled(v) { apiCacheEnabled = !!v }
 
 // 只缓存四个数据页（仪表盘 / 订阅管理 / 日历 / 报表）渲染所用的 JSON 接口，
-// 含它们阻塞等待的分类 / 支付方式等辅助查询；其余一律不缓存。
-const CACHEABLE_PATH = /^\/api\/(?:dashboard|subscriptions|categories|payment-methods|currencies|bundles|archive-notice)$|^\/api\/reports\/[\w.-]+$/
+// 含它们阻塞等待的分类 / 支付方式等辅助查询与订阅表单的图标库（基本不变，缓存后按需加载也秒出）；
+// 其余一律不缓存。
+const CACHEABLE_PATH = /^\/api\/(?:dashboard|subscriptions|categories|payment-methods|currencies|bundles|archive-notice|icons\/library)$|^\/api\/reports\/[\w.-]+$/
 const CACHE_DENY_PATH = /^\/api\/(?:auth|me|backup|sync)(?:\/|$)|\.csv(?:$|\?)/
 
 function cacheableGet(url, config) {
