@@ -61,11 +61,11 @@
 
 ### 1. 准备 GitHub 仓库和生产分支
 
-使用自己的 GitHub 账号打开 [Fork 页面](https://github.com/telnetpig/easysub/fork)。已有自己的 fork 可直接使用。在仓库确认 `cloudflare-workers` 分支下有 `cloudflare/wrangler.jsonc`。建议在自己仓库的 **Settings → General → Default branch** 把 `cloudflare-workers` 设为默认分支，方便 Cloudflare 首次连接时选中它。仓库首页左侧的分支菜单仅切换浏览视图。
+使用自己的 GitHub 账号打开 [Fork 页面](https://github.com/telnetpig/easysub/fork)。已有自己的 fork 可直接使用。在仓库确认 `feat/cash-ledger-detail` 分支下有 `cloudflare/wrangler.jsonc`。建议在自己仓库的 **Settings → General → Default branch** 把 `feat/cash-ledger-detail` 设为默认分支，方便 Cloudflare 首次连接时选中它。仓库首页左侧的分支菜单仅切换浏览视图。
 
 ### 2. 创建或复用 D1
 
-在目标 Cloudflare 账号进入 **存储和数据库 → D1 数据库**。新安装时创建数据库（例如 `easysub`），重新部署时打开原数据库。在「概述」复制 **Database ID**。编辑自己 fork 的 [cloudflare/wrangler.jsonc](cloudflare/wrangler.jsonc)，在原有的 `d1_databases` 条目中核对以下字段，并将改动提交到 `cloudflare-workers`：
+在目标 Cloudflare 账号进入 **存储和数据库 → D1 数据库**。新安装时创建数据库（例如 `easysub`），重新部署时打开原数据库。在「概述」复制 **Database ID**。编辑自己 fork 的 [cloudflare/wrangler.jsonc](cloudflare/wrangler.jsonc)，在原有的 `d1_databases` 条目中核对以下字段，并将改动提交到 `feat/cash-ledger-detail`：
 
 | 字段 | 填写内容 |
 |---|---|
@@ -80,13 +80,13 @@
 | 控制台字段 | 填写内容 |
 |---|---|
 | Worker 项目名称 | `easysub`，与 Wrangler 配置顶层的 `name` 一致 |
-| 生产分支 | `cloudflare-workers`。创建页未显示该字段时使用仓库默认分支 |
+| 生产分支 | `feat/cash-ledger-detail`。创建页未显示该字段时使用仓库默认分支 |
 | 高级设置 → 路径（根目录） | `cloudflare` |
 | 构建命令 | `npm run build` |
 | 部署命令 | `npx wrangler d1 migrations apply DB --remote && npx wrangler deploy` |
 | 构建变量 | 名称 `NODE_VERSION`，值 `24` |
 
-点 **部署**，打开 **部署 → 构建 ↗**，确认分支标签为 `cloudflare-workers`，并查看末尾的 D1 迁移和发布结果。`No migrations to apply!` 表示数据库已应用现有迁移。
+点 **部署**，打开 **部署 → 构建 ↗**，确认分支标签为 `feat/cash-ledger-detail`，并查看末尾的 D1 迁移和发布结果。`No migrations to apply!` 表示数据库已应用现有迁移。
 
 ### 4. 配置生产环境并登录
 
@@ -103,7 +103,7 @@
 ### 5. 验证提醒和排查首次部署
 
 - **自动提醒**：在 Worker 的「设置 → 触发事件」确认有 `*/15 * * * *`。登录 EasySub，在「设置 → 通知」启用并测试 Telegram 或邮件渠道。手动测试可验证渠道，定时扫描还需要 Cron 注册成功。
-- **日志显示 `root directory not found`**：在「设置 → 构建」核对生产分支和根目录分别为 `cloudflare-workers` 和 `cloudflare`。保存后向该分支提交一次文档变更即可触发新构建。
+- **日志显示 `root directory not found`**：在「设置 → 构建」核对生产分支和根目录分别为 `feat/cash-ledger-detail` 和 `cloudflare`。保存后向该分支提交一次文档变更即可触发新构建。
 - **打开网页仍是 Hello World**：检查部署列表是否已有该 Git 分支成功发布的版本。仅部署模板或保存密钥不会构建仓库。若没有分支构建记录，可向生产分支提交一次文档变更。
 - **日志报 `10072`、Cron 配置仅部分更新**：检查同一账号下其他 Worker 的 Cron 条数。若日志已显示 Worker 上传及网址发布成功，可先验证登录；自动提醒要等触发器注册成功。在确认有闲置任务并释放 1 个名额后，点本次构建的「重试构建」，再核对触发事件。保留原 Worker 和 D1 即可。
 
