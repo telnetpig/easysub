@@ -518,10 +518,12 @@ function openNew() { subForm.value?.openNew() }
 function openEdit(s) { subForm.value?.openEdit(s) }
 
 
+// 浏览器以 text 取回 CSV 时会吞掉开头的 BOM，拼下载文件时补回，Windows Excel 才能按 UTF-8 打开；已有则不重复加
+const csvText = (text) => text.startsWith('\uFEFF') ? text : '\uFEFF' + text
 async function exportCsv() {
   try {
     const { data } = await api.get('/api/subscriptions/export.csv', { responseType: 'text' })
-    const blob = new Blob([data], { type: 'text/csv;charset=utf-8' })
+    const blob = new Blob([csvText(data)], { type: 'text/csv;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url; a.download = 'easysub-subscriptions.csv'
