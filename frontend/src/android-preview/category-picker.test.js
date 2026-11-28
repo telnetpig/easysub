@@ -1,0 +1,189 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+
+// 分类选择改造：
+//  一、表单去掉分类下拉，改为名称/图标区下方的常驻分类行（显示当前分类，修改走弹窗）；
+//  二、「按分类浏览」弹窗改「分类与商家」：分组标题行带「选此分类」与折叠开关，商家默认折叠、搜索强制展开；
+//  三、弹窗吸底栏：新建分类（只填名字、重名直接选中）与不分类。
+// 纯逻辑在 src/category-picker.js 用行为测试；Vue 组件接线按仓库惯例用源码断言。
+class FakeStorage {
+  constructor() { this.map = new Map() }
+  get length() { return this.map.size }
+  key(i) { return [...this.map.keys()][i] ?? null }
+  getItem(k) { return this.map.has(k) ? this.map.get(k) : null }
+  setItem(k, v) { this.map.set(k, String(v)) }
+  removeItem(k) { this.map.delete(k) }
+  clear() { this.map.clear() }
+}
+globalThis.localStorage = new FakeStorage()
+
+const { findCategoryByKey, findCategoryByName, nextCategorySort, groupItemsVisible, createCategory } = await import('../category-picker.js')
+const apiModule = await import('../api/index.js')
+const api = apiModule.default
+
+const read = (file) => fs.readFileSync(new URL(file, import.meta.url), 'utf8')
+const formSource = read('../components/SubscriptionForm.vue')
+
+// 假传输层：只处理 POST /api/categories，记录请求以便断言 body 与次数
+const postCalls = []
+api.defaults.adapter = async (config) => {
+  if (config.method === 'post' && config.url === '/api/categories') {
+    const body = JSON.parse(config.data)
+    postCalls.push(body)
+    return { data: { id: 42, ...body }, status: 200, statusText: 'OK', headers: {}, config }
+  }
+  throw new Error(`unexpected request: ${config.method} ${config.url}`)
+}
+
+/* ---------- 一、表单本体（源码断言） ---------- */
+
+test('the category select is gone from the classify block; the payment select stays', () => {
+  assert.ok(!formSource.includes('sf-cat'), 'category select must be removed')
+  assert.ok(!formSource.includes('v-model="form.category_id"'), 'nothing in the form body may bind category_id directly anymore')
+  assert.ok(formSource.includes('id="sf-pay"'), 'payment select must stay')
+  assert.ok(formSource.includes("t('sub.secClassify')"), 'the classify block title stays')
+})
+
+test('a persistent category row under the name/icon area shows the current category or 未分类', () => {
+  assert.ok(formSource.includes('class="cat-row"'), 'category row must exist')
+  assert.ok(formSource.includes('const currentCategory = computed('), 'row display derives from the loaded categories')
+  assert.ok(formSource.includes("currentCategory.icon"), 'selected state shows the category icon and name')
+  assert.ok(formSource.includes("t('sub.uncategorized')"), 'unselected state shows 未分类')
+  assert.ok(formSource.includes("currentCategory ? t('sub.modify') : t('sub.choose')"), 'button reads 修改 when selected, 选择 when not')
+  const browseBtn = formSource.indexOf('browse-btn')
+  const catRow = formSource.indexOf('class="cat-row"')
+  const iconLib = formSource.indexOf('class="icon-lib"')
+  assert.ok(browseBtn < catRow && catRow < iconLib, 'the row sits in the name/icon area, right after the browse button')
+})
+
+test('a categories load failure surfaces a retry on the category row and inside the dialog', () => {
+  const occurrences = formSource.split("refState.categories === 'err'").length - 1
+  assert.ok(occurrences >= 2, 'categories retry must appear both on the row and at the top of the dialog')
+  assert.ok(formSource.includes("@click=\"retryRef('categories')\""), 'retry reloads only categories')
+})
+
+/* ---------- 二、弹窗「分类与商家」（源码断言） ---------- */
+
+test('group headers wire 选此分类 (only when matched) and the fold toggle; the grid is gated', () => {
+  assert.ok(formSource.includes('class="lib-group-head"'), 'group header becomes a row')
+  assert.ok(formSource.includes('v-if="categoryIdForGroup(g)"'), '选此分类 shows only when the group matches a user category')
+  assert.ok(formSource.includes("@click=\"pickCategory(g)\""), 'header button picks the category')
+  assert.ok(formSource.includes("t('sub.pickCategory')"))
+  assert.ok(formSource.includes("groupShown(g) ? t('sub.foldServices') : t('sub.moreServices')"), 'toggle label flips between 更多商家 and 折叠商家')
+  assert.ok(formSource.includes('v-if="groupShown(g)" class="svc-grid"'), 'merchant grid renders only when the group is shown')
+  assert.ok(formSource.includes("@click=\"pickFromBrowser(s)\""), 'picking a merchant keeps its existing behaviour')
+})
+
+test('the sticky bar wires 新建分类 input state, 不分类, and resets on open', () => {
+  assert.ok(formSource.includes('class="browser-bar"'), 'sticky bottom bar must exist')
+  assert.ok(formSource.includes("t('sub.newCategory')"), 'bar offers 新建分类')
+  assert.ok(formSource.includes("t('sub.noCategory')"), 'bar offers 不分类')
+  assert.ok(formSource.includes('@click="pickNoCategory"'), '不分类 clears the category')
+  assert.ok(formSource.includes("t('common.confirm')") && formSource.includes("t('common.cancel')"), 'input state reuses the shared confirm/cancel labels')
+  assert.ok(formSource.includes('@keyup.enter="confirmNewCategory"'), 'enter confirms the new category')
+  const openBrowser = formSource.slice(formSource.indexOf('function openBrowser'), formSource.indexOf('// 分组商家默认折叠'))
+  assert.ok(openBrowser.includes("catBarMode.value = 'default'"), 'opening the dialog resets the bar to its default state')
+  const confirm = formSource.slice(formSource.indexOf('async function confirmNewCategory'), formSource.indexOf('const groupedLib'))
+  assert.ok(confirm.includes('createCategory(api, categories.value, newCatName.value)'), 'confirm goes through the shared create helper')
+  assert.ok(confirm.includes('if (res.created) categories.value.push(res.category)'), 'a created category is appended locally; a duplicate is not')
+  assert.ok(confirm.includes("toast("), 'creation failure reports via the form toast and stays in the dialog')
+})
+
+/* ---------- 二、匹配与选分类（行为测试） ---------- */
+
+const CATS = [
+  { id: 1, name: '流媒体 / Streaming', icon: '📺', sort: 0 },
+  { id: 2, name: 'VPS / 服务器', icon: '🖥️', sort: 1 },
+  { id: 3, name: '音乐 / Music', icon: '🎵', sort: 2 }
+]
+
+test('findCategoryByKey maps library group keys onto user categories', () => {
+  assert.equal(findCategoryByKey(CATS, 'streaming'), 1)
+  assert.equal(findCategoryByKey(CATS, 'vps'), 2)
+  assert.equal(findCategoryByKey(CATS, 'music'), 3)
+  assert.equal(findCategoryByKey(CATS, 'gaming'), null, 'no matching user category -> null (button hidden)')
+  assert.equal(findCategoryByKey(CATS, 'other'), null, 'unknown keys never match')
+  assert.equal(findCategoryByKey([], 'vps'), null, 'categories not loaded yet -> null')
+})
+
+// 与 SubscriptionForm.pickCategory / pickNoCategory 相同的接线模式
+function applyPickCategory(form, categories, group) {
+  const cid = findCategoryByKey(categories, group.key)
+  if (!cid) return false
+  form.category_id = cid
+  return true
+}
+
+test('picking a category writes only category_id; name, icon and url are untouched', () => {
+  const form = { name: '某新 VPS 商家', icon: '⭐', url: 'https://example.com', category_id: null }
+  assert.equal(applyPickCategory(form, CATS, { key: 'vps' }), true)
+  assert.equal(form.category_id, 2)
+  assert.equal(form.name, '某新 VPS 商家')
+  assert.equal(form.icon, '⭐')
+  assert.equal(form.url, 'https://example.com')
+  assert.equal(applyPickCategory(form, CATS, { key: 'gaming' }), false, 'an unmatched group changes nothing')
+  assert.equal(form.category_id, 2)
+  form.category_id = null // pickNoCategory 的接线：清空即未分类
+  assert.equal(form.category_id, null)
+})
+
+/* ---------- 二、分组折叠（行为测试） ---------- */
+
+test('groups start collapsed, expand on toggle, and search forces them open', () => {
+  const expanded = new Set()
+  assert.equal(groupItemsVisible(expanded, 'vps', ''), false, 'default is collapsed')
+  expanded.add('vps')
+  assert.equal(groupItemsVisible(expanded, 'vps', ''), true, 'toggled group shows its merchants')
+  assert.equal(groupItemsVisible(expanded, 'music', ''), false, 'other groups stay collapsed')
+  assert.equal(groupItemsVisible(new Set(), 'music', 'spotify'), true, 'a search query forces hit groups open')
+  assert.equal(groupItemsVisible(new Set(), 'music', '   '), false, 'a blank query counts as no search')
+})
+
+/* ---------- 三、新建分类（行为测试） ---------- */
+
+test('createCategory posts name with default icon/color and sort last', async () => {
+  postCalls.length = 0
+  const res = await createCategory(api, CATS, '  播客  ')
+  assert.equal(res.created, true)
+  assert.equal(res.category.id, 42)
+  assert.equal(res.category.name, '播客')
+  assert.deepEqual(postCalls, [{ name: '播客', icon: '📦', color: '#6b7280', sort: 3 }], 'sort is max existing sort + 1')
+  assert.equal(nextCategorySort([]), 0, 'with no categories the first sort is 0')
+})
+
+test('createCategory with a duplicate name selects the existing category without posting', async () => {
+  postCalls.length = 0
+  const res = await createCategory(api, CATS, 'vps / 服务器')
+  assert.equal(res.created, false)
+  assert.equal(res.category.id, 2)
+  assert.equal(postCalls.length, 0, 'a duplicate name must not issue a POST')
+  assert.equal(findCategoryByName(CATS, ' VPS / 服务器 ').id, 2, 'matching trims and ignores case')
+})
+
+test('createCategory refuses a blank name without posting', async () => {
+  postCalls.length = 0
+  assert.equal(await createCategory(api, CATS, '   '), null)
+  assert.equal(await createCategory(api, CATS, ''), null)
+  assert.equal(postCalls.length, 0)
+})
+
+/* ---------- i18n ---------- */
+
+test('dialog and bar labels exist in all three locales; browse labels were renamed', () => {
+  const i18n = read('../i18n/index.js')
+  for (const s of [
+    "pickCategory: '选此分类'", "moreServices: '更多商家'", "foldServices: '折叠商家'",
+    "newCategory: '新建分类'", "noCategory: '不分类'", "modify: '修改'", "choose: '选择'",
+    "pickCategory: 'Use this category'", "moreServices: 'More services'", "foldServices: 'Hide services'",
+    "newCategory: 'New category'", "noCategory: 'No category'", "modify: 'Modify'", "choose: 'Select'",
+    "pickCategory: 'Выбрать категорию'", "moreServices: 'Ещё сервисы'", "foldServices: 'Скрыть сервисы'",
+    "newCategory: 'Новая категория'", "noCategory: 'Без категории'", "modify: 'Изменить'", "choose: 'Выбрать'",
+    "browse: '分类与商家'", "browseTitle: '分类与商家'",
+    "browse: 'Categories & Services'", "browseTitle: 'Categories & Services'",
+    "browse: 'Категории и сервисы'", "browseTitle: 'Категории и сервисы'"
+  ]) assert.ok(i18n.includes(s), `missing i18n entry: ${s}`)
+  for (const old of ["browse: '按分类浏览'", "browseTitle: '选择服务'", "browse: 'Browse by category'", "browseTitle: 'Pick a service'", "browse: 'По категориям'", "browseTitle: 'Выбор сервиса'"]) {
+    assert.ok(!i18n.includes(old), `stale browse label remains: ${old}`)
+  }
+})

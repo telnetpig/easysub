@@ -1,7 +1,9 @@
 <!--
   订阅添加/编辑表单（共享组件）：订阅管理页与仪表盘共用，宿主页通过 ref 调 openNew/openEdit，
   保存成功后 emit('saved') 由宿主刷新自身数据。参考数据（币种/分类/支付方式/套装）首次打开时自加载、各样独立成败可单独重试；
-  图标库按需懒加载（名称联想 / 图标折叠区 / 按分类浏览三个入口触发）。
+  图标库按需懒加载（名称联想 / 图标折叠区 / 分类与商家弹窗三个入口触发）。
+  分类不在表单里直接下拉选择：常驻分类行只显示当前分类，修改统一走「分类与商家」弹窗
+  （选此分类 / 点商家带出 / 吸底栏新建分类或不分类）。
 -->
 <template>
   <div>
@@ -46,6 +48,15 @@
           </template>
 
           <button class="btn ghost sm browse-btn" @click="openBrowser"><span class="i" v-html="icon('library')"></span>{{ t('sub.browse') }}</button>
+
+          <!-- 常驻分类行：分类的查看与修改统一走「分类与商家」弹窗 -->
+          <div class="cat-row">
+            <span class="cat-label">{{ t('sub.category') }}：</span>
+            <span v-if="currentCategory" class="cat-name">{{ currentCategory.icon }} {{ currentCategory.name }}</span>
+            <span v-else class="cat-name muted">{{ t('sub.uncategorized') }}</span>
+            <button v-if="refState.categories === 'err'" type="button" class="ref-retry" @click="retryRef('categories')">{{ t('common.loadFailedRetry') }}</button>
+            <button type="button" class="btn ghost sm cat-btn" @click="openBrowser">{{ currentCategory ? t('sub.modify') : t('sub.choose') }}</button>
+          </div>
 
           <details class="icon-lib" @toggle="onIconLibToggle">
             <summary>{{ t('sub.icon') }} — {{ t('sub.iconLibrary') }} / URL / {{ t('sub.uploadIcon') }}</summary>
@@ -197,14 +208,6 @@
           <div class="block-t">{{ t('sub.secClassify') }}</div>
           <div class="row">
             <div style="flex:1">
-              <label for="sf-cat">{{ t('sub.category') }}</label>
-              <select id="sf-cat" v-model="form.category_id">
-                <option :value="null">—</option>
-                <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.icon }} {{ c.name }}</option>
-              </select>
-              <button v-if="refState.categories === 'err'" type="button" class="ref-retry" @click="retryRef('categories')">{{ t('common.loadFailedRetry') }}</button>
-            </div>
-            <div style="flex:1">
               <label for="sf-pay">{{ t('sub.payment') }}</label>
               <select id="sf-pay" v-model="form.payment_method_id">
                 <option :value="null">—</option>
@@ -263,7 +266,7 @@
         </div>
     </BaseModal>
 
-    <!-- 按分类浏览服务库 -->
+    <!-- 分类与商家：选分类（分组标题行）或选商家（展开后点商家），底部吸底栏可新建分类 / 不分类 -->
     <BaseModal v-if="showBrowser" mask-class="browser" @close="showBrowser = false" v-slot="{ titleId }">
         <div class="browser-head">
           <h3 :id="titleId" style="margin:0">{{ t('sub.browseTitle') }}</h3>
@@ -271,17 +274,36 @@
         </div>
         <p class="muted" style="font-size:13px;margin-top:0">{{ t('sub.pickHint') }}</p>
         <input v-model="browserQ" type="search" :aria-label="t('sub.searchPh')" :placeholder="t('sub.searchPh')" style="margin-bottom:12px" />
+        <button v-if="refState.categories === 'err'" type="button" class="ref-retry" @click="retryRef('categories')">{{ t('common.loadFailedRetry') }}</button>
         <p v-if="iconLibState === 'loading'" class="muted" role="status">{{ t('common.loading') }}</p>
         <button v-else-if="iconLibState === 'err'" type="button" class="ref-retry" @click="retryIconLib">{{ t('common.loadFailedRetry') }}</button>
         <div v-for="g in groupedLib" :key="g.key" class="lib-group">
-          <div class="lib-group-t">{{ g.label }}</div>
-          <div class="svc-grid">
+          <div class="lib-group-head">
+            <span class="lib-group-t">{{ g.label }}</span>
+            <span class="lib-group-actions">
+              <button v-if="categoryIdForGroup(g)" type="button" class="btn ghost sm" @click="pickCategory(g)">{{ t('sub.pickCategory') }}</button>
+              <button type="button" class="btn ghost sm" @click="toggleGroup(g.key)">{{ groupShown(g) ? t('sub.foldServices') : t('sub.moreServices') }}</button>
+            </span>
+          </div>
+          <div v-if="groupShown(g)" class="svc-grid">
             <button v-for="s in g.items" :key="s.slug" class="svc" @click="pickFromBrowser(s)">
               <img :src="s.icon" alt="" class="svc-ico" loading="lazy" decoding="async" /> <span>{{ s.name }}</span>
             </button>
           </div>
         </div>
         <p v-if="!groupedLib.length && iconLibState === 'ok'" class="muted">{{ t('reports.empty') }}</p>
+        <!-- 吸底栏：不随上方列表滚动 -->
+        <div class="browser-bar">
+          <template v-if="catBarMode === 'default'">
+            <button type="button" class="btn ghost sm" @click="startNewCategory">＋{{ t('sub.newCategory') }}</button>
+            <button type="button" class="btn ghost sm" @click="pickNoCategory">{{ t('sub.noCategory') }}</button>
+          </template>
+          <template v-else>
+            <input v-model="newCatName" :aria-label="t('sub.newCategory')" :placeholder="t('sub.newCategory')" @keyup.enter="confirmNewCategory" style="flex:1" />
+            <button type="button" class="btn sm" :disabled="creatingCat" @click="confirmNewCategory">{{ t('common.confirm') }}</button>
+            <button type="button" class="btn ghost sm" @click="cancelNewCategory">{{ t('common.cancel') }}</button>
+          </template>
+        </div>
     </BaseModal>
 
     <div class="toast-wrap" role="status" aria-live="polite">
@@ -300,6 +322,7 @@ import api from '../api'
 import { icon } from '../icons'
 import SubIcon from './SubIcon.vue'
 import BaseModal from './BaseModal.vue'
+import { findCategoryByKey, groupItemsVisible, createCategory } from '../category-picker.js'
 import { paymentName, currencyName } from '../android-preview/display-names.js'
 
 const { t, locale } = useI18n()
@@ -450,18 +473,9 @@ function onNameInput() {
   suggestions.value = q.length < 1 ? []
     : iconLib.value.filter((s) => s.name.toLowerCase().includes(q)).slice(0, 6)
 }
-// 服务库分类 key -> 在用户分类名中查找的关键字
-const CAT_KEYWORDS = {
-  streaming: 'streaming', music: 'music', ai: 'ai', gaming: 'gaming', vps: 'vps',
-  carrier: 'carrier', cloud: 'cloud', software: 'software', domain: 'domain',
-  education: 'education', news: 'news', fitness: 'fitness', membership: 'membership'
-}
-function findCategoryByKey(key) {
-  const kw = CAT_KEYWORDS[key]
-  if (!kw) return null
-  const hit = categories.value.find((c) => (c.name || '').toLowerCase().includes(kw))
-  return hit ? hit.id : null
-}
+// 服务库分类 key -> 用户分类 id 的匹配在 category-picker.js（findCategoryByKey）
+// 表单当前选中的分类（已加载分类里找不到时视为未选）
+const currentCategory = computed(() => categories.value.find((c) => c.id === form.value.category_id) || null)
 const isVpsCategory = computed(() => {
   const c = categories.value.find((x) => x.id === form.value.category_id)
   if (!c) return false
@@ -474,7 +488,7 @@ function pickService(s) {
   if (!form.value.url && s.website) form.value.url = s.website
   // 自动带出分类（按服务库分类映射到用户分类）
   if (s.category) {
-    const cid = findCategoryByKey(s.category)
+    const cid = findCategoryByKey(categories.value, s.category)
     if (cid) form.value.category_id = cid
   }
   suggestions.value = []
@@ -486,7 +500,50 @@ function closeSuggest(e) {
   suggestions.value = []
 }
 
-function openBrowser() { ensureIconLib(); browserQ.value = ''; showBrowser.value = true }
+function openBrowser() {
+  ensureIconLib(); browserQ.value = ''
+  catBarMode.value = 'default'; newCatName.value = '' // 每次打开弹窗，吸底栏回到默认状态
+  showBrowser.value = true
+}
+
+// 分组商家默认折叠：展开状态按组 key 记在会话内（不持久化）；搜索时含命中商家的分组强制展开
+const expandedGroups = ref(new Set())
+function toggleGroup(key) {
+  const s = new Set(expandedGroups.value)
+  if (s.has(key)) s.delete(key); else s.add(key)
+  expandedGroups.value = s
+}
+function groupShown(g) { return groupItemsVisible(expandedGroups.value, g.key, browserQ.value) }
+function categoryIdForGroup(g) { return findCategoryByKey(categories.value, g.key) }
+// 「选此分类」：只写分类，不动名称/图标/网址
+function pickCategory(g) {
+  const cid = categoryIdForGroup(g)
+  if (!cid) return
+  form.value.category_id = cid
+  showBrowser.value = false
+}
+function pickNoCategory() { form.value.category_id = null; showBrowser.value = false }
+
+// 吸底栏新建分类：默认栏 <-> 输入状态原地切换
+const catBarMode = ref('default')
+const newCatName = ref('')
+const creatingCat = ref(false)
+function startNewCategory() { newCatName.value = ''; catBarMode.value = 'input' }
+function cancelNewCategory() { catBarMode.value = 'default'; newCatName.value = '' }
+async function confirmNewCategory() {
+  if (creatingCat.value) return
+  if (!newCatName.value.trim()) return // 名字为空不提交
+  creatingCat.value = true
+  try {
+    const res = await createCategory(api, categories.value, newCatName.value)
+    if (!res) return
+    if (res.created) categories.value.push(res.category) // 重名时 res.category 是已有分类，不重复追加
+    form.value.category_id = res.category.id
+    showBrowser.value = false
+  } catch (e) {
+    toast(e.response?.data?.detail || e.message || 'Error', 'err') // 留在输入状态可重试
+  } finally { creatingCat.value = false }
+}
 const groupedLib = computed(() => {
   const q = browserQ.value.toLowerCase().trim()
   const groups = new Map()
@@ -605,11 +662,21 @@ defineExpose({ openNew, openEdit })
 .radio-row { gap: 18px; }
 .rb { display: flex; align-items: center; gap: 8px; width: auto; margin: 6px 0; font-size: 14px; color: var(--text); cursor: pointer; }
 
+/* ---------- 分类行 ---------- */
+.cat-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 14px; }
+.cat-label { color: var(--text-soft); }
+.cat-name { color: var(--text); }
+.cat-btn { margin-left: auto; }
+
 /* ---------- 服务库 ---------- */
 .browser .modal { width: 620px; }
 .browser-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
 .lib-group { margin-bottom: 16px; }
-.lib-group-t { font-size: 13px; font-weight: 600; color: var(--text-soft); margin-bottom: 8px; }
+.lib-group-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.lib-group-t { font-size: 13px; font-weight: 600; color: var(--text-soft); }
+.lib-group-actions { display: inline-flex; gap: 6px; flex-shrink: 0; }
+.browser-bar { position: sticky; bottom: 0; display: flex; align-items: center; gap: 8px;
+  margin-top: 14px; padding: 12px 0 2px; background: var(--surface); border-top: 1px solid var(--border); }
 .svc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .svc { display: flex; align-items: center; gap: 9px; padding: 8px 10px; min-height: 42px; border: 1px solid var(--border);
   border-radius: var(--radius-sm); background: var(--surface); cursor: pointer; font: inherit; font-size: 13.5px;
