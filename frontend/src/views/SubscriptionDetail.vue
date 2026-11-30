@@ -107,8 +107,8 @@ const fields = computed(() => {
 })
 async function toggleArchive() {
   if (!s.value) return
-  // 归档先过确认框防误归档；取消归档直接生效
-  if (!s.value.archived && !await archiveDlg.value.ask({ sub: s.value })) return
+  // 归档与取消归档都先过确认框防误操作
+  if (!await archiveDlg.value.ask({ sub: s.value, mode: s.value.archived ? 'unarchive' : 'archive' })) return
   const body = s.value.archived ? { archived: false, archived_at: null, archived_via: null } : { archived: true, archived_via: 'manual', archived_at: todayYMD() }
   try { await api.put(`/api/subscriptions/${s.value.id}`, body) } catch { /* 失败时也刷新，以服务端状态为准 */ }
   reload()

@@ -52,8 +52,8 @@ function onDeleted() { router.push('/subscriptions') }
 async function toggleArchive() {
   const s = subscription.value
   if (!s) return
-  // 归档先过确认框防误归档；取消归档直接生效
-  if (!s.archived && !await archiveDlg.value.ask({ sub: s })) return
+  // 归档与取消归档都先过确认框防误操作
+  if (!await archiveDlg.value.ask({ sub: s, mode: s.archived ? 'unarchive' : 'archive' })) return
   const body = s.archived ? { archived: false, archived_at: null, archived_via: null } : { archived: true, archived_via: 'manual', archived_at: todayYMD() }
   try { await api.put(`/api/subscriptions/${s.id}`, body) } catch { /* 失败时状态不变，以服务端为准 */ }
 }

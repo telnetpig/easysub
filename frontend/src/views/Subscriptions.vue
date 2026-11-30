@@ -669,8 +669,8 @@ function bulkSetActive(active) {
   runBulk([...selected], (id) => api.put(`/api/subscriptions/${id}`, { is_active: active }))
 }
 async function bulkSetArchived(archived) {
-  // 归档先过确认框防误操作；取消归档直接生效
-  if (archived && !await archiveDlg.value.ask({ count: selected.size })) return
+  // 归档与取消归档都先过确认框防误操作
+  if (!await archiveDlg.value.ask(archived ? { count: selected.size } : { count: selected.size, mode: 'unarchive' })) return
   const body = archived ? { archived: true, archived_via: 'manual', archived_at: todayYMD() } : { archived: false, archived_at: null, archived_via: null }
   runBulk([...selected], (id) => api.put(`/api/subscriptions/${id}`, body))
 }
@@ -682,6 +682,7 @@ async function archiveCard(s) {
 }
 // 卡片/行内单条取消归档（归档视图专用按钮，与批量取消归档同一组字段）
 async function unarchiveCard(s) {
+  if (!await archiveDlg.value.ask({ sub: s, mode: 'unarchive' })) return
   try { await api.put(`/api/subscriptions/${s.id}`, { archived: false, archived_at: null, archived_via: null }); load() }
   catch (e) { toast.error(e.message) }
 }
