@@ -156,6 +156,7 @@
             <button v-if="s.billing_type === 'recurring'" class="btn sm renew" @click="askRenew(s)">
               <span class="i" v-html="icon('renew')"></span>{{ t('sub.renew') }}</button>
             <button class="btn sm ghost" @click="openEdit(s)"><span class="i" v-html="icon('edit')"></span>{{ t('sub.edit') }}</button>
+            <button v-if="!s.archived" class="btn sm ghost" @click="archiveCard(s)"><span class="i" v-html="icon('archive')"></span>{{ t('sub.archive') }}</button>
             <button v-if="s.archived" class="btn sm ghost" @click="unarchiveCard(s)"><span class="i" v-html="icon('archive')"></span>{{ t('sub.unarchive') }}</button>
             <button class="btn sm ghost danger icon" :aria-label="t('sub.delete')" :title="t('sub.delete')" @click="askDelete(s)">
               <span class="i" v-html="icon('trash')"></span></button>
