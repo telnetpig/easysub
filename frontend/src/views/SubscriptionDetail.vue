@@ -10,6 +10,7 @@
       <SubscriptionForm ref="subForm" @saved="reload" />
       <SubscriptionRenewDialog ref="renewDlg" @done="reload" />
       <SubscriptionDeleteDialog ref="delDlg" @done="onDeleted" />
+      <SubscriptionArchiveDialog ref="archiveDlg" />
       <section v-if="payments" class="card"><h2>{{ t('sub.payHistory') }}</h2>
         <ul v-if="payments.length" class="pay-list"><li v-for="p in payments" :key="p.id"><span class="num">{{ p.paid_date }}</span><span>{{ payType(p.type) }}</span><span class="num">{{ Number(p.amount).toFixed(2) }} {{ p.currency }}</span><span v-if="p.note" class="muted">{{ p.note }}</span><button class="btn ghost sm" @click="askDeletePay(p)">{{ t('sub.delete') }}</button></li></ul>
         <p v-else class="muted">{{ t('reports.noData') }}</p>
@@ -47,10 +48,11 @@ import { paymentName } from '../android-preview/display-names.js'
 import SubscriptionForm from '../components/SubscriptionForm.vue'
 import SubscriptionRenewDialog from '../components/SubscriptionRenewDialog.vue'
 import SubscriptionDeleteDialog from '../components/SubscriptionDeleteDialog.vue'
+import SubscriptionArchiveDialog from '../components/SubscriptionArchiveDialog.vue'
 import { urlHref } from '../url-href.js'
 import { todayYMD } from '../billing-date.js'
 const route = useRoute(), router = useRouter(), { t, locale } = useI18n()
-const subForm = ref(null), renewDlg = ref(null), delDlg = ref(null)
+const subForm = ref(null), renewDlg = ref(null), delDlg = ref(null), archiveDlg = ref(null)
 const payType = type => t('sub.pay' + ({ initial: 'Initial', renewal: 'Renewal', backfill: 'Backfill', one_time: 'OneTime', legacy: 'Legacy', refund: 'RefundShort' }[type] || 'Backfill'))
 function onDeleted() { router.push('/subscriptions') }
 const s = ref(null), payments = ref(null), loading = ref(true)
@@ -105,6 +107,8 @@ const fields = computed(() => {
 })
 async function toggleArchive() {
   if (!s.value) return
+  // 归档先过确认框防误归档；取消归档直接生效
+  if (!s.value.archived && !await archiveDlg.value.ask({ sub: s.value })) return
   const body = s.value.archived ? { archived: false, archived_at: null, archived_via: null } : { archived: true, archived_via: 'manual', archived_at: todayYMD() }
   try { await api.put(`/api/subscriptions/${s.value.id}`, body) } catch { /* 失败时也刷新，以服务端状态为准 */ }
   reload()

@@ -23,6 +23,7 @@
         </form>
       </section>
       <SubscriptionDeleteDialog ref="delDlg" @done="onDeleted" />
+      <SubscriptionArchiveDialog ref="archiveDlg" />
     </template><p v-else role="status">{{ t('sub.notFound') }}</p>
   </div>
 </template>
@@ -35,6 +36,7 @@ import SubIcon from '../components/SubIcon.vue'
 import SubscriptionForm from '../components/SubscriptionForm.vue'
 import SubscriptionRenewDialog from '../components/SubscriptionRenewDialog.vue'
 import SubscriptionDeleteDialog from '../components/SubscriptionDeleteDialog.vue'
+import SubscriptionArchiveDialog from '../components/SubscriptionArchiveDialog.vue'
 import { urlHref } from '../url-href.js'
 import { todayYMD } from '../billing-date.js'
 import { detailBackTarget } from './ui-behavior.js'
@@ -42,7 +44,7 @@ import { billingProgress } from './billing-progress.js'
 import { paymentName } from './display-names.js'
 const route = useRoute(), router = useRouter(), preview = inject('preview'), { t, locale } = useI18n()
 const revision = inject('previewRevision')
-const subForm = ref(null), renewDlg = ref(null), delDlg = ref(null)
+const subForm = ref(null), renewDlg = ref(null), delDlg = ref(null), archiveDlg = ref(null)
 // 编辑/续费成功后无需手动刷新：保存请求经 preview.request 已 bump revision，本页 computed 会带着新值重渲染。
 // 删除在弹窗内走暂存删除，done 后回列表页（与桌面详情页一致）。
 function onDeleted() { router.push('/subscriptions') }
@@ -50,6 +52,8 @@ function onDeleted() { router.push('/subscriptions') }
 async function toggleArchive() {
   const s = subscription.value
   if (!s) return
+  // 归档先过确认框防误归档；取消归档直接生效
+  if (!s.archived && !await archiveDlg.value.ask({ sub: s })) return
   const body = s.archived ? { archived: false, archived_at: null, archived_via: null } : { archived: true, archived_via: 'manual', archived_at: todayYMD() }
   try { await api.put(`/api/subscriptions/${s.id}`, body) } catch { /* 失败时状态不变，以服务端为准 */ }
 }

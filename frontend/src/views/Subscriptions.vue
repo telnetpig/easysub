@@ -234,6 +234,7 @@
     <SubscriptionForm ref="subForm" @saved="load" />
     <SubscriptionRenewDialog ref="renewDlg" @done="load" />
     <SubscriptionDeleteDialog ref="delDlg" @done="onDlgDone" />
+    <SubscriptionArchiveDialog ref="archiveDlg" />
 
     <div class="toast-wrap" role="status" aria-live="polite">
       <div v-for="tst in toasts" :key="tst.id" class="toast" :class="tst.type"
@@ -260,6 +261,7 @@ import BaseModal from '../components/BaseModal.vue'
 import SubscriptionForm from '../components/SubscriptionForm.vue'
 import SubscriptionRenewDialog from '../components/SubscriptionRenewDialog.vue'
 import SubscriptionDeleteDialog from '../components/SubscriptionDeleteDialog.vue'
+import SubscriptionArchiveDialog from '../components/SubscriptionArchiveDialog.vue'
 
 const { t, locale } = useI18n()
 const auth = useAuth()
@@ -540,6 +542,7 @@ function clearStatusFilter() {
 const subForm = ref(null)
 const renewDlg = ref(null)
 const delDlg = ref(null)
+const archiveDlg = ref(null)
 function onDlgDone(payload) { if (payload && payload.id) selected.delete(payload.id); load() }
 function openNew() { subForm.value?.openNew() }
 function openEdit(s) { subForm.value?.openEdit(s) }
@@ -665,12 +668,15 @@ async function confirmBulkRenew() {
 function bulkSetActive(active) {
   runBulk([...selected], (id) => api.put(`/api/subscriptions/${id}`, { is_active: active }))
 }
-function bulkSetArchived(archived) {
+async function bulkSetArchived(archived) {
+  // 归档先过确认框防误操作；取消归档直接生效
+  if (archived && !await archiveDlg.value.ask({ count: selected.size })) return
   const body = archived ? { archived: true, archived_via: 'manual', archived_at: todayYMD() } : { archived: false, archived_at: null, archived_via: null }
   runBulk([...selected], (id) => api.put(`/api/subscriptions/${id}`, body))
 }
-// 手机列表行内单条归档（与批量归档同一组字段）
+// 卡片/手机行内单条归档（与批量归档同一组字段）；先过确认框防误归档
 async function archiveCard(s) {
+  if (!await archiveDlg.value.ask({ sub: s })) return
   try { await api.put(`/api/subscriptions/${s.id}`, { archived: true, archived_via: 'manual', archived_at: todayYMD() }); load() }
   catch (e) { toast.error(e.message) }
 }

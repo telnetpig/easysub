@@ -265,6 +265,9 @@
         </div>
     </BaseModal>
 
+    <!-- 保存时新归档的确认框（防误归档，挂在表单弹窗之上） -->
+    <SubscriptionArchiveDialog ref="archiveDlg" />
+
     <!-- 分类与商家：选分类（分组标题行）或选商家（展开后点商家），底部吸底栏可新建分类 / 不分类 -->
     <BaseModal v-if="showBrowser" mask-class="browser" @close="showBrowser = false" v-slot="{ titleId }">
         <div class="browser-head">
@@ -345,6 +348,7 @@ import api from '../api'
 import { icon } from '../icons'
 import SubIcon from './SubIcon.vue'
 import BaseModal from './BaseModal.vue'
+import SubscriptionArchiveDialog from './SubscriptionArchiveDialog.vue'
 import { findCategoryByKey, groupItemsVisible, createCategory, unmatchedCategories } from '../category-picker.js'
 import { paymentName, currencyName } from '../android-preview/display-names.js'
 
@@ -352,6 +356,7 @@ const { t, locale } = useI18n()
 const emit = defineEmits(['saved'])
 const androidPreview = inject('preview', null)
 const showForm = ref(false)
+const archiveDlg = ref(null)
 
 // 参考数据由组件自加载：首次打开时拉取，仪表盘与订阅管理页共用同一组件。
 // 四样轻选项各自独立加载、独立成败：一项失败只影响自己的控件并可单独重试，不连累其他项；
@@ -654,6 +659,8 @@ async function save() {
       if (payload.archived && !initialArchived) { payload.archived_via = 'manual'; payload.archived_at = todayYMD() }
       else if (!payload.archived && initialArchived) { payload.archived_at = null; payload.archived_via = null }
     }
+    // 本次保存会新归档时先过确认框防误归档；取消则中止保存、留在表单里
+    if (payload.id && payload.archived && !initialArchived && !await archiveDlg.value.ask({ sub: payload })) { saving.value = false; return }
     if (payload.billing_type === 'recurring' && !payload.next_renewal_date) { formErr.value = '请填写下次续费日期'; saving.value = false; return }
     if (!payload.next_renewal_date) delete payload.next_renewal_date
     if (payload.remaining_value === '' || payload.remaining_value == null) payload.remaining_value = null
