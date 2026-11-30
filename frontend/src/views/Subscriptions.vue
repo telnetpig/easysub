@@ -68,7 +68,7 @@
       <button v-if="filter !== 'archived'" class="btn" style="margin-top:12px" @click="openNew"><span class="i" v-html="icon('plus')"></span>{{ t('sub.add') }}</button>
     </div>
 
-    <MobileSubscriptionList v-if="androidPreview && !manage" :subscriptions="compactSubs" @renew="askRenew" @edit="openEdit" @unarchive="unarchiveCard" />
+    <MobileSubscriptionList v-if="androidPreview && !manage" :subscriptions="compactSubs" @renew="askRenew" @edit="openEdit" @unarchive="unarchiveCard" @archive="archiveCard" />
     <template v-if="!androidPreview || manage">
     <!-- 按分类分组 -->
     <section v-for="(g, gi) in grouped" :key="g.key" class="cat-group"
@@ -667,6 +667,11 @@ function bulkSetActive(active) {
 function bulkSetArchived(archived) {
   const body = archived ? { archived: true, archived_via: 'manual', archived_at: todayYMD() } : { archived: false, archived_at: null, archived_via: null }
   runBulk([...selected], (id) => api.put(`/api/subscriptions/${id}`, body))
+}
+// 手机列表行内单条归档（与批量归档同一组字段）
+async function archiveCard(s) {
+  try { await api.put(`/api/subscriptions/${s.id}`, { archived: true, archived_via: 'manual', archived_at: todayYMD() }); load() }
+  catch (e) { toast.error(e.message) }
 }
 // 卡片/行内单条取消归档（归档视图专用按钮，与批量取消归档同一组字段）
 async function unarchiveCard(s) {

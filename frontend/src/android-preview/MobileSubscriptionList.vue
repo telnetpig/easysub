@@ -1,24 +1,28 @@
 <script setup>
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import SubIcon from '../components/SubIcon.vue'
 import { daysLeft, statusOf } from '../lifeline.js'
 defineProps({subscriptions:{type:Array,required:true}})
-defineEmits(['renew','edit','unarchive'])
+defineEmits(['renew','edit','unarchive','archive'])
 const {t}=useI18n()
+const router=useRouter()
+// 整行可点进详情：点在按钮/链接等交互元素上时不拦截，划选文字时也不跳
+function onRowClick(e,s){if(e.target.closest('button, a, input, select, textarea, label'))return;if(window.getSelection&&String(window.getSelection()))return;router.push('/subscriptions/'+s.id)}
 function dueText(s){if(s.archived)return (s.archived_via==='auto'?t('sub.autoArchived'):t('sub.manualArchived'))+(s.archived_at?' · '+s.archived_at:'');const d=daysLeft(s);return d===null?t('sub.oneTime'):d<0?t('dashboard.overdueDays',{n:-d}):d===0?t('dashboard.today'):t('dashboard.daysLeft',{n:d})}
 function cycleText(s){return s.billing_type==='one_time'?t('sub.oneTime'):`${s.cycle_count>1?s.cycle_count+' ':''}${t('sub.'+s.cycle)}`}
 </script>
 <template>
   <div class="app-subscription-list">
-    <article v-for="s in subscriptions" :key="s.id" class="app-subscription" :class="'is-'+statusOf(s)">
+    <article v-for="s in subscriptions" :key="s.id" class="app-subscription" :class="'is-'+statusOf(s)" @click="onRowClick($event,s)">
       <div class="app-subscription-top"><router-link class="app-subscription-identity" :to="'/subscriptions/'+s.id"><SubIcon :icon="s.icon" :name="s.name" :size="32"/><span><strong>{{ s.name }}</strong><small>{{ s.remark || s.plan || s.next_renewal_date || t('sub.oneTime') }}</small></span></router-link><div class="app-subscription-amount"><strong>{{ Number(s.amount).toFixed(2) }} {{ s.currency }}</strong><small>/ {{ cycleText(s) }}</small></div></div>
-      <div class="app-subscription-bottom"><span class="tag" :class="statusOf(s)">{{ dueText(s) }}</span><div class="app-subscription-actions"><button v-if="s.billing_type==='recurring'" class="btn ghost" @click="$emit('renew',s)">{{ t('sub.renew') }}</button><button class="btn ghost" @click="$emit('edit',s)">{{ t('sub.edit') }}</button><button v-if="s.archived" class="btn ghost" @click="$emit('unarchive',s)">{{ t('sub.unarchive') }}</button></div></div>
+      <div class="app-subscription-bottom"><span class="tag" :class="statusOf(s)">{{ dueText(s) }}</span><div class="app-subscription-actions"><button v-if="s.billing_type==='recurring'" class="btn ghost" @click="$emit('renew',s)">{{ t('sub.renew') }}</button><button class="btn ghost" @click="$emit('edit',s)">{{ t('sub.edit') }}</button><button v-if="!s.archived" class="btn ghost" @click="$emit('archive',s)">{{ t('sub.archive') }}</button><button v-if="s.archived" class="btn ghost" @click="$emit('unarchive',s)">{{ t('sub.unarchive') }}</button></div></div>
     </article>
   </div>
 </template>
 <style scoped>
 .app-subscription-list { display:grid; gap:var(--es-space-2); }
-.app-subscription { border:var(--es-border-width) solid var(--border); border-radius:var(--es-radius-card); padding:var(--es-space-2); background:var(--surface); }
+.app-subscription { border:var(--es-border-width) solid var(--border); border-radius:var(--es-radius-card); padding:var(--es-space-2); background:var(--surface); cursor:pointer; }
 .app-subscription-top { display:flex; align-items:center; gap:var(--es-space-2); }
 .app-subscription-identity { flex:1; min-width:0; display:flex; align-items:center; gap:var(--es-space-2); text-decoration:none; }
 .app-subscription-identity > span { min-width:0; }.app-subscription-identity strong { display:block; font-size:var(--es-text-card); line-height:var(--es-leading-title); overflow-wrap:anywhere; }
