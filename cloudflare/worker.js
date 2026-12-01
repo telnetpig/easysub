@@ -4,6 +4,7 @@ import { desktop } from './desktop.js'
 import { hash, tokens, valid } from './auth.js'
 import { capabilities, changes, push, Failure } from './sync.js'
 import { remind } from './reminders.js'
+import { webdavApi, scheduledBackups } from './webdav-backup.js'
 
 async function upload(req, db) {
   const file = (await req.formData()).get('file')
@@ -80,6 +81,7 @@ async function api(req, env, url) {
     if(!used.meta.changes) throw new Failure(401,'无效 Token')
   }
   if(path.startsWith('/api/me/')) return account(req,env,path)
+  if(path.startsWith('/api/webdav-backup/')) return webdavApi(req,env,url)
   if(path.startsWith('/api/notifications/') || path.startsWith('/api/calendar/') || path.startsWith('/api/system/') || path==='/api/currencies/rates/refresh') return settingsApi(req,env,url)
   if (req.method === 'GET') {
     if (/^\/api\/web-icons\/[a-f0-9-]{36}$/.test(path)) return imageResponse(env.DB, path.split('/').pop())
@@ -135,6 +137,7 @@ export default {
     }
   },
   async scheduled(event, env) {
+    await scheduledBackups(env, event.scheduledTime)
     const now=new Date(event.scheduledTime)
     if(now.getUTCHours()!==1) {
       const day=new Date(event.scheduledTime+8*3600000).toISOString().slice(0,10)

@@ -193,6 +193,16 @@ const zh = {
     title: '本地自动备份', tip: '系统每天凌晨自动把整站数据导出到服务器 data/backups 目录，多一层保险。',
     run: '立即备份一次', keep: '保留最近 {n} 份', none: '暂无自动备份文件'
   },
+  webdav: {
+    title: 'WebDAV 全量备份', tip: '把服务端数据库全量加密备份到你的 WebDAV 网盘：有变更时自动备份，每周一凌晨 3 点再自动备份一次，变更、自动、手动三类各保留 20 份。仅用于灾难恢复。',
+    unavailable: '仅正式站可用：预览环境没有服务端数据库。', auto: '自动备份',
+    url: 'WebDAV 地址', username: '用户名', password: '密码', directory: '备份目录',
+    backupPassword: '备份密码', backupPasswordHint: '请保存好备份密码，丢失将无法恢复备份', savedPh: '已保存，留空表示不修改',
+    show: '显示', hide: '隐藏', save: '保存配置', test: '测试连接', backupNow: '立即备份一次', restore: '从备份恢复…',
+    lastBackup: '上次备份：{time}（{type}）', neverRun: '尚未备份过', saved: '配置已保存', testOk: '连接正常，目录可用', backupDone: '已备份：{file}',
+    restoreTitle: '从备份恢复', restoreWarn: '恢复将用所选备份整表替换当前数据库，备份之后的新增与修改会丢失。执行前会自动把当前状态另存一份「恢复前备份」。恢复完成后需要重新登录，且登录密码以备份时刻为准。',
+    restoreEmpty: 'WebDAV 目录里暂无备份文件', loginPassword: '登录密码', confirmRestore: '确认恢复'
+  },
   remind: {
     title: '提醒与预算', budget: '月度预算', budgetPh: '0 或留空 = 不限',
     quietStart: '免打扰开始', quietEnd: '免打扰结束',
@@ -407,6 +417,16 @@ const en = {
     title: 'Local auto-backup', tip: 'The server exports a full-site snapshot to data/backups every night — an extra safety net.',
     run: 'Back up now', keep: 'Keeps last {n}', none: 'No auto-backup files yet'
   },
+  webdav: {
+    title: 'WebDAV full backup', tip: 'Encrypted full backups of the server database to your WebDAV drive: automatically when data changes, plus every Monday at 03:00 — 20 copies kept per type (changes / weekly / manual). For disaster recovery only.',
+    unavailable: 'Available on the live site only: the preview has no server database.', auto: 'Automatic backups',
+    url: 'WebDAV URL', username: 'Username', password: 'Password', directory: 'Backup directory',
+    backupPassword: 'Backup password', backupPasswordHint: 'Keep your backup password safe — without it, backups cannot be restored', savedPh: 'Saved — leave empty to keep',
+    show: 'Show', hide: 'Hide', save: 'Save settings', test: 'Test connection', backupNow: 'Back up now', restore: 'Restore from backup…',
+    lastBackup: 'Last backup: {time} ({type})', neverRun: 'No backups yet', saved: 'Settings saved', testOk: 'Connection OK, directory ready', backupDone: 'Backed up: {file}',
+    restoreTitle: 'Restore from backup', restoreWarn: 'Restoring replaces the entire current database with the selected backup; anything added or changed after that backup will be lost. The current state is first saved as a pre-restore backup. Afterwards you must sign in again, with the password as of the backup time.',
+    restoreEmpty: 'No backup files in the WebDAV directory yet', loginPassword: 'Login password', confirmRestore: 'Restore'
+  },
   remind: {
     title: 'Reminders & budget', budget: 'Monthly budget', budgetPh: '0 or empty = no limit',
     quietStart: 'Quiet from', quietEnd: 'Quiet to',
@@ -620,6 +640,16 @@ const ru = {
   autobk: {
     title: 'Локальное авто-резервирование', tip: 'Сервер каждую ночь экспортирует снимок всех данных в data/backups — дополнительная страховка.',
     run: 'Сделать резерв', keep: 'Хранит последние {n}', none: 'Файлов авто-бэкапа пока нет'
+  },
+  webdav: {
+    title: 'Полная копия WebDAV', tip: 'Зашифрованные полные копии серверной базы данных на ваш WebDAV-диск: автоматически при изменениях и каждый понедельник в 03:00 — по 20 копий каждого типа (изменения / еженедельные / ручные). Только для аварийного восстановления.',
+    unavailable: 'Доступно только на основном сайте: в предпросмотре нет серверной базы данных.', auto: 'Автоматические копии',
+    url: 'Адрес WebDAV', username: 'Имя пользователя', password: 'Пароль', directory: 'Каталог копий',
+    backupPassword: 'Пароль копий', backupPasswordHint: 'Сохраните пароль копий — без него восстановить копии будет невозможно', savedPh: 'Сохранён — оставьте пустым, чтобы не менять',
+    show: 'Показать', hide: 'Скрыть', save: 'Сохранить', test: 'Проверить соединение', backupNow: 'Сделать копию', restore: 'Восстановить из копии…',
+    lastBackup: 'Последняя копия: {time} ({type})', neverRun: 'Копий пока нет', saved: 'Настройки сохранены', testOk: 'Соединение в порядке, каталог доступен', backupDone: 'Создана копия: {file}',
+    restoreTitle: 'Восстановление из копии', restoreWarn: 'Восстановление полностью заменяет текущую базу данных выбранной копией; всё добавленное или изменённое после этой копии будет потеряно. Перед восстановлением текущее состояние сохраняется как предкопия. После восстановления нужно войти снова — с паролем на момент копии.',
+    restoreEmpty: 'В каталоге WebDAV пока нет файлов копий', loginPassword: 'Пароль входа', confirmRestore: 'Восстановить'
   },
   remind: {
     title: 'Напоминания и бюджет', budget: 'Месячный бюджет', budgetPh: '0 или пусто = без лимита',

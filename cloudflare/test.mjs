@@ -7,6 +7,7 @@ import { createTransport } from '../frontend/src/sync/transport.js'
 import { createLocal } from '../frontend/src/sync/local.js'
 import { createPreviewStore } from '../frontend/src/android-preview/store.js'
 import { remind } from './reminders.js'
+import { scheduledBackups } from './webdav-backup.js'
 
 test('original web/Android sync clients, lost response replay, and renewal delivery', async (t) => {
   const telegramRequests = []
@@ -469,4 +470,109 @@ test('desktop web can delete categories via DELETE /api/categories/:id (custom a
   assert.ok(sys, 'seeded system category present before delete')
   assert.equal((await delCat(sys.id)).status, 200)
   assert.ok(!(await getCats()).some((c) => c.id === sys.id), 'deleted system category must leave the list')
+})
+
+test('webdav full backup: configure, manual backup, rotation, scheduled weekly, restore', async (t) => {
+  const davStore = new Map()
+  const dav = async (request) => {
+    const url = new URL(request.url), path = decodeURIComponent(url.pathname)
+    if (request.method === 'MKCOL') return new Response(null, { status: 201 })
+    if (request.method === 'PUT') { davStore.set(path, await request.text()); return new Response(null, { status: 201 }) }
+    if (request.method === 'GET') return davStore.has(path) ? new Response(davStore.get(path)) : new Response(null, { status: 404 })
+    if (request.method === 'DELETE') { davStore.delete(path); return new Response(null, { status: 204 }) }
+    if (request.method === 'PROPFIND') {
+      const items = [...davStore.entries()].filter(([k]) => k.startsWith(path))
+        .map(([k, v]) => `<D:response><D:href>${k.split('/').map(encodeURIComponent).join('/')}</D:href><D:propstat><D:prop><D:getcontentlength>${v.length}</D:getcontentlength></D:prop></D:propstat></D:response>`).join('')
+      return new Response(`<?xml version="1.0"?><D:multistatus xmlns:D="DAV:">${items}</D:multistatus>`, { status: 207, headers: { 'Content-Type': 'application/xml' } })
+    }
+    return new Response(null, { status: 405 })
+  }
+  const options = {
+    outboundService: dav,
+    modules: true,
+    script: (await build({ entryPoints: ['worker.js'], bundle: true, write: false, format: 'esm', target: 'es2022' })).outputFiles[0].text,
+    compatibilityDate: '2026-06-01',
+    d1Databases: ['DB'],
+    ratelimits: { LOGIN_LIMIT: { namespace_id: '1001', simple: { limit: 10, period: 60 } } },
+    bindings: { ADMIN_USERNAME: 'test', ADMIN_PASSWORD: 'local-test-only', TOKEN_SECRET: 'local-test-secret-local-test-secret-0123456789' },
+  }
+  const mf = new runtime.Miniflare(runtime.convertV4MiniflareOptions(options))
+  t.after(() => mf.dispose())
+  const db = await mf.getD1Database('DB')
+  for (const path of ['0001_sync.sql', '0002_defaults.sql', '0003_desktop_admin.sql', '0004_settings.sql', '0005_delivery_item_keys.sql', '0006_webdav_backup.sql']) {
+    const sql = await readFile('migrations/' + path, 'utf8')
+    await db.batch(sql.split(';').map((s) => s.trim()).filter(Boolean).map((s) => db.prepare(s)))
+  }
+  const base = 'https://easysub.example'
+  const login = await mf.dispatchFetch(base + '/api/auth/login', { method: 'POST', body: new URLSearchParams({ username: 'test', password: 'local-test-only' }) })
+  assert.equal(login.status, 200)
+  const { access_token } = await login.json()
+  const headers = { Authorization: 'Bearer ' + access_token, 'Content-Type': 'application/json' }
+  const call = (path, method = 'GET', body) => mf.dispatchFetch(base + path, { method, headers, body: body ? JSON.stringify(body) : undefined })
+
+  // 配置保存：密码密封存储，明文不落库
+  const saved = await call('/api/webdav-backup/config', 'PUT', { url: 'https://dav.test', username: 'u', directory: '/backups', enabled: true, password: 'dav-pass', backup_password: 'backup-pass-123' })
+  assert.equal(saved.status, 200)
+  const cfgView = await saved.json()
+  assert.equal(cfgView.hasPassword, true); assert.equal(cfgView.hasBackupPassword, true); assert.equal(cfgView.complete, true)
+  const rawCfg = (await db.prepare('SELECT config FROM webdav_backup WHERE id=1').first()).config
+  assert.ok(!rawCfg.includes('dav-pass') && !rawCfg.includes('backup-pass-123'), 'secrets must be sealed in storage')
+
+  assert.equal((await call('/api/webdav-backup/test', 'POST', {})).status, 200)
+
+  const mkSub = async (name) => {
+    const r = await call('/api/subscriptions', 'POST', { name, next_renewal_date: '2026-12-22', remind_days_before: '1,0' })
+    assert.equal(r.status, 200)
+  }
+  const subNames = async () => (await (await call('/api/subscriptions')).json()).map((s) => s.name)
+  await mkSub('备份前订阅')
+
+  // 手动备份：文件名格式、列表可见、内容是加密信封
+  const now = await call('/api/webdav-backup/backup-now', 'POST', {})
+  assert.equal(now.status, 200)
+  const { file } = await now.json()
+  assert.match(file, /^\d{8}-手动备份-\d{4}\.enc$/)
+  const envelope = JSON.parse(davStore.get('/backups/' + file))
+  assert.equal(envelope.format, 'encrypted-d1-v1'); assert.equal(envelope.meta.type, '手动备份'); assert.equal(envelope.meta.subscriptions, 1)
+  assert.ok(!JSON.stringify(envelope).includes('备份前订阅'), 'payload must be encrypted, not plaintext')
+
+  // 轮转：预置 20 份同族旧文件后再备份一份，最早的一份被删、总数仍为 20
+  for (let i = 0; i < 20; i++) davStore.set(`/backups/202601${String(i + 1).padStart(2, '0')}-手动备份-0000.enc`, '{}')
+  await call('/api/webdav-backup/backup-now', 'POST', {})
+  const list1 = (await (await call('/api/webdav-backup/list')).json()).files
+  assert.equal(list1.filter((f) => f.type === '手动备份').length, 20)
+  assert.ok(!davStore.has('/backups/20260101-手动备份-0000.enc'), 'oldest manual backup rotated out')
+
+  // 定时：周一 03:00 CST 触发自动备份且同周不重复；变更备份在序号前进时触发
+  const env = { DB: db, TOKEN_SECRET: 'local-test-secret-local-test-secret-0123456789' }
+  await mkSub('变更订阅')
+  // scheduledBackups runs in this Node process here, so route its fetch to the fake DAV too
+  const realFetch = globalThis.fetch
+  globalThis.fetch = (url, init) => String(url).startsWith('https://dav.test') ? dav(new Request(url, init)) : realFetch(url, init)
+  try {
+    await scheduledBackups(env, Date.parse('2026-12-06T19:00:00Z')) // Mon 2026-12-07 03:00 CST
+  } finally { globalThis.fetch = realFetch }
+  const list2 = (await (await call('/api/webdav-backup/list')).json()).files
+  assert.equal(list2.filter((f) => f.type === '自动备份').length, 1)
+  globalThis.fetch = (url, init) => String(url).startsWith('https://dav.test') ? dav(new Request(url, init)) : realFetch(url, init)
+  try {
+    await scheduledBackups(env, Date.parse('2026-12-06T19:15:00Z'))
+  } finally { globalThis.fetch = realFetch }
+  const list3 = (await (await call('/api/webdav-backup/list')).json()).files
+  assert.equal(list3.filter((f) => f.type === '自动备份').length, 1, 'weekly backup fires once per week')
+
+  // 恢复：错误备份密码 422 且数据不变；错误登录密码 403；正确恢复回到备份时点并留下恢复前备份
+  assert.deepEqual(await subNames(), ['备份前订阅', '变更订阅'])
+  const wrongBackupPw = await call('/api/webdav-backup/restore', 'POST', { file, backup_password: 'wrong-pass-999', password: 'local-test-only' })
+  assert.equal(wrongBackupPw.status, 422)
+  assert.deepEqual(await subNames(), ['备份前订阅', '变更订阅'])
+  const wrongLogin = await call('/api/webdav-backup/restore', 'POST', { file, backup_password: 'backup-pass-123', password: 'not-the-password' })
+  assert.equal(wrongLogin.status, 403)
+  const restored = await call('/api/webdav-backup/restore', 'POST', { file, backup_password: 'backup-pass-123', password: 'local-test-only' })
+  assert.equal(restored.status, 200)
+  assert.deepEqual(await subNames(), ['备份前订阅'])
+  const list4 = (await (await call('/api/webdav-backup/list')).json()).files
+  assert.equal(list4.filter((f) => f.type === '恢复前备份').length, 1, 'restore leaves a pre-restore safety backup')
+  const cfgAfter = await (await call('/api/webdav-backup/config')).json()
+  assert.equal(cfgAfter.hasBackupPassword, true, 'webdav config survives a restore')
 })

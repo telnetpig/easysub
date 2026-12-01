@@ -159,39 +159,6 @@
         <ErrorBoundary><NotifyChannels /></ErrorBoundary>
       </div>
 
-      <!-- 常用货币当日汇率 -->
-      <section class="card sect">
-        <div class="sh-row">
-          <h3 class="sh"><span class="hi" v-html="icon('trending')"></span>{{ t('settings.rateTable') }}（{{ rates.base }}）</h3>
-          <button class="btn ghost sm" @click="refreshRates"><span v-html="icon('renew')"></span>{{ t('settings.refreshRates') }}</button>
-        </div>
-        <p class="muted desc">
-          {{ t('settings.rateTip', { base: rates.base }) }}
-          <span v-if="rates.updated_at"> · {{ t('settings.updatedAt') }} {{ fmtTime(rates.updated_at) }}</span>
-          <span v-if="rateMsg" class="rate-msg"> · {{ rateMsg }}</span>
-        </p>
-        <div v-if="rates.items.length" class="rate-grid">
-          <div v-for="r in rates.items" :key="r.code" class="rate">
-            <div class="rate-code">{{ r.symbol }} {{ r.code }}</div>
-            <div class="rate-val tabular">1 = {{ r.per_unit_in_base }} <span class="muted">{{ rates.base }}</span></div>
-          </div>
-        </div>
-        <p v-else class="muted hint">{{ t('settings.noRates') }}</p>
-      </section>
-
-      <!-- 日历订阅 (.ics) -->
-      <section class="card sect">
-        <h3 class="sh"><span class="hi" v-html="icon('calendar')"></span>{{ t('cal.title') }}</h3>
-        <p class="muted desc">{{ t('cal.tip') }}</p>
-        <div class="actions">
-          <button class="btn ghost" @click="loadCalUrl"><span v-html="icon('globe')"></span>{{ t('cal.get') }}</button>
-          <button v-if="calUrl" class="btn ghost" @click="copyCal"><span v-html="icon('note')"></span>{{ t('cal.copy') }}</button>
-          <button v-if="calUrl" class="btn ghost" @click="resetCal"><span v-html="icon('renew')"></span>{{ t('cal.reset') }}</button>
-        </div>
-        <input v-if="calUrl" :value="calUrl" readonly class="cal-url" @focus="$event.target.select()" />
-        <p v-if="calMsg" class="msg neutral">{{ calMsg }}</p>
-      </section>
-
       <!-- 数据备份与恢复 -->
       <section class="card sect">
         <h3 class="sh"><span class="hi" v-html="icon('package')"></span>{{ t('backup.title') }}</h3>
@@ -249,6 +216,73 @@
         <p v-else-if="autobk" class="muted hint">{{ t('autobk.none') }}</p>
       </section>
 
+      <!-- WebDAV 全量备份（D1 灾难恢复）：整行宽，位于数据备份与汇率之间 -->
+      <section class="card sect span-all">
+        <h3 class="sh"><span class="hi" v-html="icon('package')"></span>{{ t('webdav.title') }}</h3>
+        <p class="muted desc">{{ t('webdav.tip') }}</p>
+        <p v-if="!workerWeb" class="muted hint">{{ t('webdav.unavailable') }}</p>
+        <template v-else>
+          <div class="toggle-row">
+            <label class="switch"><input type="checkbox" v-model="dav.enabled" /> <span>{{ t('webdav.auto') }}</span></label>
+          </div>
+          <div class="dav-grid">
+            <label>{{ t('webdav.url') }}<input v-model="dav.url" type="url" placeholder="https://dav.example.com" autocomplete="off" /></label>
+            <label>{{ t('webdav.username') }}<input v-model="dav.username" autocomplete="off" /></label>
+            <label>{{ t('webdav.password') }}
+              <span class="pwd-wrap"><input v-model="dav.password" :type="dav.showPass ? 'text' : 'password'" :placeholder="dav.hasPassword ? t('webdav.savedPh') : ''" autocomplete="new-password" /><button type="button" class="btn ghost sm" @click="dav.showPass = !dav.showPass">{{ dav.showPass ? t('webdav.hide') : t('webdav.show') }}</button></span>
+            </label>
+            <label>{{ t('webdav.directory') }}<input v-model="dav.directory" placeholder="/easysub-backups" autocomplete="off" /></label>
+            <label>{{ t('webdav.backupPassword') }}
+              <span class="pwd-wrap"><input v-model="dav.backupPassword" :type="dav.showBackupPass ? 'text' : 'password'" :placeholder="dav.hasBackupPassword ? t('webdav.savedPh') : ''" autocomplete="new-password" /><button type="button" class="btn ghost sm" @click="dav.showBackupPass = !dav.showBackupPass">{{ dav.showBackupPass ? t('webdav.hide') : t('webdav.show') }}</button></span>
+            </label>
+          </div>
+          <p class="muted hint">{{ t('webdav.backupPasswordHint') }}</p>
+          <div class="actions">
+            <button class="btn ghost" :disabled="dav.busy" @click="saveDav"><span v-html="icon('check')"></span>{{ t('webdav.save') }}</button>
+            <button class="btn ghost" :disabled="dav.busy" @click="testDav"><span v-html="icon('globe')"></span>{{ t('webdav.test') }}</button>
+            <button class="btn ghost" :disabled="dav.busy" @click="backupNowDav"><span v-html="icon('package')"></span>{{ t('webdav.backupNow') }}</button>
+            <button class="btn ghost" :disabled="dav.busy" @click="openRestoreDav"><span v-html="icon('upload')"></span>{{ t('webdav.restore') }}</button>
+          </div>
+          <p v-if="davState.lastBackupAt" class="muted hint">{{ t('webdav.lastBackup', { time: fmtTime(davState.lastBackupAt), type: davState.lastType || '' }) }}<span v-if="davState.lastResult === 'error'" class="dav-err"> · {{ davState.lastError }}</span></p>
+          <p v-else class="muted hint">{{ t('webdav.neverRun') }}</p>
+          <p v-if="davMsg" class="msg" :class="davOk ? 'ok' : 'err'">
+            <span class="mi" v-html="icon(davOk ? 'check' : 'alert')"></span><span>{{ davMsg }}</span>
+          </p>
+        </template>
+      </section>
+      <!-- 常用货币当日汇率 -->
+      <section class="card sect">
+        <div class="sh-row">
+          <h3 class="sh"><span class="hi" v-html="icon('trending')"></span>{{ t('settings.rateTable') }}（{{ rates.base }}）</h3>
+          <button class="btn ghost sm" @click="refreshRates"><span v-html="icon('renew')"></span>{{ t('settings.refreshRates') }}</button>
+        </div>
+        <p class="muted desc">
+          {{ t('settings.rateTip', { base: rates.base }) }}
+          <span v-if="rates.updated_at"> · {{ t('settings.updatedAt') }} {{ fmtTime(rates.updated_at) }}</span>
+          <span v-if="rateMsg" class="rate-msg"> · {{ rateMsg }}</span>
+        </p>
+        <div v-if="rates.items.length" class="rate-grid">
+          <div v-for="r in rates.items" :key="r.code" class="rate">
+            <div class="rate-code">{{ r.symbol }} {{ r.code }}</div>
+            <div class="rate-val tabular">1 = {{ r.per_unit_in_base }} <span class="muted">{{ rates.base }}</span></div>
+          </div>
+        </div>
+        <p v-else class="muted hint">{{ t('settings.noRates') }}</p>
+      </section>
+
+      <!-- 日历订阅 (.ics) -->
+      <section class="card sect">
+        <h3 class="sh"><span class="hi" v-html="icon('calendar')"></span>{{ t('cal.title') }}</h3>
+        <p class="muted desc">{{ t('cal.tip') }}</p>
+        <div class="actions">
+          <button class="btn ghost" @click="loadCalUrl"><span v-html="icon('globe')"></span>{{ t('cal.get') }}</button>
+          <button v-if="calUrl" class="btn ghost" @click="copyCal"><span v-html="icon('note')"></span>{{ t('cal.copy') }}</button>
+          <button v-if="calUrl" class="btn ghost" @click="resetCal"><span v-html="icon('renew')"></span>{{ t('cal.reset') }}</button>
+        </div>
+        <input v-if="calUrl" :value="calUrl" readonly class="cal-url" @focus="$event.target.select()" />
+        <p v-if="calMsg" class="msg neutral">{{ calMsg }}</p>
+      </section>
+
       <!-- 版本与更新 -->
       <section class="card sect">
         <h3 class="sh"><span class="hi" v-html="icon('renew')"></span>{{ t('upd.title') }}</h3>
@@ -296,6 +330,30 @@
       </section>
     </div>
   </div>
+
+  <!-- 从 WebDAV 备份恢复 -->
+  <BaseModal v-if="davRestore.open" style="width:520px" @close="davRestore.open = false" v-slot="{ titleId }">
+    <h3 :id="titleId" class="sh"><span class="hi" v-html="icon('upload')"></span>{{ t('webdav.restoreTitle') }}</h3>
+    <p class="muted desc">{{ t('webdav.restoreWarn') }}</p>
+    <p v-if="davRestore.loading" class="muted hint">{{ t('common.loading') }}</p>
+    <p v-else-if="!davRestore.files.length" class="muted hint">{{ t('webdav.restoreEmpty') }}</p>
+    <ul v-else class="item-list">
+      <li v-for="f in davRestore.files" :key="f.name">
+        <label class="il-main dav-file">
+          <input type="radio" name="dav-file" :value="f.name" v-model="davRestore.file" />
+          <span><b>{{ f.name }}</b>
+          <span class="muted tabular"> · {{ (f.size / 1024).toFixed(1) }} KB</span></span>
+        </label>
+      </li>
+    </ul>
+    <label>{{ t('webdav.backupPassword') }}<input v-model="davRestore.backupPassword" type="password" autocomplete="off" /></label>
+    <label>{{ t('webdav.loginPassword') }}<input v-model="davRestore.loginPassword" type="password" autocomplete="current-password" /></label>
+    <p v-if="davRestore.msg" class="msg err"><span class="mi" v-html="icon('alert')"></span><span>{{ davRestore.msg }}</span></p>
+    <div class="actions">
+      <button class="btn ghost" @click="davRestore.open = false">{{ t('common.cancel') }}</button>
+      <button class="btn danger" :disabled="davRestore.busy || !davRestore.file" @click="doRestoreDav">{{ t('webdav.confirmRestore') }}</button>
+    </div>
+  </BaseModal>
 </template>
 
 <script setup>
@@ -305,6 +363,7 @@ import api from '../api'
 import { useAuth } from '../stores/auth'
 import NotifyChannels from '../components/NotifyChannels.vue'
 import ErrorBoundary from '../components/ErrorBoundary.vue'
+import BaseModal from '../components/BaseModal.vue'
 import { icon } from '../icons'
 
 const { t, te, locale } = useI18n()
@@ -580,6 +639,60 @@ async function runAutoBackup() {
   catch (e) { calMsg.value = e.response?.data?.detail || 'Error' }
 }
 
+// ---- WebDAV 全量备份（服务端 D1 灾难恢复；仅正式站可用） ----
+const dav = reactive({ url: '', username: '', directory: '/easysub-backups', enabled: false, password: '', backupPassword: '', hasPassword: false, hasBackupPassword: false, showPass: false, showBackupPass: false, busy: false })
+const davState = reactive({})
+const davMsg = ref(''), davOk = ref(true)
+const davRestore = reactive({ open: false, loading: false, busy: false, files: [], file: '', backupPassword: '', loginPassword: '', msg: '' })
+function davFail(e) { davOk.value = false; davMsg.value = e.response?.data?.detail || 'Error' }
+async function loadDav() {
+  try {
+    const { data } = await api.get('/api/webdav-backup/config')
+    Object.assign(dav, { url: data.url, username: data.username, directory: data.directory, enabled: data.enabled, hasPassword: data.hasPassword, hasBackupPassword: data.hasBackupPassword })
+    Object.assign(davState, data.state || {})
+  } catch { /* 未配置或旧版本服务端：卡片保持空表单 */ }
+}
+async function saveDav() {
+  dav.busy = true; davMsg.value = ''
+  try {
+    const { data } = await api.put('/api/webdav-backup/config', { url: dav.url, username: dav.username, directory: dav.directory, enabled: dav.enabled, password: dav.password, backup_password: dav.backupPassword })
+    Object.assign(dav, { hasPassword: data.hasPassword, hasBackupPassword: data.hasBackupPassword, password: '', backupPassword: '' })
+    Object.assign(davState, data.state || {})
+    davOk.value = true; davMsg.value = t('webdav.saved')
+  } catch (e) { davFail(e) } finally { dav.busy = false }
+}
+async function testDav() {
+  dav.busy = true; davMsg.value = ''
+  try { await api.post('/api/webdav-backup/test'); davOk.value = true; davMsg.value = t('webdav.testOk') }
+  catch (e) { davFail(e) } finally { dav.busy = false }
+}
+async function backupNowDav() {
+  dav.busy = true; davMsg.value = ''
+  try {
+    const { data } = await api.post('/api/webdav-backup/backup-now')
+    davOk.value = true; davMsg.value = t('webdav.backupDone', { file: data.file })
+    loadDav()
+  } catch (e) { davFail(e) } finally { dav.busy = false }
+}
+async function openRestoreDav() {
+  Object.assign(davRestore, { open: true, loading: true, files: [], file: '', backupPassword: '', loginPassword: '', msg: '' })
+  try {
+    const { data } = await api.get('/api/webdav-backup/list')
+    davRestore.files = data.files
+    if (data.files.length) davRestore.file = data.files[0].name
+  } catch (e) { davRestore.msg = e.response?.data?.detail || 'Error' }
+  finally { davRestore.loading = false }
+}
+async function doRestoreDav() {
+  davRestore.busy = true; davRestore.msg = ''
+  try {
+    await api.post('/api/webdav-backup/restore', { file: davRestore.file, backup_password: davRestore.backupPassword, password: davRestore.loginPassword })
+    davRestore.open = false
+    await auth.logout()
+    location.href = '/login'
+  } catch (e) { davRestore.msg = e.response?.data?.detail || 'Error'; davRestore.busy = false }
+}
+
 onMounted(async () => {
   if(workerWeb) {
     const me=await auth.fetchMe()
@@ -593,6 +706,7 @@ onMounted(async () => {
   loadTokens()
   checkUpdate()
   if (auth.user?.is_admin) loadAutoBackups()
+  if (workerWeb) loadDav()
 })
 </script>
 
@@ -601,6 +715,12 @@ onMounted(async () => {
 .set-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
 .set-grid > .card, .set-grid > .span-all :deep(.card) { margin: 0; min-width: 0; }
 .span-all { grid-column: 1 / -1; min-width: 0; }
+.dav-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; margin-top: 10px; }
+.dav-grid label { display: flex; flex-direction: column; gap: 4px; }
+.pwd-wrap { display: flex; gap: 6px; align-items: center; }
+.pwd-wrap input { flex: 1; min-width: 0; }
+.dav-err { color: var(--danger, #c0392b); }
+.dav-file { display: flex; gap: 8px; align-items: center; cursor: pointer; }
 
 /* ---------- 卡片标题 ---------- */
 .sh { display: flex; align-items: center; gap: 9px; margin: 0 0 6px; }
