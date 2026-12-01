@@ -120,7 +120,10 @@ test('local writes interrupt a stalled network sync and still persist', async ()
   await local.request('post', '/api/subscriptions', { name: 'Works offline immediately' })
   await syncing
   assert.equal(f.saved.local.subscriptions[0].name, 'Works offline immediately')
-  assert.equal(Object.keys(f.saved.sync.pending).length, 1)
+  // Since the cash-ledger change, creating a subscription stages TWO pending
+  // records: the subscription and its initial payment. Both must survive.
+  assert.equal(Object.keys(f.saved.sync.pending).length, 2)
+  assert.deepEqual(Object.values(f.saved.sync.pending).map(p => p.kind).sort(), ['payments', 'subscriptions'])
 })
 test('server losing sync support pauses automatic sync without losing pending edits', async () => {
   const f = fixture(), store = createPreviewStore(), local = await createLocal(store, f.storage, () => {}, f.transport)
@@ -129,7 +132,9 @@ test('server losing sync support pauses automatic sync without losing pending ed
   f.transport().capabilities = async () => { throw Object.assign(new Error('upgrade needed'), { code: 'SYNC_PROTOCOL_UNAVAILABLE' }) }
   await assert.rejects(local.sync(), /upgrade needed/)
   assert.equal(local.status.enabled, false)
-  assert.equal(Object.keys(local.status.pending).length, 1)
+  // Subscription + its initial payment (cash ledger): both stay pending.
+  assert.equal(Object.keys(local.status.pending).length, 2)
+  assert.deepEqual(Object.values(local.status.pending).map(p => p.kind).sort(), ['payments', 'subscriptions'])
   assert.equal(store.state.subscriptions[0].name, 'Preserve pending')
 })
 test('first connection preserves offline preferences and notification secrets as explicit conflicts', async () => {

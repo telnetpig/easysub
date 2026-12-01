@@ -2,9 +2,8 @@ name: CI
 
 # Minimal CI for the feat/cash-ledger-detail branch: on every push, run the
 # same checks that are otherwise run by hand before deploying — frontend
-# tests, the i18n check, all three builds, and the Worker end-to-end test.
-# Deliberately NOT included: test:sync (2 known pre-existing failures; a
-# permanently red CI gets ignored) and deployment (stays manual).
+# tests, sync tests, the i18n check, all three builds, and the Worker
+# end-to-end test. Deployment stays manual and is not part of CI.
 
 on:
   push:
@@ -32,6 +31,10 @@ jobs:
       - name: Frontend tests
         working-directory: frontend
         run: npm run test:android-preview
+
+      - name: Sync tests
+        working-directory: frontend
+        run: npm run test:sync
 
       - name: i18n check
         working-directory: frontend
