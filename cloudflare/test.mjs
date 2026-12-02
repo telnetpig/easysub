@@ -7,7 +7,7 @@ import { createTransport } from '../frontend/src/sync/transport.js'
 import { createLocal } from '../frontend/src/sync/local.js'
 import { createPreviewStore } from '../frontend/src/android-preview/store.js'
 import { remind } from './reminders.js'
-import { scheduledBackups } from './webdav-backup.js'
+import { scheduledBackups, decryptPayload, encryptPayload } from './webdav-backup.js'
 
 test('original web/Android sync clients, lost response replay, and renewal delivery', async (t) => {
   const telegramRequests = []
@@ -577,4 +577,14 @@ test('webdav full backup: configure, manual backup, rotation, scheduled weekly, 
   assert.equal(list4.filter((f) => f.type === '恢复前备份').length, 1, 'restore leaves a pre-restore safety backup')
   const cfgAfter = await (await call('/api/webdav-backup/config')).json()
   assert.equal(cfgAfter.hasBackupPassword, true, 'webdav config survives a restore')
+  // 备份不带登录账号：信封明文解开后 tables 里没有 profile（账号密码/两步验证/日历令牌）
+  const payload = await decryptPayload(envelope, 'backup-pass-123')
+  assert.equal(payload.tables.profile, undefined, 'backup carries no profile table')
+  assert.ok(Array.isArray(payload.tables.changes))
+  // 旧备份里即使有 profile 表，恢复也必须跳过它（否则一行假数据就会写坏账号表）
+  const legacyEnvelope = await encryptPayload({ tables: { ...payload.tables, profile: [{ bogus: 1 }] } }, 'backup-pass-123', { type: '手动备份', created_at: '2026-01-01T00:00:00.000Z', epoch: '', seq: 0, subscriptions: 1 })
+  davStore.set('/backups/20260101-手动备份-0000.enc', JSON.stringify(legacyEnvelope))
+  const legacyRestore = await call('/api/webdav-backup/restore', 'POST', { file: '20260101-手动备份-0000.enc', backup_password: 'backup-pass-123' })
+  assert.equal(legacyRestore.status, 200, 'restore ignores a profile table in older backups')
+  assert.deepEqual(await subNames(), ['备份前订阅'])
 })

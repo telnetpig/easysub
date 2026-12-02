@@ -10,8 +10,13 @@ import { seal, unseal } from './profile.js'
 
 export const BACKUP_FORMAT = 'encrypted-d1-v1'
 const TABLES = ['installation', 'changes', 'receipts', 'images', 'deliveries', 'desktop_appearance', 'profile', 'api_keys']
-const DELETE_ORDER = ['receipts', 'api_keys', 'deliveries', 'images', 'changes', 'installation', 'desktop_appearance', 'profile']
-const INSERT_ORDER = ['installation', 'profile', 'desktop_appearance', 'changes', 'images', 'deliveries', 'api_keys', 'receipts']
+// The login account never travels (EDDY 2026-12-02): profile holds the password
+// hash, TOTP secret, calendar token and FX cache. Backups omit it and restores
+// never touch it — not even from older files that still contain it — so a
+// restore can never roll the login password back to backup time.
+const BACKUP_TABLES = TABLES.filter((t) => t !== 'profile')
+const DELETE_ORDER = ['receipts', 'api_keys', 'deliveries', 'images', 'changes', 'installation', 'desktop_appearance']
+const INSERT_ORDER = ['installation', 'desktop_appearance', 'changes', 'images', 'deliveries', 'api_keys', 'receipts']
 const KEEP = { '变更备份': 20, '自动备份': 20, '手动备份': 20, '恢复前备份': 3 }
 export const BACKUP_TYPES = Object.keys(KEEP)
 const NAME_RE = /^\d{8}-(变更备份|自动备份|手动备份|恢复前备份)-\d{4}\.enc$/
@@ -57,7 +62,7 @@ function decodeValue(v) { return v && typeof v === 'object' && typeof v.__blob =
 
 export async function exportTables(db) {
   const tables = {}
-  for (const t of TABLES) tables[t] = (await db.prepare(`SELECT * FROM ${t}`).all()).results.map(encodeRow)
+  for (const t of BACKUP_TABLES) tables[t] = (await db.prepare(`SELECT * FROM ${t}`).all()).results.map(encodeRow)
   return tables
 }
 async function currentMeta(db, type) {
@@ -197,7 +202,7 @@ export async function scheduledBackups(env, nowMs) {
 
 // ---------- restore ----------
 async function replaceAllTables(db, tables) {
-  for (const t of TABLES) if (!Array.isArray(tables[t])) throw new Failure(422, '备份文件结构不完整，原数据未更改')
+  for (const t of BACKUP_TABLES) if (!Array.isArray(tables[t])) throw new Failure(422, '备份文件结构不完整，原数据未更改')
   const statements = []
   for (const t of DELETE_ORDER) statements.push(db.prepare(`DELETE FROM ${t}`))
   for (const t of INSERT_ORDER) {
@@ -262,7 +267,7 @@ export async function webdavApi(req, env, url) {
     let envelope; try { envelope = JSON.parse(await res.text()) } catch { throw new Failure(422, '备份文件已损坏') }
     const data = await decryptPayload(envelope, String(body.backup_password || ''))
     if (!data || typeof data !== 'object' || !data.tables) throw new Failure(422, '备份文件结构不完整，原数据未更改')
-    for (const t of TABLES) if (!Array.isArray(data.tables[t])) throw new Failure(422, '备份文件结构不完整，原数据未更改')
+    for (const t of BACKUP_TABLES) if (!Array.isArray(data.tables[t])) throw new Failure(422, '备份文件结构不完整，原数据未更改')
     // Safety net first: snapshot the current database before touching anything.
     await runBackup(env, '恢复前备份', String(body.backup_password || ''))
     await replaceAllTables(db, data.tables)
