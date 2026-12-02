@@ -587,4 +587,13 @@ test('webdav full backup: configure, manual backup, rotation, scheduled weekly, 
   const legacyRestore = await call('/api/webdav-backup/restore', 'POST', { file: '20260101-手动备份-0000.enc', backup_password: 'backup-pass-123' })
   assert.equal(legacyRestore.status, 200, 'restore ignores a profile table in older backups')
   assert.deepEqual(await subNames(), ['备份前订阅'])
+  // 自动备份默认开（EDDY 定）：无 autoV2 标记的旧配置即使存的是 enabled=false 也读作开；
+  // 保存过一次（带标记）后以显式选择为准
+  const db5 = await mf.getD1Database('DB')
+  const storedCfg = JSON.parse((await db5.prepare('SELECT config FROM webdav_backup WHERE id=1').first()).config)
+  delete storedCfg.autoV2; storedCfg.enabled = false
+  await db5.prepare('UPDATE webdav_backup SET config=? WHERE id=1').bind(JSON.stringify(storedCfg)).run()
+  assert.equal((await (await call('/api/webdav-backup/config')).json()).enabled, true, 'legacy config without the marker defaults auto-backup on')
+  await call('/api/webdav-backup/config', 'PUT', { url: 'https://dav.example.com', username: 'dav-user', directory: '/backups', enabled: false })
+  assert.equal((await (await call('/api/webdav-backup/config')).json()).enabled, false, 'an explicit off is respected once saved')
 })

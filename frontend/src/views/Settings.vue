@@ -639,7 +639,7 @@ async function runAutoBackup() {
 }
 
 // ---- WebDAV 全量备份（服务端 D1 灾难恢复；仅正式站可用） ----
-const dav = reactive({ url: '', username: '', directory: '/easysub-backups', enabled: false, password: '', backupPassword: '', hasPassword: false, hasBackupPassword: false, showPass: false, showBackupPass: false, busy: false })
+const dav = reactive({ url: '', username: '', directory: '/easysub-backups', enabled: true, password: '', backupPassword: '', hasPassword: false, hasBackupPassword: false, showPass: false, showBackupPass: false, busy: false })
 const davState = reactive({})
 const davMsg = ref(''), davOk = ref(true)
 const davRestore = reactive({ open: false, loading: false, busy: false, files: [], file: '', backupPassword: '', msg: '' })

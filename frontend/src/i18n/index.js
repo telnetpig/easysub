@@ -170,7 +170,7 @@ const zh = {
     rateTable: '常用货币汇率', rateTip: '1 单位货币兑换为 {base} 的当日金额', updatedAt: '更新于', noRates: '暂无汇率数据，请点击「刷新汇率」'
   },
   backup: {
-    title: '数据备份与恢复',
+    title: '手动备份与恢复',
     tip: '把你的订阅及自定义分类/付款方式等导出为 JSON 离线保存；重新部署后导入即可恢复，避免数据丢失。',
     export: '导出备份', import: '导入恢复', replace: '导入前清空现有订阅',
     replaceConfirm: '将先删除你当前的全部订阅，再从备份导入。确定继续？',
@@ -194,7 +194,7 @@ const zh = {
     run: '立即备份一次', keep: '保留最近 {n} 份', none: '暂无自动备份文件'
   },
   webdav: {
-    title: 'WebDAV 全量备份', tip: '把服务端数据库全量加密备份到你的 WebDAV 网盘：有变更时自动备份，每周一凌晨 3 点再自动备份一次，变更、自动、手动三类各保留 20 份。仅用于灾难恢复。',
+    title: 'WebDAV 备份与恢复', tip: '把服务端数据库全量加密备份到你的 WebDAV 网盘：有变更时自动备份，每周一凌晨 3 点再自动备份一次，变更、自动、手动三类各保留 20 份。仅用于灾难恢复。',
     unavailable: '仅正式站可用：预览环境没有服务端数据库。', auto: '自动备份',
     url: 'WebDAV 地址', username: '用户名', password: '密码', directory: '备份目录',
     backupPassword: '备份密码', backupPasswordHint: '请保存好备份密码，丢失将无法恢复备份', savedPh: '已保存，留空表示不修改',
@@ -394,7 +394,7 @@ const en = {
     rateTable: 'Currency rates', rateTip: 'Today value of 1 unit in {base}', updatedAt: 'Updated', noRates: 'No rate data, click "Refresh rates"'
   },
   backup: {
-    title: 'Backup & Restore',
+    title: 'Manual Backup & Restore',
     tip: 'Export your subscriptions and custom categories/payment methods as JSON. After a redeploy, import it back to restore and avoid data loss.',
     export: 'Export backup', import: 'Import & restore', replace: 'Clear existing subscriptions first',
     replaceConfirm: 'This will delete all your current subscriptions before importing. Continue?',
@@ -418,7 +418,7 @@ const en = {
     run: 'Back up now', keep: 'Keeps last {n}', none: 'No auto-backup files yet'
   },
   webdav: {
-    title: 'WebDAV full backup', tip: 'Encrypted full backups of the server database to your WebDAV drive: automatically when data changes, plus every Monday at 03:00 — 20 copies kept per type (changes / weekly / manual). For disaster recovery only.',
+    title: 'WebDAV Backup & Restore', tip: 'Encrypted full backups of the server database to your WebDAV drive: automatically when data changes, plus every Monday at 03:00 — 20 copies kept per type (changes / weekly / manual). For disaster recovery only.',
     unavailable: 'Available on the live site only: the preview has no server database.', auto: 'Automatic backups',
     url: 'WebDAV URL', username: 'Username', password: 'Password', directory: 'Backup directory',
     backupPassword: 'Backup password', backupPasswordHint: 'Keep your backup password safe — without it, backups cannot be restored', savedPh: 'Saved — leave empty to keep',
@@ -618,7 +618,7 @@ const ru = {
     rateTable: 'Курсы валют', rateTip: 'Сегодняшняя стоимость 1 единицы в {base}', updatedAt: 'Обновлено', noRates: 'Нет данных, нажмите «Обновить курсы»'
   },
   backup: {
-    title: 'Резервная копия',
+    title: 'Ручная копия и восстановление',
     tip: 'Экспортируйте подписки и свои категории/способы оплаты в JSON. После переустановки импортируйте файл, чтобы восстановить данные.',
     export: 'Экспорт', import: 'Импорт', replace: 'Сначала очистить подписки',
     replaceConfirm: 'Все текущие подписки будут удалены перед импортом. Продолжить?',
@@ -642,7 +642,7 @@ const ru = {
     run: 'Сделать резерв', keep: 'Хранит последние {n}', none: 'Файлов авто-бэкапа пока нет'
   },
   webdav: {
-    title: 'Полная копия WebDAV', tip: 'Зашифрованные полные копии серверной базы данных на ваш WebDAV-диск: автоматически при изменениях и каждый понедельник в 03:00 — по 20 копий каждого типа (изменения / еженедельные / ручные). Только для аварийного восстановления.',
+    title: 'Копии WebDAV и восстановление', tip: 'Зашифрованные полные копии серверной базы данных на ваш WebDAV-диск: автоматически при изменениях и каждый понедельник в 03:00 — по 20 копий каждого типа (изменения / еженедельные / ручные). Только для аварийного восстановления.',
     unavailable: 'Доступно только на основном сайте: в предпросмотре нет серверной базы данных.', auto: 'Автоматические копии',
     url: 'Адрес WebDAV', username: 'Имя пользователя', password: 'Пароль', directory: 'Каталог копий',
     backupPassword: 'Пароль копий', backupPasswordHint: 'Сохраните пароль копий — без него восстановить копии будет невозможно', savedPh: 'Сохранён — оставьте пустым, чтобы не менять',

@@ -89,7 +89,10 @@ async function saveRow(db, config, state) {
 async function loadConfig(env, withSecrets = false) {
   const { config, state } = await loadRow(env.DB)
   if (!config) return { state, complete: false }
-  const out = { url: config.url || '', username: config.username || '', directory: config.directory || '/easysub-backups', enabled: !!config.enabled, hasPassword: !!config.davPass, hasBackupPassword: !!config.backupPass, state }
+  // Auto-backup defaults ON (EDDY 2026-12-02): configs saved before the autoV2
+  // marker existed never recorded a real choice (the toggle simply defaulted
+  // off), so they read as enabled until the user saves an explicit choice.
+  const out = { url: config.url || '', username: config.username || '', directory: config.directory || '/easysub-backups', enabled: config.autoV2 ? !!config.enabled : true, hasPassword: !!config.davPass, hasBackupPassword: !!config.backupPass, state }
   out.complete = !!(out.url && out.username && out.hasPassword && out.hasBackupPassword)
   if (withSecrets) {
     out.password = config.davPass ? await unseal(env, config.davPass) : ''
@@ -228,6 +231,7 @@ export async function webdavApi(req, env, url) {
       next.username = String(body.username || '').trim()
       next.directory = String(body.directory || '/easysub-backups').trim() || '/easysub-backups'
       next.enabled = !!body.enabled
+      next.autoV2 = true // from now on the stored enabled flag is the user's explicit choice
       if (body.password) next.davPass = await seal(env, String(body.password))
       if (body.backup_password) {
         if (String(body.backup_password).length < 8) throw new Failure(422, '备份密码至少 8 位')
