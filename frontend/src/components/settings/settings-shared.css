@@ -1,0 +1,67 @@
+/* 设置页各卡片共用的样式（拆分自 views/Settings.vue，各卡以 <style scoped src> 引入，
+   保持与拆分前完全相同的视觉规则；卡片专属样式仍写在各卡自己的 style 块里） */
+
+/* ---------- 卡片标题 ---------- */
+.sh { display: flex; align-items: center; gap: 9px; margin: 0 0 6px; }
+.sh + :not(.desc) { margin-top: 10px; }
+.hi { display: inline-flex; width: 18px; height: 18px; flex-shrink: 0; color: var(--text-soft); }
+.desc { font-size: 13px; margin: 0 0 14px; line-height: 1.6; }
+.hint { font-size: 12.5px; margin: 8px 0 0; line-height: 1.6; }
+.hint.top { margin: 0 0 8px; }
+hr { border: none; border-top: 1px solid var(--border); margin: 18px 0; }
+.sect > label:first-of-type { margin-top: 8px; }
+
+/* ---------- 字段排布 ---------- */
+.actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.actions .btn span { display: inline-flex; }
+.file-btn { width: auto; margin: 0; color: var(--text); font-size: 14px; font-weight: 550; }
+.auto-w { width: auto; min-width: 110px; }
+.toggle-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+.inline-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 0; }
+
+/* ---------- 状态提示 ---------- */
+.msg { display: flex; align-items: flex-start; gap: 6px; margin: 12px 0 0; font-size: 13px; line-height: 1.5;
+  overflow-wrap: anywhere; }
+.msg.inline { margin: 0; align-items: center; }
+.msg.ok { color: var(--ok); }
+.msg.err { color: var(--late); }
+.msg.neutral { color: var(--text-soft); }
+.mi { display: inline-flex; width: 15px; height: 15px; flex-shrink: 0; margin-top: 2px; }
+.msg.inline .mi { margin-top: 0; }
+
+/* ---------- iOS 风格开关（label.switch > checkbox + 文本） ---------- */
+.switch { display: inline-flex; align-items: center; gap: 10px; margin: 0; width: auto; min-height: 40px;
+  font-size: 14px; font-weight: 500; color: var(--text); cursor: pointer; user-select: none; }
+.switch input { appearance: none; -webkit-appearance: none; position: relative; flex-shrink: 0;
+  width: 36px; height: 22px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 999px;
+  background: var(--border-strong); cursor: pointer; transition: background-color .2s var(--ease-out); }
+.switch input::before { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px;
+  border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25);
+  transition: transform .22s var(--ease-out); }
+.switch input:checked { background: var(--primary); }
+.switch input:checked::before { transform: translateX(14px); background: var(--on-primary); }
+.switch input:focus-visible { outline: none; box-shadow: var(--focus); }
+
+/* ---------- 列表（Token / 自动备份 / 恢复文件） ---------- */
+.item-list { list-style: none; padding: 0; margin: 12px 0 0; border: 1px solid var(--border);
+  border-radius: var(--radius-sm); overflow: hidden; }
+.item-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 9px 8px 9px 12px; font-size: 13px; }
+.item-list li + li { border-top: 1px solid var(--border); }
+.il-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.il-main b { font-weight: 550; overflow-wrap: anywhere; }
+.il-main .muted { font-size: 12px; overflow-wrap: anywhere; }
+.item-list .btn span { display: inline-flex; }
+
+/* ---------- 代码块 ---------- */
+.secret, .code { display: block; font-family: var(--mono); font-size: 12.5px; line-height: 1.55;
+  padding: 8px 10px; border-radius: var(--radius-xs); background: var(--surface-2); border: 1px solid var(--border);
+  color: var(--text); overflow-wrap: anywhere; word-break: break-all; }
+
+.tabular { font-variant-numeric: tabular-nums; }
+
+@media (max-width: 720px) {
+  .btn.sm { min-height: 40px; }
+  .btn.sm.icon { width: 40px; }
+  .actions .btn, .actions .file-btn { flex: 1 1 auto; }
+}
