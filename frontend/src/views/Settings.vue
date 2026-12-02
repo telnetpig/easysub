@@ -6,9 +6,9 @@
 
     <div class="set-grid">
       <AccountCard />
-      <AppearanceCard @currency-changed="ratesRef?.loadRates()" />
-      <RemindersCard />
       <SecurityCard />
+      <RemindersCard />
+      <AppearanceCard @currency-changed="ratesRef?.loadRates()" />
 
       <!-- 通知渠道配置（内嵌在设置页）。包一层边界：某个渠道面板万一渲染出错，
            只坏这一块并显示原因，不会像 debug13 / debug16 那样让整栏静默消失。 -->
@@ -16,11 +16,11 @@
         <ErrorBoundary><NotifyChannels /></ErrorBoundary>
       </div>
 
+      <WebdavBackupCard />
+      <CalendarCard />
       <BackupCard />
       <AdminBackupCard />
-      <WebdavBackupCard />
       <RatesCard ref="ratesRef" />
-      <CalendarCard />
       <VersionCard :sys="sys" />
       <SystemInfoCard :sys="sys" />
     </div>
@@ -58,7 +58,7 @@ onMounted(async () => {
 
 <style scoped>
 /* ---------- 布局：桌面两列卡片，通知渠道通栏 ---------- */
-.set-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.set-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
 .set-grid > .card, .set-grid > .span-all :deep(.card) { margin: 0; min-width: 0; }
 .span-all { grid-column: 1 / -1; min-width: 0; }
 

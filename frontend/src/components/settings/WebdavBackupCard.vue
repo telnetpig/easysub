@@ -1,6 +1,6 @@
 <template>
-  <!-- WebDAV 全量备份（D1 灾难恢复）：整行宽，位于数据备份与汇率之间（拆分自 views/Settings.vue，逻辑原样） -->
-  <section class="card sect span-all">
+  <!-- WebDAV 全量备份（D1 灾难恢复）：半宽卡，位于手动备份上方（拆分自 views/Settings.vue，逻辑原样） -->
+  <section class="card sect">
     <h3 class="sh"><span class="hi" v-html="icon('package')"></span>{{ t('webdav.title') }}</h3>
     <p class="muted desc">{{ t('webdav.tip') }}</p>
     <p v-if="!workerWeb" class="muted hint">{{ t('webdav.unavailable') }}</p>
@@ -20,7 +20,7 @@
         </label>
       </div>
       <p class="muted hint">{{ t('webdav.backupPasswordHint') }}</p>
-      <div class="actions">
+      <div class="actions dav-actions">
         <button class="btn ghost" :disabled="dav.busy" @click="saveDav"><span v-html="icon('check')"></span>{{ t('webdav.save') }}</button>
         <button class="btn ghost" :disabled="dav.busy" @click="testDav"><span v-html="icon('globe')"></span>{{ t('webdav.test') }}</button>
         <button class="btn ghost" :disabled="dav.busy" @click="backupNowDav"><span v-html="icon('package')"></span>{{ t('webdav.backupNow') }}</button>
@@ -138,5 +138,12 @@ onMounted(() => { if (workerWeb) loadDav() })
 .pwd-eye:hover { color: inherit; }
 .pwd-eye svg { width: 18px; height: 18px; }
 .dav-err { color: var(--danger, #c0392b); }
+/* 半宽卡内四个操作按钮并列一行（EDDY 定）：不换行、等宽均分、紧凑内边距 */
+.dav-actions { flex-wrap: nowrap; }
+.dav-actions .btn { flex: 1 1 0; min-width: 0; justify-content: center; padding-left: 6px; padding-right: 6px; font-size: 13px; white-space: nowrap; }
+@media (max-width: 720px) {
+  .dav-actions { flex-wrap: wrap; }
+  .dav-actions .btn { flex: 1 1 40%; }
+}
 .dav-file { display: flex; gap: 8px; align-items: center; cursor: pointer; }
 </style>
