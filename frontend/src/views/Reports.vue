@@ -27,19 +27,43 @@
       <div class="card stats">
         <div class="stat">
           <div class="stat-l">{{ t('reports.monthlyTotal') }}</div>
-          <div class="stat-v num"><small>{{ cur }}</small> {{ (insights.monthly_total || 0).toFixed(2) }}</div>
+          <button class="stat-v stat-btn num" type="button" :aria-expanded="drill === 'monthly'" :class="{ on: drill === 'monthly' }" @click="toggleDrill('monthly')"><span class="stat-val"><small>{{ cur }}</small> {{ (insights.monthly_total || 0).toFixed(2) }}</span><span class="stat-caret" :class="{ open: drill === 'monthly' }">▾</span></button>
         </div>
         <div class="stat">
           <div class="stat-l">{{ t('reports.yearlyTotal') }}</div>
-          <div class="stat-v num"><small>{{ cur }}</small> {{ ((insights.monthly_total || 0) * 12).toFixed(2) }}</div>
+          <button class="stat-v stat-btn num" type="button" :aria-expanded="drill === 'yearly'" :class="{ on: drill === 'yearly' }" @click="toggleDrill('yearly')"><span class="stat-val"><small>{{ cur }}</small> {{ ((insights.monthly_total || 0) * 12).toFixed(2) }}</span><span class="stat-caret" :class="{ open: drill === 'yearly' }">▾</span></button>
         </div>
         <div class="stat">
           <div class="stat-l">{{ t('reports.recurringSubs') }}</div>
-          <div class="stat-v num">{{ recurringCount }}</div>
+          <button class="stat-v stat-btn num" type="button" :aria-expanded="drill === 'recurring'" :class="{ on: drill === 'recurring' }" @click="toggleDrill('recurring')"><span class="stat-val">{{ recurringCount }}</span><span class="stat-caret" :class="{ open: drill === 'recurring' }">▾</span></button>
         </div>
         <div class="stat">
           <div class="stat-l">{{ t('reports.permanentTotal') }}</div>
-          <div class="stat-v num"><small>{{ cur }}</small> {{ (detail.one_time_total || 0).toFixed(2) }}</div>
+          <button class="stat-v stat-btn num" type="button" :aria-expanded="drill === 'onetime'" :class="{ on: drill === 'onetime' }" @click="toggleDrill('onetime')"><span class="stat-val"><small>{{ cur }}</small> {{ (detail.one_time_total || 0).toFixed(2) }}</span><span class="stat-caret" :class="{ open: drill === 'onetime' }">▾</span></button>
+        </div>
+      </div>
+
+      <!-- 统计明细面板：点上方金额展开对应订阅列表（推开下方内容，不遮挡），再点收起 -->
+      <div v-if="drill" class="card drill">
+        <div class="drill-head">
+          <span class="drill-sum num">{{ t('reports.drillCount', { n: drillRows.length }) }} · {{ drillLabel }} {{ cur }} {{ drillTotal }}</span>
+          <button class="btn ghost sm" type="button" @click="drill = null">{{ t('reports.collapse') }}</button>
+        </div>
+        <div class="ledger">
+          <RouterLink v-for="s in drillRows" :key="s.id" class="lr-row row-link" :to="'/subscriptions/' + s.id">
+            <SubIcon :icon="s.icon" :name="s.name" :size="32" />
+            <div class="lr-main">
+              <div class="lr-name">{{ s.name }}<span v-if="s.plan" class="lr-plan"> · {{ s.plan }}</span></div>
+              <div class="lr-sub">{{ catName(s.category_id) }}<template v-if="drill === 'onetime' && s.currency !== cur"> · {{ Number(s.amount).toFixed(2) }} {{ s.currency }}</template></div>
+              <div v-if="s.remark" class="lr-remark">{{ s.remark }}</div>
+            </div>
+            <div v-if="drill === 'onetime'" class="lr-side">
+              <div class="lr-amt num">{{ cur }} {{ (s.amount_in_base || 0).toFixed(2) }}</div>
+              <div class="lr-date num">{{ s.start_date }}</div>
+            </div>
+            <div v-else class="lr-amt num">{{ cur }} {{ drillAmt(s).toFixed(2) }}</div>
+          </RouterLink>
+          <div v-if="!drillRows.length" class="empty sm">{{ t('reports.empty') }}</div>
         </div>
       </div>
 
@@ -97,7 +121,7 @@
         <h3 class="sh"><span class="ico" v-html="icon('trending')"></span>{{ t('reports.ranking') }}</h3>
         <div class="ledger">
           <div v-for="(s, i) in ranking" :key="s.id" class="lr">
-            <div class="lr-row">
+            <RouterLink class="lr-row row-link" :to="'/subscriptions/' + s.id">
               <span class="lr-rank num">{{ i + 1 }}</span>
               <SubIcon :icon="s.icon" :name="s.name" :size="32" />
               <div class="lr-main">
@@ -109,7 +133,7 @@
                 {{ cur }} {{ (s.amount_in_base || 0).toFixed(2) }}
                 <small>{{ t('reports.monthly') }}</small>
               </div>
-            </div>
+            </RouterLink>
             <div class="lr-bar"><i :style="{ width: rankW(s) + '%' }"></i></div>
           </div>
           <div v-if="!ranking.length" class="empty sm">{{ t('reports.empty') }}</div>
@@ -120,7 +144,7 @@
         <div class="card">
           <h3 class="sh"><span class="ico" v-html="icon('clock')"></span>{{ t('reports.upcoming') }}</h3>
           <div class="ledger">
-            <div v-for="s in upcoming" :key="s.id" class="lr-row">
+            <RouterLink v-for="s in upcoming" :key="s.id" class="lr-row row-link" :to="'/subscriptions/' + s.id">
               <SubIcon :icon="s.icon" :name="s.name" :size="32" />
               <div class="lr-main">
                 <div class="lr-name">{{ s.name }}</div>
@@ -131,14 +155,14 @@
                 <div class="lr-amt num">{{ s.amount.toFixed(2) }} {{ s.currency }}</div>
                 <span class="tag num" :class="statusOf(s)">{{ s.next_renewal_date }}</span>
               </div>
-            </div>
+            </RouterLink>
             <div v-if="!upcoming.length" class="empty sm">{{ t('reports.empty') }}</div>
           </div>
         </div>
         <div class="card">
           <h3 class="sh"><span class="ico" v-html="icon('alert')"></span>{{ t('reports.expired') }}</h3>
           <div class="ledger">
-            <div v-for="s in expired" :key="s.id" class="lr-row">
+            <RouterLink v-for="s in expired" :key="s.id" class="lr-row row-link" :to="'/subscriptions/' + s.id">
               <SubIcon :icon="s.icon" :name="s.name" :size="32" />
               <div class="lr-main">
                 <div class="lr-name">{{ s.name }}</div>
@@ -149,7 +173,7 @@
                 <div class="lr-amt num">{{ s.amount.toFixed(2) }} {{ s.currency }}</div>
                 <span class="tag late num">{{ s.next_renewal_date }}</span>
               </div>
-            </div>
+            </RouterLink>
             <div v-if="!expired.length" class="empty sm">{{ t('reports.empty') }}</div>
           </div>
         </div>
@@ -158,7 +182,7 @@
       <div class="card">
         <h3 class="sh"><span class="ico" v-html="icon('package')"></span>{{ t('reports.oneTime') }}</h3>
         <div class="ledger">
-          <div v-for="s in oneTime" :key="s.id" class="lr-row">
+          <RouterLink v-for="s in oneTime" :key="s.id" class="lr-row row-link" :to="'/subscriptions/' + s.id">
             <SubIcon :icon="s.icon" :name="s.name" :size="32" />
             <div class="lr-main">
               <div class="lr-name">{{ s.name }}<span v-if="s.plan" class="lr-plan"> · {{ s.plan }}</span></div>
@@ -169,7 +193,7 @@
               <div class="lr-amt num">{{ s.amount.toFixed(2) }} {{ s.currency }}</div>
               <div class="lr-date num" :title="t('sub.startDate')">{{ s.start_date }}</div>
             </div>
-          </div>
+          </RouterLink>
           <div v-if="!oneTime.length" class="empty sm">{{ t('reports.empty') }}</div>
         </div>
       </div>
@@ -219,7 +243,7 @@
     <div v-else class="card">
       <h3 class="sh"><span class="ico" v-html="icon('wallet')"></span>{{ t('reports.recentPayments') }}</h3>
       <div class="ledger">
-        <div v-for="p in payments" :key="p.id + '-' + p.date" class="lr-row">
+        <component :is="p.subscription_id ? RouterLink : 'div'" v-for="p in payments" :key="p.id + '-' + p.date" class="lr-row" :class="{ 'row-link': p.subscription_id }" :to="p.subscription_id ? '/subscriptions/' + p.subscription_id : undefined">
           <SubIcon :icon="p.icon" :name="p.name" :size="32" />
           <div class="lr-main">
             <div class="lr-name">{{ p.name }}<span v-if="p.plan" class="lr-plan"> · {{ p.plan }}</span></div>
@@ -230,7 +254,7 @@
             <div class="lr-amt num">{{ p.amount.toFixed(2) }} {{ p.currency }}</div>
             <div class="lr-date num">{{ p.date }}</div>
           </div>
-        </div>
+        </component>
         <div v-if="!payments.length" class="empty sm">{{ t('reports.empty') }}</div>
       </div>
     </div>
@@ -239,6 +263,7 @@
 
 <script setup>
 import { computed, inject, onMounted, ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api from '../api'
 import { useAuth } from '../stores/auth'
@@ -297,6 +322,30 @@ function barW(b) { return Math.round((b.monthly / maxMonthly.value) * 100) }
 const maxRank = computed(() => Math.max(0.01, ...ranking.value.map((s) => s.amount_in_base || 0)))
 function rankW(s) { return Math.max(1, Math.round(((s.amount_in_base || 0) / maxRank.value) * 100)) }
 const recurringCount = computed(() => (detail.value.recurring || []).reduce((a, r) => a + r.count, 0))
+
+// 统计明细面板：monthly/yearly/recurring 共用 ranking（生效未归档周期订阅，自带月平摊、已按金额降序）；
+// onetime 用 one-time 列表按生效过滤（与永久购买总额口径一致）、按基准币金额降序。合计直接取被点的统计值，保证与上方数字对账；
+// monthly_total 为 null（有未换算币种）时回退为列表行求和。
+const drill = ref(null)
+let drillDataLoaded = false
+async function toggleDrill(kind) {
+  drill.value = drill.value === kind ? null : kind
+  if (drill.value && !drillDataLoaded) { drillDataLoaded = true; await loadInsights() }
+}
+const drillRows = computed(() => {
+  if (!drill.value) return []
+  if (drill.value === 'onetime') return oneTime.value.filter((s) => s.is_active).slice().sort((a, b) => (b.amount_in_base || 0) - (a.amount_in_base || 0))
+  return ranking.value
+})
+function drillAmt(s) { return drill.value === 'yearly' ? (s.amount_in_base || 0) * 12 : (s.amount_in_base || 0) }
+const drillLabel = computed(() => t('reports.' + { monthly: 'monthlyTotal', yearly: 'yearlyTotal', recurring: 'monthlyTotal', onetime: 'permanentTotal' }[drill.value] || 'monthlyTotal'))
+const drillTotal = computed(() => {
+  const rowSum = drillRows.value.reduce((a, s) => a + drillAmt(s), 0)
+  if (drill.value === 'onetime') return (detail.value.one_time_total || 0).toFixed(2)
+  const m = insights.value.monthly_total
+  const base = m == null ? rowSum : (drill.value === 'yearly' ? m * 12 : m)
+  return base.toFixed(2)
+})
 
 async function loadOverview() {
   // onCacheRefresh：命中网页缓存时先用缓存渲染，后台刷新出新数据时按接口逐个重新套用
@@ -373,6 +422,19 @@ onMounted(async () => {
 .stat-v { font-size: 24px; font-weight: 650; letter-spacing: -.02em; margin-top: 4px; white-space: nowrap;
   overflow: hidden; text-overflow: ellipsis; }
 .stat-v small { font-size: 13px; font-weight: 550; color: var(--text-soft); letter-spacing: 0; }
+.stat-btn { background: none; border: none; font-family: inherit; color: inherit; cursor: pointer; text-align: left;
+  display: flex; align-items: center; gap: 7px; width: 100%; }
+.stat-btn:hover .stat-val { text-decoration: underline; text-underline-offset: 3px; }
+.stat-btn.on { color: var(--primary); }
+.stat-val { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.stat-caret { font-size: 11px; color: var(--text-soft); flex-shrink: 0; transition: transform .2s; }
+.stat-caret.open { transform: rotate(180deg); }
+
+/* ---------- 统计明细面板 ---------- */
+.drill { margin-top: 16px; }
+.drill-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+.drill-sum { font-size: 13.5px; font-weight: 600; color: var(--text-soft); }
+.row-link { color: inherit; text-decoration: none; cursor: pointer; }
 
 /* ---------- 环形图 ---------- */
 .donut-wrap { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }

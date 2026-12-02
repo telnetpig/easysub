@@ -157,7 +157,7 @@ const zh = {
     category: '分类', monthly: '月平摊支出', percent: '占比', total: '月平摊支出合计', empty: '暂无数据',
     exportCsv: '导出 CSV', monthlyTotal: '每月平摊合计', yearlyTotal: '每年平摊合计', byCategory: '分类平摊支出占比', spendTrend: '支出平摊概览',
     recurringSubs: '循环订阅', permanentBuy: '永久购买', count: '数量', amount: '金额', date: '日期', type: '类型',
-    permanentTotal: '永久购买总额', recurringMonthly: '循环订阅月平摊支出', monthlySum: '月平摊总支出', donutMonthly: '月支出', noData: '暂无可视化数据'
+    permanentTotal: '永久购买总额', recurringMonthly: '循环订阅月平摊支出', monthlySum: '月平摊总支出', donutMonthly: '月支出', noData: '暂无可视化数据', drillCount: '共 {n} 个', collapse: '收起'
   },
   settings: { themeAuto: '跟随系统',
     title: '设置', language: '语言', theme: '主题', baseCurrency: '基准货币', telegram: 'Telegram 通知',
@@ -381,7 +381,7 @@ const en = {
     category: 'Category', monthly: 'Amortized Monthly', percent: 'Share', total: 'Amortized Monthly Total', empty: 'No data',
     exportCsv: 'Export CSV', monthlyTotal: 'Monthly Amortized Total', yearlyTotal: 'Yearly Amortized Total', byCategory: 'Amortized Spend by Category', spendTrend: 'Amortized Spend Overview',
     recurringSubs: 'Recurring', permanentBuy: 'Permanent', count: 'Count', amount: 'Amount', date: 'Date', type: 'Type',
-    permanentTotal: 'Permanent total', recurringMonthly: 'Recurring Amortized Monthly', monthlySum: 'Total Amortized Monthly', donutMonthly: 'Monthly', noData: 'No chart data'
+    permanentTotal: 'Permanent total', recurringMonthly: 'Recurring Amortized Monthly', monthlySum: 'Total Amortized Monthly', donutMonthly: 'Monthly', noData: 'No chart data', drillCount: '{n} total', collapse: 'Collapse'
   },
   settings: { themeAuto: 'Auto',
     title: 'Settings', language: 'Language', theme: 'Theme', baseCurrency: 'Base currency', telegram: 'Telegram',
@@ -605,7 +605,7 @@ const ru = {
     category: 'Категория', monthly: 'Амортиз. в месяц', percent: 'Доля', total: 'Амортиз. итого в месяц', empty: 'Нет данных',
     exportCsv: 'Экспорт CSV', monthlyTotal: 'Амортиз. итого в месяц', yearlyTotal: 'Амортиз. итого в год', byCategory: 'Амортиз. расходы по категориям', spendTrend: 'Обзор амортиз. расходов',
     recurringSubs: 'Регулярные', permanentBuy: 'Покупки', count: 'Кол-во', amount: 'Сумма', date: 'Дата', type: 'Тип',
-    permanentTotal: 'Сумма покупок', recurringMonthly: 'Регулярные амортиз. в месяц', monthlySum: 'Итого амортиз. в месяц', donutMonthly: 'В месяц', noData: 'Нет данных для графика'
+    permanentTotal: 'Сумма покупок', recurringMonthly: 'Регулярные амортиз. в месяц', monthlySum: 'Итого амортиз. в месяц', donutMonthly: 'В месяц', noData: 'Нет данных для графика', drillCount: 'Всего: {n}', collapse: 'Свернуть'
   },
   settings: { themeAuto: 'Авто',
     title: 'Настройки', language: 'Язык', theme: 'Тема', baseCurrency: 'Базовая валюта', telegram: 'Telegram',
