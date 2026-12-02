@@ -24,6 +24,8 @@ const api = apiModule.default
 
 const read = (file) => fs.readFileSync(new URL(file, import.meta.url), 'utf8')
 const formSource = read('../components/SubscriptionForm.vue')
+// 「分类与商家」弹窗已随拆分搬到 CategoryPickerDialog.vue，弹窗相关的源码断言改读该文件（断言内容不变）
+const pickerSource = read('../components/CategoryPickerDialog.vue')
 
 // 假传输层：只处理 POST /api/categories，记录请求以便断言 body 与次数
 const postCalls = []
@@ -58,33 +60,33 @@ test('a persistent category row under the name/icon area shows the current categ
 })
 
 test('a categories load failure surfaces a retry on the category row and inside the dialog', () => {
-  const occurrences = formSource.split("refState.categories === 'err'").length - 1
+  const occurrences = (formSource + pickerSource).split("refState.categories === 'err'").length - 1
   assert.ok(occurrences >= 2, 'categories retry must appear both on the row and at the top of the dialog')
-  assert.ok(formSource.includes("@click=\"retryRef('categories')\""), 'retry reloads only categories')
+  assert.ok((formSource + pickerSource).includes("@click=\"retryRef('categories')\""), 'retry reloads only categories')
 })
 
 /* ---------- 二、弹窗「分类与商家」（源码断言） ---------- */
 
 test('group headers wire 选此分类 (only when matched) and the fold toggle; the grid is gated', () => {
-  assert.ok(formSource.includes('class="lib-group-head"'), 'group header becomes a row')
-  assert.ok(formSource.includes('v-if="categoryIdForGroup(g)"'), '选此分类 shows only when the group matches a user category')
-  assert.ok(formSource.includes("@click=\"pickCategory(g)\""), 'header button picks the category')
-  assert.ok(formSource.includes("t('sub.pickCategory')"))
-  assert.ok(formSource.includes("groupShown(g) ? t('sub.foldServices') : t('sub.moreServices')"), 'toggle label flips between 更多商家 and 折叠商家')
-  assert.ok(formSource.includes('v-if="groupShown(g)" class="svc-grid"'), 'merchant grid renders only when the group is shown')
-  assert.ok(formSource.includes("@click=\"pickFromBrowser(s)\""), 'picking a merchant keeps its existing behaviour')
+  assert.ok(pickerSource.includes('class="lib-group-head"'), 'group header becomes a row')
+  assert.ok(pickerSource.includes('v-if="categoryIdForGroup(g)"'), '选此分类 shows only when the group matches a user category')
+  assert.ok(pickerSource.includes("@click=\"pickCategory(g)\""), 'header button picks the category')
+  assert.ok(pickerSource.includes("t('sub.pickCategory')"))
+  assert.ok(pickerSource.includes("groupShown(g) ? t('sub.foldServices') : t('sub.moreServices')"), 'toggle label flips between 更多商家 and 折叠商家')
+  assert.ok(pickerSource.includes('v-if="groupShown(g)" class="svc-grid"'), 'merchant grid renders only when the group is shown')
+  assert.ok(pickerSource.includes("@click=\"pickFromBrowser(s)\""), 'picking a merchant keeps its existing behaviour')
 })
 
 test('the sticky bar wires 新建分类 input state, 不分类, and resets on open', () => {
-  assert.ok(formSource.includes('class="browser-bar"'), 'sticky bottom bar must exist')
-  assert.ok(formSource.includes("t('sub.newCategory')"), 'bar offers 新建分类')
-  assert.ok(formSource.includes("t('sub.noCategory')"), 'bar offers 不分类')
-  assert.ok(formSource.includes('@click="pickNoCategory"'), '不分类 clears the category')
-  assert.ok(formSource.includes("t('common.confirm')") && formSource.includes("t('common.cancel')"), 'input state reuses the shared confirm/cancel labels')
-  assert.ok(formSource.includes('@keyup.enter="confirmNewCategory"'), 'enter confirms the new category')
-  const openBrowser = formSource.slice(formSource.indexOf('function openBrowser'), formSource.indexOf('// 分组商家默认折叠'))
+  assert.ok(pickerSource.includes('class="browser-bar"'), 'sticky bottom bar must exist')
+  assert.ok(pickerSource.includes("t('sub.newCategory')"), 'bar offers 新建分类')
+  assert.ok(pickerSource.includes("t('sub.noCategory')"), 'bar offers 不分类')
+  assert.ok(pickerSource.includes('@click="pickNoCategory"'), '不分类 clears the category')
+  assert.ok(pickerSource.includes("t('common.confirm')") && pickerSource.includes("t('common.cancel')"), 'input state reuses the shared confirm/cancel labels')
+  assert.ok(pickerSource.includes('@keyup.enter="confirmNewCategory"'), 'enter confirms the new category')
+  const openBrowser = pickerSource.slice(pickerSource.indexOf('function openBrowser'), pickerSource.indexOf('// 分组商家默认折叠'))
   assert.ok(openBrowser.includes("catBarMode.value = 'default'"), 'opening the dialog resets the bar to its default state')
-  const confirm = formSource.slice(formSource.indexOf('async function confirmNewCategory'), formSource.indexOf('const groupedLib'))
+  const confirm = pickerSource.slice(pickerSource.indexOf('async function confirmNewCategory'), pickerSource.indexOf('const groupedLib'))
   assert.ok(confirm.includes('createCategory(api, categories.value, newCatName.value)'), 'confirm goes through the shared create helper')
   assert.ok(confirm.includes('if (res.created) categories.value.push(res.category)'), 'a created category is appended locally; a duplicate is not')
   assert.ok(confirm.includes("toast("), 'creation failure reports via the form toast and stays in the dialog')
@@ -195,26 +197,26 @@ test('unmatchedCategories with an unloaded library lists everything (graceful fa
 /* ---------- 二、底部行与删除分类（源码断言） ---------- */
 
 test('the dialog lists unmatched user categories between the groups and the sticky bar', () => {
-  assert.ok(formSource.includes('const ownCategories = computed('), 'bottom rows derive from unmatchedCategories')
-  assert.ok(formSource.includes('unmatchedCategories('), 'the pure helper is used')
-  assert.ok(formSource.includes('v-for="c in ownCategories"'), 'rows render for every unmatched category')
-  assert.ok(formSource.includes('@click="pickOwnCategory(c)"'), 'a row picks its category directly by id')
-  assert.ok(formSource.includes('form.category_id === c.id') && formSource.includes("t('sub.current')"), 'the current category carries a ✓ 当前 marker')
-  const groupsAt = formSource.indexOf('v-for="g in groupedLib"')
-  const ownAt = formSource.indexOf('v-for="c in ownCategories"')
-  const barAt = formSource.indexOf('class="browser-bar"')
+  assert.ok(pickerSource.includes('const ownCategories = computed('), 'bottom rows derive from unmatchedCategories')
+  assert.ok(pickerSource.includes('unmatchedCategories('), 'the pure helper is used')
+  assert.ok(pickerSource.includes('v-for="c in ownCategories"'), 'rows render for every unmatched category')
+  assert.ok(pickerSource.includes('@click="pickOwnCategory(c)"'), 'a row picks its category directly by id')
+  assert.ok(pickerSource.includes('form.category_id === c.id') && pickerSource.includes("t('sub.current')"), 'the current category carries a ✓ 当前 marker')
+  const groupsAt = pickerSource.indexOf('v-for="g in groupedLib"')
+  const ownAt = pickerSource.indexOf('v-for="c in ownCategories"')
+  const barAt = pickerSource.indexOf('class="browser-bar"')
   assert.ok(groupsAt < ownAt && ownAt < barAt, 'rows sit between the groups and the sticky bar')
 })
 
 test('category deletion is desktop-only, confirmed with password re-verification, and wired to the API', () => {
-  assert.ok(formSource.includes('v-if="workerWeb && categoryIdForGroup(g)"'), 'group delete shows only on desktop web and only when the group matches a category')
-  assert.ok(formSource.includes('@click="askDeleteGroupCategory(g)"'), 'group delete asks for confirmation first')
-  assert.ok(formSource.includes('@click="askDeleteCategory(c)"'), 'own-row delete asks for confirmation first')
-  assert.ok(formSource.includes("t('sub.deleteCategoryConfirm', { name: delCatTarget.name })"), 'the confirm dialog names the category and the consequences')
-  assert.ok(formSource.includes("t('sub.deleteConfirm')"), 'confirm button uses the danger label')
-  assert.ok(formSource.includes('await api.delete(`/api/categories/${id}`, { data: { password: delCatPwd.value } })'), 'delete goes to the desktop API with the re-verified login password')
-  assert.ok(formSource.includes('if (form.value.category_id === id) form.value.category_id = null'), 'deleting the selected category clears the form selection')
-  assert.ok(formSource.includes('categories.value = categories.value.filter((c) => c.id !== id)'), 'a successful delete removes the category locally; the dialog stays open')
+  assert.ok(pickerSource.includes('v-if="workerWeb && categoryIdForGroup(g)"'), 'group delete shows only on desktop web and only when the group matches a category')
+  assert.ok(pickerSource.includes('@click="askDeleteGroupCategory(g)"'), 'group delete asks for confirmation first')
+  assert.ok(pickerSource.includes('@click="askDeleteCategory(c)"'), 'own-row delete asks for confirmation first')
+  assert.ok(pickerSource.includes("t('sub.deleteCategoryConfirm', { name: delCatTarget.name })"), 'the confirm dialog names the category and the consequences')
+  assert.ok(pickerSource.includes("t('sub.deleteConfirm')"), 'confirm button uses the danger label')
+  assert.ok(pickerSource.includes('await api.delete(`/api/categories/${id}`, { data: { password: delCatPwd.value } })'), 'delete goes to the desktop API with the re-verified login password')
+  assert.ok(pickerSource.includes('if (form.value.category_id === id) form.value.category_id = null'), 'deleting the selected category clears the form selection')
+  assert.ok(pickerSource.includes('categories.value = categories.value.filter((c) => c.id !== id)'), 'a successful delete removes the category locally; the dialog stays open')
 })
 
 test('desktop detail page: the not-found line is an independent condition, not a truncated else-if', () => {

@@ -268,69 +268,10 @@
     <!-- 保存时新归档的确认框（防误归档，挂在表单弹窗之上） -->
     <SubscriptionArchiveDialog ref="archiveDlg" />
 
-    <!-- 分类与商家：选分类（分组标题行）或选商家（展开后点商家），底部吸底栏可新建分类 / 不分类 -->
-    <BaseModal v-if="showBrowser" mask-class="browser" @close="showBrowser = false" v-slot="{ titleId }">
-        <div class="browser-head">
-          <h3 :id="titleId" style="margin:0">{{ t('sub.browseTitle') }}</h3>
-          <button class="btn ghost sm" @click="showBrowser = false">{{ t('common.close') }}</button>
-        </div>
-        <p class="muted" style="font-size:13px;margin-top:0">{{ t('sub.pickHint') }}</p>
-        <input v-model="browserQ" type="search" :aria-label="t('sub.searchPh')" :placeholder="t('sub.searchPh')" style="margin-bottom:12px" />
-        <button v-if="refState.categories === 'err'" type="button" class="ref-retry" @click="retryRef('categories')">{{ t('common.loadFailedRetry') }}</button>
-        <p v-if="iconLibState === 'loading'" class="muted" role="status">{{ t('common.loading') }}</p>
-        <button v-else-if="iconLibState === 'err'" type="button" class="ref-retry" @click="retryIconLib">{{ t('common.loadFailedRetry') }}</button>
-        <div v-for="g in groupedLib" :key="g.key" class="lib-group">
-          <div class="lib-group-head">
-            <span class="lib-group-t">{{ g.label }}</span>
-            <span class="lib-group-actions">
-              <button v-if="categoryIdForGroup(g)" type="button" class="btn ghost sm" @click="pickCategory(g)">{{ t('sub.pickCategory') }}</button>
-              <button v-if="workerWeb && categoryIdForGroup(g)" type="button" class="btn ghost sm del-cat-btn" @click="askDeleteGroupCategory(g)">{{ t('sub.deleteCategory') }}</button>
-              <button type="button" class="btn ghost sm" @click="toggleGroup(g.key)">{{ groupShown(g) ? t('sub.foldServices') : t('sub.moreServices') }}</button>
-            </span>
-          </div>
-          <div v-if="groupShown(g)" class="svc-grid">
-            <button v-for="s in g.items" :key="s.slug" class="svc" @click="pickFromBrowser(s)">
-              <img :src="s.icon" alt="" class="svc-ico" loading="lazy" decoding="async" /> <span>{{ s.name }}</span>
-            </button>
-          </div>
-        </div>
-        <!-- 没有服务库分组能匹配到的用户分类（自建 / 改名）：逐行列在全部分组之后，可直接选 -->
-        <template v-if="iconLibState !== 'loading'">
-          <div v-for="c in ownCategories" :key="'cat-' + c.id" class="lib-group">
-            <div class="lib-group-head">
-              <span class="lib-group-t">{{ c.icon }} {{ c.name }} <span v-if="form.category_id === c.id" class="cat-current">✓ {{ t('sub.current') }}</span></span>
-              <span class="lib-group-actions">
-                <button type="button" class="btn ghost sm" @click="pickOwnCategory(c)">{{ t('sub.pickCategory') }}</button>
-                <button v-if="workerWeb" type="button" class="btn ghost sm del-cat-btn" @click="askDeleteCategory(c)">{{ t('sub.deleteCategory') }}</button>
-              </span>
-            </div>
-          </div>
-        </template>
-        <p v-if="!groupedLib.length && !ownCategories.length && iconLibState === 'ok'" class="muted">{{ t('reports.empty') }}</p>
-        <!-- 吸底栏：不随上方列表滚动 -->
-        <div class="browser-bar">
-          <template v-if="catBarMode === 'default'">
-            <button type="button" class="btn ghost sm" @click="startNewCategory">＋{{ t('sub.newCategory') }}</button>
-            <button type="button" class="btn ghost sm" @click="pickNoCategory">{{ t('sub.noCategory') }}</button>
-          </template>
-          <template v-else>
-            <input v-model="newCatName" :aria-label="t('sub.newCategory')" :placeholder="t('sub.newCategory')" @keyup.enter="confirmNewCategory" style="flex:1" />
-            <button type="button" class="btn sm" :disabled="creatingCat" @click="confirmNewCategory">{{ t('common.confirm') }}</button>
-            <button type="button" class="btn ghost sm" @click="cancelNewCategory">{{ t('common.cancel') }}</button>
-          </template>
-        </div>
-    </BaseModal>
-
-    <!-- 删除分类二次确认（仅桌面网页版有删除入口）：桌面删除接口要求复验登录密码，与删订阅 / 删付款记录一致 -->
-    <BaseModal v-if="delCatTarget" style="width:420px" @close="closeDeleteCategory" v-slot="{ titleId }">
-      <h3 :id="titleId" style="margin:0">{{ t('sub.deleteCategory') }}</h3>
-      <p style="font-size:14px;line-height:1.6">{{ t('sub.deleteCategoryConfirm', { name: delCatTarget.name }) }}</p>
-      <input v-model="delCatPwd" type="password" autocomplete="current-password" :aria-label="t('sub.pwdPh')" :placeholder="t('sub.pwdPh')" @keyup.enter="confirmDeleteCategory" />
-      <div class="row" style="justify-content:flex-end;margin-top:16px">
-        <button type="button" class="btn ghost" @click="closeDeleteCategory">{{ t('common.cancel') }}</button>
-        <button type="button" class="btn danger" :disabled="deletingCat || !delCatPwd" @click="confirmDeleteCategory">{{ t('sub.deleteConfirm') }}</button>
-      </div>
-    </BaseModal>
+    <CategoryPickerDialog ref="picker" :form="form" :categories="categories" :icon-lib="iconLib"
+         :icon-lib-state="iconLibState" :ref-state="refState" :retry-ref="retryRef"
+         @update:categories="categories = $event" @pick-service="pickService"
+         @ensure-icon-lib="ensureIconLib" @retry-icon-lib="retryIconLib" @notify="toast" />
 
     <div class="toast-wrap" role="status" aria-live="polite">
       <div v-for="tst in toasts" :key="tst.id" class="toast" :class="tst.type"
@@ -349,7 +290,8 @@ import { icon } from '../icons'
 import SubIcon from './SubIcon.vue'
 import BaseModal from './BaseModal.vue'
 import SubscriptionArchiveDialog from './SubscriptionArchiveDialog.vue'
-import { findCategoryByKey, groupItemsVisible, createCategory, unmatchedCategories } from '../category-picker.js'
+import CategoryPickerDialog from './CategoryPickerDialog.vue'
+import { findCategoryByKey } from '../category-picker.js'
 import { paymentName, currencyName } from '../android-preview/display-names.js'
 
 const { t, locale } = useI18n()
@@ -357,6 +299,7 @@ const emit = defineEmits(['saved'])
 const androidPreview = inject('preview', null)
 const showForm = ref(false)
 const archiveDlg = ref(null)
+const picker = ref(null)
 
 // 参考数据由组件自加载：首次打开时拉取，仪表盘与订阅管理页共用同一组件。
 // 四样轻选项各自独立加载、独立成败：一项失败只影响自己的控件并可单独重试，不连累其他项；
@@ -433,9 +376,6 @@ const bundleMode = ref('none')
 const newBundleName = ref('')
 function formSnapshot() { return JSON.stringify({ form: form.value, bundleMode: bundleMode.value, newBundleName: newBundleName.value, newMember: newMember.value, iconUrl: iconUrl.value }) }
 const suggestions = ref([])
-
-const showBrowser = ref(false)
-const browserQ = ref('')
 
 function blank() {
   return {
@@ -529,94 +469,9 @@ function closeSuggest(e) {
 }
 
 function openBrowser() {
-  ensureIconLib(); browserQ.value = ''
-  catBarMode.value = 'default'; newCatName.value = '' // 每次打开弹窗，吸底栏回到默认状态
-  showBrowser.value = true
+  ensureIconLib()
+  picker.value?.openBrowser()
 }
-
-// 分组商家默认折叠：展开状态按组 key 记在会话内（不持久化）；搜索时含命中商家的分组强制展开
-const expandedGroups = ref(new Set())
-function toggleGroup(key) {
-  const s = new Set(expandedGroups.value)
-  if (s.has(key)) s.delete(key); else s.add(key)
-  expandedGroups.value = s
-}
-function groupShown(g) { return groupItemsVisible(expandedGroups.value, g.key, browserQ.value) }
-function categoryIdForGroup(g) { return findCategoryByKey(categories.value, g.key) }
-// 「选此分类」：只写分类，不动名称/图标/网址
-function pickCategory(g) {
-  const cid = categoryIdForGroup(g)
-  if (!cid) return
-  form.value.category_id = cid
-  showBrowser.value = false
-}
-function pickNoCategory() { form.value.category_id = null; showBrowser.value = false }
-// 底部自建分类行：直接按 id 选，不经服务库匹配
-function pickOwnCategory(c) { form.value.category_id = c.id; showBrowser.value = false }
-
-// 删除分类（仅桌面网页版显示入口）：二次确认后 DELETE；成功才从本地列表移除，弹窗保持打开
-const delCatTarget = ref(null)
-const delCatPwd = ref('')
-const deletingCat = ref(false)
-function askDeleteCategory(c) { delCatTarget.value = c; delCatPwd.value = '' }
-function askDeleteGroupCategory(g) {
-  const cid = categoryIdForGroup(g)
-  const c = categories.value.find((x) => x.id === cid)
-  if (c) askDeleteCategory(c)
-}
-function closeDeleteCategory() { delCatTarget.value = null; delCatPwd.value = '' }
-async function confirmDeleteCategory() {
-  if (!delCatTarget.value || deletingCat.value || !delCatPwd.value) return
-  deletingCat.value = true
-  try {
-    const id = delCatTarget.value.id
-    await api.delete(`/api/categories/${id}`, { data: { password: delCatPwd.value } })
-    categories.value = categories.value.filter((c) => c.id !== id)
-    if (form.value.category_id === id) form.value.category_id = null
-    closeDeleteCategory()
-  } catch (e) {
-    toast(e.response?.data?.detail || e.message || 'Error', 'err') // 失败：分类保留，留在弹窗里
-  } finally { deletingCat.value = false }
-}
-
-// 吸底栏新建分类：默认栏 <-> 输入状态原地切换
-const catBarMode = ref('default')
-const newCatName = ref('')
-const creatingCat = ref(false)
-function startNewCategory() { newCatName.value = ''; catBarMode.value = 'input' }
-function cancelNewCategory() { catBarMode.value = 'default'; newCatName.value = '' }
-async function confirmNewCategory() {
-  if (creatingCat.value) return
-  if (!newCatName.value.trim()) return // 名字为空不提交
-  creatingCat.value = true
-  try {
-    const res = await createCategory(api, categories.value, newCatName.value)
-    if (!res) return
-    if (res.created) categories.value.push(res.category) // 重名时 res.category 是已有分类，不重复追加
-    form.value.category_id = res.category.id
-    showBrowser.value = false
-  } catch (e) {
-    toast(e.response?.data?.detail || e.message || 'Error', 'err') // 留在输入状态可重试
-  } finally { creatingCat.value = false }
-}
-const groupedLib = computed(() => {
-  const q = browserQ.value.toLowerCase().trim()
-  const groups = new Map()
-  for (const s of iconLib.value) {
-    if (q && !s.name.toLowerCase().includes(q)) continue
-    const key = s.category || 'other'
-    if (!groups.has(key)) groups.set(key, { key, label: s.category_label || key, items: [] })
-    groups.get(key).items.push(s)
-  }
-  return [...groups.values()]
-})
-function pickFromBrowser(s) { pickService(s); showBrowser.value = false }
-// 没有任何服务库分组能匹配到的用户分类（自建 / 改名）：列在全部分组之后；匹配宇宙取服务库全部 key，与搜索过滤无关
-const ownCategories = computed(() => unmatchedCategories(
-  categories.value,
-  [...new Set(iconLib.value.map((s) => s.category || 'other'))],
-  browserQ.value
-))
 
 function addMember() {
   const v = newMember.value.trim()
@@ -732,26 +587,4 @@ defineExpose({ openNew, openEdit })
 .cat-name { color: var(--text); }
 .cat-btn { margin-left: auto; }
 
-/* ---------- 服务库 ---------- */
-.browser .modal { width: 620px; }
-.browser-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
-.lib-group { margin-bottom: 16px; }
-.lib-group-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-.lib-group-t { font-size: 13px; font-weight: 600; color: var(--text-soft); }
-.lib-group-actions { display: inline-flex; gap: 6px; flex-shrink: 0; }
-.cat-current { color: var(--primary); font-size: 12px; font-weight: 600; margin-left: 6px; }
-.del-cat-btn { color: var(--late); }
-.browser-bar { position: sticky; bottom: 0; display: flex; align-items: center; gap: 8px;
-  margin-top: 14px; padding: 12px 0 2px; background: var(--surface); border-top: 1px solid var(--border); }
-.svc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-.svc { display: flex; align-items: center; gap: 9px; padding: 8px 10px; min-height: 42px; border: 1px solid var(--border);
-  border-radius: var(--radius-sm); background: var(--surface); cursor: pointer; font: inherit; font-size: 13.5px;
-  color: var(--text); text-align: left; transition: border-color .12s, background-color .12s, transform .12s; }
-.svc:hover { border-color: var(--border-strong); background: var(--surface-2); transform: translateY(-1px); }
-.svc-ico { width: 22px; height: 22px; border-radius: 5px; object-fit: contain; flex-shrink: 0; }
-.svc span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-@media (max-width: 720px) {
-  .svc-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
-}
 </style>
