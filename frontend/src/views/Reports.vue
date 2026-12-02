@@ -211,9 +211,26 @@
             <table>
               <thead><tr><th>{{ t('reports.category') }}</th><th class="r">{{ t('reports.count') }}</th><th class="r">{{ t('reports.monthly') }}</th></tr></thead>
               <tbody>
-                <tr v-for="r in detail.recurring" :key="r.category">
-                  <td>{{ r.category }}</td><td class="r">{{ r.count }}</td><td class="r">{{ cur }} {{ r.monthly.toFixed(2) }}</td>
-                </tr>
+                <template v-for="r in detail.recurring" :key="r.category">
+                  <tr class="cat-row" @click="toggleCat('recurring', r.category)">
+                    <td>{{ r.category }}<span class="stat-caret" :class="{ open: expandedCat.recurring === r.category }">▾</span></td><td class="r">{{ r.count }}</td><td class="r">{{ cur }} {{ r.monthly.toFixed(2) }}</td>
+                  </tr>
+                  <tr v-if="expandedCat.recurring === r.category" class="cat-exp">
+                    <td colspan="3">
+                      <div class="ledger">
+                        <RouterLink v-for="s in catRows('recurring', r.category)" :key="s.id" class="lr-row row-link" :to="'/subscriptions/' + s.id">
+                          <SubIcon :icon="s.icon" :name="s.name" :size="32" />
+                          <div class="lr-main">
+                            <div class="lr-name">{{ s.name }}<span v-if="s.plan" class="lr-plan"> · {{ s.plan }}</span></div>
+                            <div v-if="s.remark" class="lr-remark">{{ s.remark }}</div>
+                          </div>
+                          <div class="lr-amt num">{{ cur }} {{ (s.amount_in_base || 0).toFixed(2) }}</div>
+                        </RouterLink>
+                        <div v-if="!catRows('recurring', r.category).length" class="empty sm">{{ t('reports.empty') }}</div>
+                      </div>
+                    </td>
+                  </tr>
+                </template>
                 <tr v-if="!detail.recurring?.length"><td colspan="3" class="muted">{{ t('reports.empty') }}</td></tr>
               </tbody>
             </table>
@@ -228,9 +245,29 @@
             <table>
               <thead><tr><th>{{ t('reports.category') }}</th><th class="r">{{ t('reports.count') }}</th><th class="r">{{ t('reports.amount') }}</th></tr></thead>
               <tbody>
-                <tr v-for="r in detail.one_time" :key="r.category">
-                  <td>{{ r.category }}</td><td class="r">{{ r.count }}</td><td class="r">{{ cur }} {{ r.total.toFixed(2) }}</td>
-                </tr>
+                <template v-for="r in detail.one_time" :key="r.category">
+                  <tr class="cat-row" @click="toggleCat('onetime', r.category)">
+                    <td>{{ r.category }}<span class="stat-caret" :class="{ open: expandedCat.onetime === r.category }">▾</span></td><td class="r">{{ r.count }}</td><td class="r">{{ cur }} {{ r.total.toFixed(2) }}</td>
+                  </tr>
+                  <tr v-if="expandedCat.onetime === r.category" class="cat-exp">
+                    <td colspan="3">
+                      <div class="ledger">
+                        <RouterLink v-for="s in catRows('onetime', r.category)" :key="s.id" class="lr-row row-link" :to="'/subscriptions/' + s.id">
+                          <SubIcon :icon="s.icon" :name="s.name" :size="32" />
+                          <div class="lr-main">
+                            <div class="lr-name">{{ s.name }}<span v-if="s.plan" class="lr-plan"> · {{ s.plan }}</span></div>
+                            <div v-if="s.remark" class="lr-remark">{{ s.remark }}</div>
+                          </div>
+                          <div class="lr-side">
+                            <div class="lr-amt num">{{ cur }} {{ (s.amount_in_base || 0).toFixed(2) }}</div>
+                            <div class="lr-date num">{{ s.start_date }}</div>
+                          </div>
+                        </RouterLink>
+                        <div v-if="!catRows('onetime', r.category).length" class="empty sm">{{ t('reports.empty') }}</div>
+                      </div>
+                    </td>
+                  </tr>
+                </template>
                 <tr v-if="!detail.one_time?.length"><td colspan="3" class="muted">{{ t('reports.empty') }}</td></tr>
               </tbody>
             </table>
@@ -347,6 +384,19 @@ const drillTotal = computed(() => {
   return base.toFixed(2)
 })
 
+// 分类明细展开：按服务端分组口径（分类名，缺失时固定回退串）把 ranking / one-time 行对回各分类行，
+// 保证展开条数与分类行「数量」一致；数据与总览面板共用同一批接口，第一次展开时才加载。
+const expandedCat = ref({ recurring: null, onetime: null })
+async function toggleCat(type, category) {
+  expandedCat.value[type] = expandedCat.value[type] === category ? null : category
+  if (expandedCat.value[type] && !drillDataLoaded) { drillDataLoaded = true; await loadInsights() }
+}
+const serverCatName = (s) => cats.value.find((c) => c.id === s.category_id)?.name || '未分类 / Uncategorized'
+function catRows(type, category) {
+  const src = type === 'recurring' ? ranking.value : oneTime.value.filter((s) => s.is_active).slice().sort((a, b) => (b.amount_in_base || 0) - (a.amount_in_base || 0))
+  return src.filter((s) => serverCatName(s) === category)
+}
+
 async function loadOverview() {
   // onCacheRefresh：命中网页缓存时先用缓存渲染，后台刷新出新数据时按接口逐个重新套用
   const [ins, det] = await Promise.all([
@@ -435,6 +485,13 @@ onMounted(async () => {
 .drill-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
 .drill-sum { font-size: 13.5px; font-weight: 600; color: var(--text-soft); }
 .row-link { color: inherit; text-decoration: none; cursor: pointer; }
+
+/* ---------- 分类明细展开 ---------- */
+.cat-row { cursor: pointer; }
+.cat-row:hover { background: var(--surface-2); }
+.cat-row .stat-caret { display: inline-block; margin-left: 5px; }
+.cat-exp > td { padding: 0 10px; }
+.cat-exp .lr-row:last-child { border-bottom: none; }
 
 /* ---------- 环形图 ---------- */
 .donut-wrap { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
