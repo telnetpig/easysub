@@ -251,9 +251,9 @@ export const settingsCopy = {
     "en": "Set and confirm the backup password above first",
     "ru": "Сначала задайте и подтвердите пароль копии выше"
   },
-  "已生成预览加密备份；正式网页尚未支持该格式": {
-    "en": "Encrypted preview backup created; the website does not support this format yet",
-    "ru": "Создана зашифрованная копия макета; сайт пока не поддерживает формат"
+  "已生成加密备份": {
+    "en": "Encrypted backup created",
+    "ru": "Зашифрованная копия создана"
   },
   "解密成功，请确认恢复摘要": {
     "en": "Decrypted. Review the restore summary",

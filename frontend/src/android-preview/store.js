@@ -371,25 +371,5 @@ export function createPreviewStore(fixedDay = null) {
 
 function addDays(day, n) { const d = new Date(day + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10) }
 function dayDiff(a, b) { return Math.round((Date.parse(b) - Date.parse(a)) / 86400000) }
-const to64 = bytes => btoa(Array.from(bytes, b => String.fromCharCode(b)).join(''))
-const from64 = str => Uint8Array.from(atob(str), c => c.charCodeAt(0))
-async function backupKey(password, salt) {
-  if (!globalThis.crypto?.subtle) throw new Error('当前浏览器不是安全环境，无法加密或解密。请在电脑的 http://localhost:5174 预览，或使用安全来源；不会降级为明文导出。')
-  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey'])
-  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 310000, hash: 'SHA-256' }, key, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
-}
-export async function encryptBackup(data, password) {
-  if (!globalThis.crypto?.subtle) throw new Error('当前 HTTP 手机预览不支持加密。请在电脑 http://localhost:5174 使用备份功能；不会导出明文密钥。')
-  if (password.length < 8) throw new Error('密码至少 8 位')
-  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12))
-  const ciphertext = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await backupKey(password, salt), new TextEncoder().encode(JSON.stringify(data)))
-  return { app: 'EasySub', format: 'encrypted-preview-v1', salt: to64(salt), iv: to64(iv), ciphertext: to64(new Uint8Array(ciphertext)) }
-}
-export async function decryptBackup(envelope, password) {
-  if (!globalThis.crypto?.subtle) throw new Error('当前 HTTP 手机预览不支持解密，请在电脑 http://localhost:5174 使用备份功能。')
-  if (!['encrypted-preview-v1', 'encrypted-full-v1'].includes(envelope.format)) throw new Error('不支持的加密格式')
-  try {
-    const bytes = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: from64(envelope.iv), ...(envelope.format === 'encrypted-full-v1' ? { additionalData: new TextEncoder().encode(envelope.format) } : {}) }, await backupKey(password, from64(envelope.salt)), from64(envelope.ciphertext))
-    return JSON.parse(new TextDecoder().decode(bytes))
-  } catch { throw new Error('密码错误或备份文件损坏，原数据未更改') }
-}
+// 备份加解密已抽到两端共用模块（统一格式 encrypted-v2，兼容旧格式解密）；此处转出保持既有 import 路径
+export { encryptBackup, decryptBackup } from '../backup-crypto.js'
