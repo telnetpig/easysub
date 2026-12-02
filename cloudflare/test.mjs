@@ -597,3 +597,62 @@ test('webdav full backup: configure, manual backup, rotation, scheduled weekly, 
   await call('/api/webdav-backup/config', 'PUT', { url: 'https://dav.example.com', username: 'dav-user', directory: '/backups', enabled: false })
   assert.equal((await (await call('/api/webdav-backup/config')).json()).enabled, false, 'an explicit off is respected once saved')
 })
+
+test('desktop category drag order persists via PATCH /api/me (category_order)', async (t) => {
+  const options = {
+    modules: true,
+    script: (await build({ entryPoints: ['worker.js'], bundle: true, write: false, format: 'esm', target: 'es2022' })).outputFiles[0].text,
+    compatibilityDate: '2026-06-01',
+    d1Databases: ['DB'],
+    ratelimits: {
+      LOGIN_LIMIT: { namespace_id: '1001', simple: { limit: 10, period: 60 } },
+    },
+    bindings: {
+      ADMIN_USERNAME: 'test',
+      ADMIN_PASSWORD: 'local-test-only',
+      TOKEN_SECRET: 'local-test-secret-local-test-secret-0123456789',
+    },
+  }
+  const mf = new runtime.Miniflare(runtime.convertV4MiniflareOptions(options))
+  t.after(() => mf.dispose())
+  const db = await mf.getD1Database('DB')
+  for (const path of ['0001_sync.sql', '0002_defaults.sql', '0003_desktop_admin.sql', '0004_settings.sql', '0005_delivery_item_keys.sql']) {
+    const sql = await readFile('migrations/' + path, 'utf8')
+    await db.batch(
+      sql
+        .split(';')
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .map((s) => db.prepare(s)),
+    )
+  }
+  const base = 'https://easysub.example'
+  const login = await mf.dispatchFetch(base + '/api/auth/login', { method: 'POST', body: new URLSearchParams({ username: 'test', password: 'local-test-only' }) })
+  assert.equal(login.status, 200)
+  const { access_token } = await login.json()
+  const headers = { Authorization: 'Bearer ' + access_token, 'Content-Type': 'application/json' }
+  const cats = await (await mf.dispatchFetch(base + '/api/categories', { headers })).json()
+  assert.ok(cats.length >= 2, 'seeded categories exist')
+  const reversed = cats.map((c) => c.id).reverse()
+  // 拖拽保存：前端发来网页编号数组
+  const patched = await mf.dispatchFetch(base + '/api/me', { method: 'PATCH', headers, body: JSON.stringify({ category_order: reversed }) })
+  assert.equal(patched.status, 200)
+  assert.deepEqual((await patched.json()).category_order, reversed, 'PATCH response echoes the saved order')
+  // 刷新等价路径：重新读 /api/auth/me，顺序必须原样回来（此前 category_order 被白名单丢弃、且未做 UUID 转换，刷新即还原）
+  const me = await (await mf.dispatchFetch(base + '/api/auth/me', { headers })).json()
+  assert.deepEqual(me.category_order, reversed, 'category order survives a reload')
+  // 落库的偏好记录里必须是同步 UUID（不是网页编号），手机端同步才认
+  const prefRow = await db.prepare("SELECT data FROM changes WHERE kind='preferences' ORDER BY version DESC LIMIT 1").first()
+  const stored = JSON.parse(prefRow.data).category_order
+  assert.equal(stored.length, reversed.length)
+  assert.ok(stored.every((id) => typeof id === 'string' && id.includes('-')), 'stored category_order holds UUIDs')
+  // 分类内卡片顺序：reorder 写 sort，刷新后保持
+  const mk = async (name) => (await (await mf.dispatchFetch(base + '/api/subscriptions', { method: 'POST', headers, body: JSON.stringify({ name, amount: 10, currency: 'CNY', billing_type: 'recurring', cycle: 'month', cycle_count: 1, category_id: cats[0].id, start_date: '2026-01-01', next_renewal_date: '2027-01-01' }) })).json())
+  const s1 = await mk('排序甲'), s2 = await mk('排序乙')
+  assert.ok(s1.id && s2.id, 'subscriptions created')
+  const re = await mf.dispatchFetch(base + '/api/subscriptions/reorder', { method: 'POST', headers, body: JSON.stringify({ ordered_ids: [s2.id, s1.id] }) })
+  assert.equal(re.status, 200)
+  const subs = await (await mf.dispatchFetch(base + '/api/subscriptions', { headers })).json()
+  const pair = subs.filter((s) => s.id === s1.id || s.id === s2.id).sort((a, b) => a.sort - b.sort).map((s) => s.id)
+  assert.deepEqual(pair, [s2.id, s1.id], 'card order within a category survives a reload')
+})

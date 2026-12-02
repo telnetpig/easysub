@@ -110,6 +110,9 @@ export async function desktop(req, env, url) {
     if(body.theme || body.locale) jobs.push(env.DB.prepare('UPDATE desktop_appearance SET theme=coalesce(?,theme),locale=coalesce(?,locale) WHERE id=1').bind(body.theme || null,body.locale || null))
     const patch={}
     for(const k of ['base_currency','monthly_budget','notify_settings','archive_notice_dismissed_at']) if(Object.hasOwn(body,k)) patch[k]=body[k]
+    // 分类顺序：前端发来的是网页编号，偏好记录里存的是同步 UUID（readDesktop 按 UUID 反查网页编号），
+    // 必须先转换再存，否则下次加载会被过滤掉、顺序还原（拖拽排序不落盘的根因）
+    if(Array.isArray(body.category_order)) patch.category_order=body.category_order.map(n=>byNumber.get(Number(n))).filter(r=>r?.kind==='categories').map(r=>r.id)
     if(patch.base_currency && !store.state.currencies.some(c=>c.code===patch.base_currency)) throw new Failure(422,'基准货币无效')
     if(patch.monthly_budget!=null && !(Number.isFinite(patch.monthly_budget) && patch.monthly_budget>=0)) throw new Failure(422,'预算无效')
     if(Object.keys(patch).length) {
