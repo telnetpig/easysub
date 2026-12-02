@@ -56,6 +56,7 @@
 import { computed, inject, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { createTransport, serverUrl } from './transport.js'
+import { errorText } from '../error-text.js'
 import { validateConnection } from './validation.js'
 import SettingsTopBar from '../android-preview/SettingsTopBar.vue'
 import BackgroundCheckToggle from '../android-preview/BackgroundCheckToggle.vue'
@@ -75,7 +76,7 @@ async function action(fn) {
   try { await fn() }
   catch (e) {
     error.value = true
-    message.value = e.code === 'SYNC_PROTOCOL_UNAVAILABLE' ? t('sync.serverUpgrade') : e.code === 'OTP_REQUIRED' ? t('sync.otpRequired') : e.code === 'ACCOUNT_NOT_REGISTERED' ? t('sync.registration') : e.status === 401 ? t('sync.loginFailed') : e.status === 403 ? t('sync.blocked') : locale.value === 'zh' ? e.message : t('sync.requestFailed')
+    message.value = e.code === 'SYNC_PROTOCOL_UNAVAILABLE' ? t('sync.serverUpgrade') : e.code === 'OTP_REQUIRED' ? t('sync.otpRequired') : e.code === 'ACCOUNT_NOT_REGISTERED' ? t('sync.registration') : e.status === 401 ? t('sync.loginFailed') : e.status === 403 ? t('sync.blocked') : e.code ? errorText(t, e) : locale.value === 'zh' ? e.message : t('sync.requestFailed')
     if (e.code === 'OTP_REQUIRED') errors.value.otp = message.value
     else if (e.code === 'ACCOUNT_NOT_REGISTERED') errors.value.username = message.value
     else if (e.status === 401) errors.value.password = message.value

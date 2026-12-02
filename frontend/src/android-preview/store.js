@@ -1,5 +1,6 @@
 import { addCycle, todayYMD } from '../billing-date.js'
 export { addCycle } from '../billing-date.js'
+import { codedError } from '../errors.js'
 // Isolated, in-memory design preview. Never connects to the production API.
 import seed from './seed.json' with { type: 'json' }
 import cachedIcons from './cached-icons.json' with { type: 'json' }
@@ -21,10 +22,10 @@ function parseCsv(text) {
       row.push(cell); rows.push(row); row = []; cell = ''
     } else cell += ch
   }
-  if (quoted) throw new Error('CSV 引号未闭合')
+  if (quoted) throw codedError('CSV_UNCLOSED_QUOTE')
   if (cell || row.length) { row.push(cell); rows.push(row) }
   const headers = rows.shift() || []
-  if (!headers.includes('name')) throw new Error('CSV 缺少 name 列')
+  if (!headers.includes('name')) throw codedError('CSV_MISSING_NAME_COLUMN')
   return rows.filter(r => r.some(Boolean)).map(r => Object.fromEntries(headers.map((h, i) => [h, r[i] || ''])))
 }
 
@@ -37,39 +38,39 @@ function normalize(s, today, opts = {}) {
     card_last4: '', card_expiry: '', family_members: [], remind_days_before: '7,6,5,4,3,2,1,0,-1,-2,-3',
     is_active: true, auto_renew: false, show_in_calendar: true, sort: 0, created_at: new Date().toISOString(),
     archived: false, archived_at: null, archived_via: null, auto_archived_for: null, ...s }
-  if (typeof out.name !== 'string' || !out.name.trim()) throw new Error('请输入服务名称')
-  if (!Number.isFinite(Number(out.amount)) || Number(out.amount) < 0) throw new Error('金额必须是非负数')
-  if (!['recurring', 'one_time'].includes(out.billing_type) || !['day', 'week', 'month', 'year'].includes(out.cycle)) throw new Error('周期类型无效')
-  if (!Number.isInteger(Number(out.cycle_count)) || out.cycle_count < 1) throw new Error('周期数量必须为正整数')
+  if (typeof out.name !== 'string' || !out.name.trim()) throw codedError('NAME_REQUIRED')
+  if (!Number.isFinite(Number(out.amount)) || Number(out.amount) < 0) throw codedError('AMOUNT_MUST_BE_NON_NEGATIVE')
+  if (!['recurring', 'one_time'].includes(out.billing_type) || !['day', 'week', 'month', 'year'].includes(out.cycle)) throw codedError('BILLING_CYCLE_INVALID')
+  if (!Number.isInteger(Number(out.cycle_count)) || out.cycle_count < 1) throw codedError('CYCLE_COUNT_INVALID')
   out.amount = Number(out.amount); out.cycle_count = Number(out.cycle_count)
   out.premium_amount = Number(out.premium_amount ?? 0)
-  if (!Number.isFinite(out.premium_amount)) throw new Error('溢价金额无效')
+  if (!Number.isFinite(out.premium_amount)) throw codedError('PREMIUM_INVALID')
   if (out.remaining_value != null) {
     out.remaining_value = Number(out.remaining_value)
-    if (!Number.isFinite(out.remaining_value) || out.remaining_value < 0) throw new Error('剩余价值无效')
+    if (!Number.isFinite(out.remaining_value) || out.remaining_value < 0) throw codedError('REMAINING_VALUE_INVALID')
   }
   if (out.billing_type === 'one_time') { out.premium_amount = 0; out.remaining_value = null }
-  else if (out.premium_amount + (out.remaining_value ?? out.amount) < 0) throw new Error('溢价金额与剩余价值之和不能为负')
+  else if (out.premium_amount + (out.remaining_value ?? out.amount) < 0) throw codedError('PREMIUM_REMAINING_NEGATIVE')
   if (out.family_members == null) out.family_members = []
-  if (!Array.isArray(out.family_members)) throw new Error('家庭成员格式不正确')
+  if (!Array.isArray(out.family_members)) throw codedError('FAMILY_MEMBERS_FORMAT')
   out.archived = !!out.archived
-  if (![null, 'auto', 'manual'].includes(out.archived_via ?? null)) throw new Error('归档来源无效')
+  if (![null, 'auto', 'manual'].includes(out.archived_via ?? null)) throw codedError('ARCHIVED_VIA_INVALID')
   for (const k of ['start_date', 'end_date', 'next_renewal_date', 'trial_end', 'cancel_by', 'last_renewed_at', 'archived_at']) {
-    if (out[k] && (!/^\d{4}-\d{2}-\d{2}$/.test(out[k]) || Number.isNaN(Date.parse(out[k])) || new Date(out[k]).toISOString().slice(0, 10) !== out[k])) throw new Error('日期格式不正确')
+    if (out[k] && (!/^\d{4}-\d{2}-\d{2}$/.test(out[k]) || Number.isNaN(Date.parse(out[k])) || new Date(out[k]).toISOString().slice(0, 10) !== out[k])) throw codedError('DATE_FORMAT_INVALID')
   }
-  if (out.card_last4 && !/^\d{4}$/.test(out.card_last4)) throw new Error('卡末四位应为四个数字')
-  if (out.card_expiry && !/^(0[1-9]|1[0-2])\/(\d{2}|\d{4})$/.test(out.card_expiry)) throw new Error('卡有效期格式为 MM/YY')
+  if (out.card_last4 && !/^\d{4}$/.test(out.card_last4)) throw codedError('CARD_LAST4_INVALID')
+  if (out.card_expiry && !/^(0[1-9]|1[0-2])\/(\d{2}|\d{4})$/.test(out.card_expiry)) throw codedError('CARD_EXPIRY_INVALID')
   if (out.billing_type === 'one_time') { out.next_renewal_date = null; out.auto_renew = false }
   if (!['month', 'year'].includes(out.cycle)) out.billing_anchor_day = null
   else if (!Object.hasOwn(s, 'billing_anchor_day') || s.billing_anchor_day === '') out.billing_anchor_day = Number((s.next_renewal_date || out.start_date).slice(8))
   else if (out.billing_anchor_day != null) {
     out.billing_anchor_day = Number(out.billing_anchor_day)
-    if (!Number.isInteger(out.billing_anchor_day) || out.billing_anchor_day < 1 || out.billing_anchor_day > 31) throw new Error('锚定日必须为 1–31')
+    if (!Number.isInteger(out.billing_anchor_day) || out.billing_anchor_day < 1 || out.billing_anchor_day > 31) throw codedError('ANCHOR_DAY_INVALID')
   }
   // 下次续费日期改为手动填写，不再从开始日期自动推导（开始日期 = 支付实际发生日期，收购场景下并非周期起点）。
   // 仅 CSV 批量导入允许缺失（导入后为待补全状态，编辑保存时仍会强制要求填写）。
   delete out.__allow_missing_renewal
-  if (out.billing_type === 'recurring' && !out.next_renewal_date && !opts.allowMissingRenewal) throw new Error('请填写下次续费日期')
+  if (out.billing_type === 'recurring' && !out.next_renewal_date && !opts.allowMissingRenewal) throw codedError('RENEWAL_DATE_REQUIRED')
   return out
 }
 
@@ -104,7 +105,7 @@ export function createPreviewStore(fixedDay = null) {
   // 首期金额 = 溢价 + 剩余价值（剩余价值为空表示官方正价购买，取续费金额）；买断即金额本身
   const firstCycleAmount = s => s.billing_type === 'one_time' ? s.amount : round((Number(s.premium_amount) || 0) + (s.remaining_value ?? s.amount))
   function addPayment(s, { paid_date, amount, currency, type, note = null, operation_id = null }) {
-    if (type !== 'legacy' && s.end_date && paid_date > s.end_date) throw new Error('付款日期不能晚于订阅结束日期')
+    if (type !== 'legacy' && s.end_date && paid_date > s.end_date) throw codedError('PAID_DATE_AFTER_END')
     const row = { id: next++, subscription_id: s.id, name_snapshot: s.name, paid_date, amount: round(amount), currency, amount_in_base: convertAmount(amount, currency), type, operation_id, note, created_at: new Date().toISOString() }
     state.payments.push(row)
     return row
@@ -166,15 +167,15 @@ export function createPreviewStore(fixedDay = null) {
   const backup = () => copy({ app: 'EasySub', export_version: 2, exported_at: new Date().toISOString(), user: { ...state.user, notify_config: state.config }, ...Object.fromEntries(['subscriptions', 'categories', 'payment_methods', 'currencies', 'bundles', 'rates', 'rates_updated_at', 'logs', 'notifications', 'payments'].map(k => [k, state[k]])) })
   function restore(data, replace = false) {
     const today = currentDay()
-    if (!data || !Array.isArray(data.subscriptions)) throw new Error('备份缺少 subscriptions，整站文件请先选择用户')
+    if (!data || !Array.isArray(data.subscriptions)) throw codedError('BACKUP_NO_SUBSCRIPTIONS')
     const candidate = copy(state)
     if (replace) { candidate.subscriptions = []; candidate.notifications = [] }
     const maps = {}
     for (const key of ['categories', 'payment_methods', 'bundles']) {
       maps[key] = new Map()
-      if (data[key] != null && !Array.isArray(data[key])) throw new Error('备份关联数据格式错误')
+      if (data[key] != null && !Array.isArray(data[key])) throw codedError('BACKUP_RELATED_FORMAT')
       for (const entity of data[key] || []) {
-        if (!entity?.name || typeof entity.name !== 'string') throw new Error('备份实体缺少名称')
+        if (!entity?.name || typeof entity.name !== 'string') throw codedError('BACKUP_ENTITY_NAME_REQUIRED')
         let target = candidate[key].find(e => e.name === entity.name)
         if (!target) { target = { ...copy(entity), id: next++, is_system: false }; candidate[key].push(target) }
         else if (replace) Object.assign(target, { ...copy(entity), id: target.id })
@@ -232,11 +233,11 @@ export function createPreviewStore(fixedDay = null) {
       for (const s of items) if (!state.notifications.some(n => n.subscription_id === s.id && n.sent_at.startsWith(today))) state.notifications.push({ id: next++, subscription_id: s.id, channel: 'preview', status: 'failed', days_before: dayDiff(today, s.next_renewal_date), sent_at: today + 'T09:00:00', message: `${s.name}：交互预览，不发送系统或外部通知` })
       return { sent: 0, failed: items.length }
     }
-    if (path.startsWith('/api/notifications/')) throw new Error('交互预览不发送真实通知或验证第三方凭据；完整配置已保留，等待 Android 实现与测试')
+    if (path.startsWith('/api/notifications/')) throw codedError('PREVIEW_NOTIFICATIONS_UNSUPPORTED')
     if (path === '/api/logs') return copy(state.logs.filter(l => !params.after || l.id > params.after)).slice(-(params.limit || 100))
     if (path === '/api/archive-notice') return { items: archiveNotice(), dismissed_at: state.user.archive_notice_dismissed_at || null }
     if (path === '/api/currencies/rate-table') return { base: state.user.base_currency, updated_at: state.rates_updated_at, items: state.currencies.filter(c => c.code !== state.user.base_currency).map(c => ({ ...c, per_unit_in_base: state.rates[c.code] && state.rates[state.user.base_currency] ? round(state.rates[state.user.base_currency] / state.rates[c.code]) : '未缓存' })) }
-    if (path.startsWith('/api/currencies/rates/')) throw new Error('预览使用示例汇率，不伪装为实时汇率；可通过自定义币种体验手动汇率')
+    if (path.startsWith('/api/currencies/rates/')) throw codedError('PREVIEW_RATES_UNSUPPORTED')
     if (path === '/api/subscriptions/reorder') { body.ordered_ids.forEach((id, sort) => { const s = state.subscriptions.find(s => s.id === id); if (s) s.sort = sort }); return { ok: true } }
     if (path === '/api/subscriptions/export.csv') return csv([['name', 'plan', 'category', 'amount', 'currency', 'billing_type', 'cycle', 'cycle_count', 'start_date', 'next_renewal_date', 'remark', 'url', 'remind_days_before', 'billing_anchor_day'], ...state.subscriptions.map(s => [s.name, s.plan, catName(s), s.amount, s.currency, s.billing_type, s.cycle, s.cycle_count, s.start_date, s.next_renewal_date, s.remark, s.url, s.remind_days_before, s.billing_anchor_day])])
     if (path === '/api/subscriptions/import-csv') {
@@ -256,28 +257,28 @@ export function createPreviewStore(fixedDay = null) {
       if (!pid && method === 'get') return copy(state.payments.filter(p => (params.subscription_id == null || p.subscription_id === Number(params.subscription_id)) && (!params.year || p.paid_date.startsWith(String(params.year))))).sort((a, b) => b.paid_date.localeCompare(a.paid_date) || b.id - a.id)
       if (!pid && method === 'post') {
         const s = state.subscriptions.find(x => x.id === Number(body.subscription_id))
-        if (!s) throw new Error('订阅不存在')
+        if (!s) throw codedError('SUBSCRIPTION_NOT_FOUND')
         const type = body.type || 'backfill'
-        if (!['backfill', 'refund'].includes(type)) throw new Error('付款类型无效')
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(body.paid_date || '') || Number.isNaN(Date.parse(body.paid_date))) throw new Error('付款日期无效')
+        if (!['backfill', 'refund'].includes(type)) throw codedError('PAYMENT_TYPE_INVALID')
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(body.paid_date || '') || Number.isNaN(Date.parse(body.paid_date))) throw codedError('PAID_DATE_INVALID')
         let amount = Number(body.amount)
-        if (!Number.isFinite(amount) || amount === 0) throw new Error('金额无效')
+        if (!Number.isFinite(amount) || amount === 0) throw codedError('AMOUNT_INVALID')
         if (type === 'refund') amount = -Math.abs(amount)
         const created = addPayment(s, { paid_date: body.paid_date, amount, currency: body.currency || s.currency, type, note: body.note || null })
         log('payment.create', `${type === 'refund' ? '回款' : '补计'}「${s.name}」${created.amount} ${created.currency}`)
         return copy(created)
       }
-      if (!row) throw new Error('付款记录不存在')
+      if (!row) throw codedError('PAYMENT_NOT_FOUND')
       if (method === 'put') {
         const s = state.subscriptions.find(x => x.id === row.subscription_id)
         if (body.paid_date !== undefined) {
-          if (!/^\d{4}-\d{2}-\d{2}$/.test(body.paid_date) || Number.isNaN(Date.parse(body.paid_date))) throw new Error('付款日期无效')
-          if (s && s.end_date && body.paid_date > s.end_date) throw new Error('付款日期不能晚于订阅结束日期')
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(body.paid_date) || Number.isNaN(Date.parse(body.paid_date))) throw codedError('PAID_DATE_INVALID')
+          if (s && s.end_date && body.paid_date > s.end_date) throw codedError('PAID_DATE_AFTER_END')
           row.paid_date = body.paid_date
         }
         if (body.amount !== undefined) {
           let amount = Number(body.amount)
-          if (!Number.isFinite(amount) || amount === 0) throw new Error('金额无效')
+          if (!Number.isFinite(amount) || amount === 0) throw codedError('AMOUNT_INVALID')
           if (row.type === 'refund') amount = -Math.abs(amount)
           row.amount = round(amount)
         }
@@ -293,9 +294,9 @@ export function createPreviewStore(fixedDay = null) {
       const id = Number(subMatch[1]); const s = state.subscriptions.find(s => s.id === id)
       if (!id && method === 'get') return state.subscriptions.filter(s => (params.archived === 'only' ? !!s.archived : (params.include_archived === true || params.include_archived === 'true') ? true : !s.archived) && (params.active == null || s.is_active === params.active) && (!params.billing_type || s.billing_type === params.billing_type)).sort((a, b) => a.sort - b.sort || (a.next_renewal_date || '9999').localeCompare(b.next_renewal_date || '9999')).map(out)
       if (!id && method === 'post') { const item = normalize({ ...body, id: next++ }, today, { allowMissingRenewal: body.__allow_missing_renewal === true }); item.ledger_seeded = true; state.subscriptions.push(item); addPayment(item, { paid_date: item.start_date, amount: firstCycleAmount(item), currency: item.currency, type: item.billing_type === 'one_time' ? 'one_time' : 'initial' }); log('subscription.create', `新增「${item.name}」`); return out(item) }
-      if (!s) throw new Error('订阅不存在')
+      if (!s) throw codedError('SUBSCRIPTION_NOT_FOUND')
       if (subMatch[2]) {
-        if (s.billing_type === 'one_time') throw new Error('买断无需续费')
+        if (s.billing_type === 'one_time') throw codedError('ONE_TIME_NO_RENEWAL')
         // 续费即恢复：已归档订阅被续费时自动取消归档（新周期已付款，不再是闲置订阅）
         if (s.archived) { s.archived = false; s.archived_at = null; s.archived_via = null }
         if (body.mode !== 'due') s.billing_anchor_day = ['month', 'year'].includes(s.cycle) ? Number(today.slice(8)) : null
@@ -320,19 +321,19 @@ export function createPreviewStore(fixedDay = null) {
       const item = list.find(x => String(x[identity]) === id)
       if (method === 'get') return copy(list)
       if (method === 'post') {
-        if (!body.name?.trim()) throw new Error('请输入名称')
+        if (!body.name?.trim()) throw codedError('NAME_REQUIRED')
         const existing = list.find(x => key === 'currencies' ? x.code === body.code?.toUpperCase() : x.name === body.name)
         if (existing) {
           if (key === 'currencies' && Number(body.rate_to_base) > 0) state.rates[existing.code] = Number(body.rate_to_base)
           return copy(existing)
         }
         const obj = { ...copy(body), is_system: false, is_custom: true, ...(key === 'currencies' ? { code: String(body.code || '').toUpperCase() } : { id: next++ }) }
-        if (key === 'currencies') { if (!/^[A-Z0-9]{2,8}$/.test(obj.code) || !(body.rate_to_base > 0)) throw new Error('请输入币种代码和有效汇率'); state.rates[obj.code] = Number(body.rate_to_base) }
+        if (key === 'currencies') { if (!/^[A-Z0-9]{2,8}$/.test(obj.code) || !(body.rate_to_base > 0)) throw codedError('CURRENCY_CODE_OR_RATE_INVALID'); state.rates[obj.code] = Number(body.rate_to_base) }
         list.push(obj); log('entity.create', `新增${body.name}`); return copy(obj)
       }
-      if (!item) throw new Error('项目不存在')
+      if (!item) throw codedError('ITEM_NOT_FOUND')
       if (method === 'put') { Object.assign(item, body, { [identity]: item[identity] }); return copy(item) }
-      if (key === 'currencies' && (state.user.base_currency === id || state.subscriptions.some(s => s.currency === id))) throw new Error('该币种仍在使用，不能删除')
+      if (key === 'currencies' && (state.user.base_currency === id || state.subscriptions.some(s => s.currency === id))) throw codedError('CURRENCY_IN_USE')
       state[key] = list.filter(x => x !== item)
       const field = { categories: 'category_id', payment_methods: 'payment_method_id', bundles: 'bundle_id' }[key]
       if (field) state.subscriptions.forEach(s => { if (String(s[field]) === id) s[field] = null })
@@ -357,7 +358,7 @@ export function createPreviewStore(fixedDay = null) {
       return { recurring, one_time, recurring_monthly_total: insights().monthly_total, one_time_total: round(one_time.reduce((a, s) => a + s.total, 0)) }
     }
     if (path === '/api/reports/export.csv') return csv([['name', 'currency', 'amount', 'monthly_in_base', 'yearly_in_base'], ...state.subscriptions.filter(s => !s.archived).map(s => [s.name, s.currency, s.amount, s.billing_type === 'recurring' ? round(monthly(s) || 0) : 0, s.billing_type === 'recurring' ? round((monthly(s) || 0) * 12) : 0])])
-    throw new Error(`预览尚未支持该操作：${method} ${path}`)
+    throw codedError('PREVIEW_OPERATION_UNSUPPORTED', { method, path })
   }
   log('preview.start', '打开完整功能预览；刷新重置，不连接正式 API')
   function loadState(value) {

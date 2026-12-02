@@ -1,5 +1,7 @@
 import axios from 'axios'
 import { cacheKey, readCacheEntry, writeCacheEntry, clearCacheEntries } from './cache.js'
+import i18n from '../i18n/index.js'
+import { errorText } from '../error-text.js'
 
 const api = axios.create({ baseURL: '/' })
 
@@ -23,6 +25,12 @@ api.interceptors.response.use(
     return r
   },
   async (error) => {
+    // store 错误码翻译（工程评审第 6 项）：服务端 detail 只回码时，按当前语言翻好再交给各页面显示
+    const detail = error?.response?.data?.detail
+    if (typeof detail === 'string') {
+      const text = errorText(i18n.global.t, error)
+      if (text !== detail) error.response.data.detail = text
+    }
     const original = error.config
     if (error.response?.status === 401 && !original._retry && !AUTH_FLOW.test(original.url || '')) {
       original._retry = true

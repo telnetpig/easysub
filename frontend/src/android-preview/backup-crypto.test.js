@@ -25,8 +25,8 @@ test('encrypted-v2: envelope shape and roundtrip', async () => {
   assert.ok(!isEncryptedBackup(data))
   assert.ok(!isEncryptedBackup(null))
   assert.deepEqual(await decryptBackup(env, 'correct password'), data)
-  await assert.rejects(decryptBackup(env, 'wrong password'), /密码错误或备份文件损坏/)
-  await assert.rejects(encryptBackup(data, 'short'), /密码至少 8 位/)
+  await assert.rejects(decryptBackup(env, 'wrong password'), e => e.code === 'BACKUP_DECRYPT_FAILED')
+  await assert.rejects(encryptBackup(data, 'short'), e => e.code === 'BACKUP_PASSWORD_TOO_SHORT')
 })
 
 test('legacy encrypted-preview-v1 and encrypted-full-v1 still decrypt', async () => {
@@ -34,13 +34,13 @@ test('legacy encrypted-preview-v1 and encrypted-full-v1 still decrypt', async ()
   for (const format of ['encrypted-preview-v1', 'encrypted-full-v1']) {
     const env = await legacyEncrypt(data, 'legacy password', format)
     assert.deepEqual(await decryptBackup(env, 'legacy password'), data, format)
-    await assert.rejects(decryptBackup(env, 'nope password'), /密码错误或备份文件损坏/, format)
+    await assert.rejects(decryptBackup(env, 'nope password'), e => e.code === 'BACKUP_DECRYPT_FAILED', format)
   }
 })
 
 test('decrypt guards: unknown format and absurd iterations are rejected before decrypting', async () => {
-  await assert.rejects(decryptBackup({ format: 'encrypted-unknown', salt: '', iv: '', ciphertext: '' }, 'whatever password'), /不支持的加密格式/)
-  await assert.rejects(decryptBackup({ format: 'encrypted-v2', iterations: 99999999, salt: '', iv: '', ciphertext: '' }, 'whatever password'), /不支持的加密格式/)
-  await assert.rejects(decryptBackup({ format: 'encrypted-v2', salt: '', iv: '', ciphertext: '' }, 'whatever password'), /不支持的加密格式/)
-  await assert.rejects(decryptBackup(null, 'whatever password'), /不支持的加密格式/)
+  await assert.rejects(decryptBackup({ format: 'encrypted-unknown', salt: '', iv: '', ciphertext: '' }, 'whatever password'), e => e.code === 'BACKUP_FORMAT_UNSUPPORTED')
+  await assert.rejects(decryptBackup({ format: 'encrypted-v2', iterations: 99999999, salt: '', iv: '', ciphertext: '' }, 'whatever password'), e => e.code === 'BACKUP_FORMAT_UNSUPPORTED')
+  await assert.rejects(decryptBackup({ format: 'encrypted-v2', salt: '', iv: '', ciphertext: '' }, 'whatever password'), e => e.code === 'BACKUP_FORMAT_UNSUPPORTED')
+  await assert.rejects(decryptBackup(null, 'whatever password'), e => e.code === 'BACKUP_FORMAT_UNSUPPORTED')
 })

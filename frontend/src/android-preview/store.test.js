@@ -63,7 +63,7 @@ test('encrypted backup roundtrips and wrong password cannot recover data', async
 test('all 14 channel configs exist; preview never claims an actual send', async () => {
   const s = createPreviewStore()
   assert.equal(Object.keys((await s.request('get', '/api/notifications/config')).config).length, 14)
-  await assert.rejects(s.request('post', '/api/notifications/test', { channel: 'telegram' }), /预览/)
+  await assert.rejects(s.request('post', '/api/notifications/test', { channel: 'telegram' }), e => e.code === 'PREVIEW_NOTIFICATIONS_UNSUPPORTED')
 })
 
 test('all existing personal dashboard/report/calendar/list requests are supported', async () => {
@@ -91,7 +91,7 @@ test('restore remaps notification references and preserves log history', async (
 
 test('invalid dates are rejected and edit cannot overwrite record identity', async () => {
   const s = createPreviewStore('2026-11-01')
-  await assert.rejects(s.request('post', '/api/subscriptions', { name: 'bad date', trial_end: '2026-02-31' }), /日期/)
+  await assert.rejects(s.request('post', '/api/subscriptions', { name: 'bad date', trial_end: '2026-02-31' }), e => e.code === 'DATE_FORMAT_INVALID')
   const item = (await s.request('get', '/api/subscriptions'))[0]
   const changed = await s.request('put', `/api/subscriptions/${item.id}`, { id: 99999, name: 'Edited', notes: 'kept' })
   assert.equal(changed.id, item.id)
@@ -166,7 +166,7 @@ test('ledger: payment after end_date is rejected; acquisition start_date attribu
   const store = createPreviewStore('2026-07-01')
   const base = await store.request('get', '/api/dashboard')
   const s = await store.request('post', '/api/subscriptions', { name: 'Ending', amount: 10, start_date: '2026-01-01', next_renewal_date: '2026-08-01', end_date: '2026-06-30' })
-  await assert.rejects(store.request('post', '/api/payments', { subscription_id: s.id, paid_date: '2026-07-02', amount: 10, type: 'backfill' }), /结束日期/)
+  await assert.rejects(store.request('post', '/api/payments', { subscription_id: s.id, paid_date: '2026-07-02', amount: 10, type: 'backfill' }), e => e.code === 'PAID_DATE_AFTER_END')
   const dash = await store.request('get', '/api/dashboard')
   assert.equal(dash.year_spend - base.year_spend, 10)
 })

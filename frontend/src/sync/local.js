@@ -1,5 +1,6 @@
 import { edit, emptySync, synchronize, resolveConflict } from './engine.js'
 import { createTransport, serverUrl } from './transport.js'
+import { codedError } from '../errors.js'
 const kinds = { categories: 'categories', 'payment-methods': 'payment_methods', bundles: 'bundles', currencies: 'currencies', subscriptions: 'subscriptions', payments: 'payments' }
 const relations = { category_id: 'categories', payment_method_id: 'payment-methods', bundle_id: 'bundles' }
 const clone = value => structuredClone(value)
@@ -137,7 +138,7 @@ export async function createLocal(store, storage, changed, transportFactory = cr
       for (const record of Object.values(doc.sync.records)) if (!record.deleted && /^\/(static\/icons|api\/icons\/library)\//.test(record.data.icon || '') && doc.iconCache[record.id]?.source !== record.data.icon) {
         try {
           const blob = await transport.request('/api/sync/v1/icons/' + record.id, { asBlob: true })
-          if (blob.size > 2 * 1024 * 1024) throw new Error('图标超过 2 MB')
+          if (blob.size > 2 * 1024 * 1024) throw codedError('ICON_TOO_LARGE')
           const data = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(blob) })
           doc.iconCache[record.id] = { source: record.data.icon, data }
         } catch { /* Missing server files retain their source URL and retry next time. */ }
@@ -162,7 +163,7 @@ export async function createLocal(store, storage, changed, transportFactory = cr
     }) },
     restore: (...args) => { activeTransport?.abort?.(); return serial(async () => {
       const previous = clone(doc), oldState = clone(store.state), before = collect()
-      if (doc.link && args[0]?.rates && args[0].rate_base !== doc.exchangeBase) throw new Error('备份汇率基准与当前资料库不同或未标明，请先调整备份汇率基准，避免错误换算')
+      if (doc.link && args[0]?.rates && args[0].rate_base !== doc.exchangeBase) throw codedError('BACKUP_RATE_BASE_MISMATCH')
       try { const result = store.restore(...args); rememberSettings(oldState); if (doc.link) changes(before); await save(); return result }
       catch (error) { doc = previous; store.loadState(oldState); throw error }
     }) },
@@ -170,12 +171,12 @@ export async function createLocal(store, storage, changed, transportFactory = cr
       const tokens = {}, transport = transportFactory(server, tokens)
       Object.assign(tokens, await transport.login(username, password, otp))
       const caps = await transport.capabilities()
-      if (caps.protocol !== 1) throw new Error('请先更新服务器以支持同步协议 v1')
+      if (caps.protocol !== 1) throw codedError('SYNC_SERVER_OUTDATED')
       return { server: serverUrl(server), username: caps.username, account_id: caps.account_id, tokens, caps, local_count: store.state.subscriptions.length, web_count: caps.counts?.subscriptions }
     },
     connect: candidate => serial(async () => {
-      if (doc.link && (doc.link.server !== candidate.server || doc.link.account_id !== candidate.account_id)) throw new Error('该本地资料库已绑定另一服务器或账号。请先导出备份，使用独立浏览器资料库连接新账号，避免混入原账号数据。')
-      if (doc.link && doc.sync.epoch !== candidate.caps.epoch) throw new Error('服务器资料库已恢复，需导出本地备份后重新建立资料库，避免旧记录回写')
+      if (doc.link && (doc.link.server !== candidate.server || doc.link.account_id !== candidate.account_id)) throw codedError('LIBRARY_BOUND_ELSEWHERE')
+      if (doc.link && doc.sync.epoch !== candidate.caps.epoch) throw codedError('SERVER_LIBRARY_RESTORED')
       const previous = clone(doc)
       doc.link = { server: candidate.server, username: candidate.username, account_id: candidate.account_id }
       // Vue wraps values assigned to template refs in proxies; keep persisted
@@ -189,11 +190,11 @@ export async function createLocal(store, storage, changed, transportFactory = cr
           let page
           do { page = await transport.changes(doc.sync.epoch, doc.sync.cursor); for (const record of page.changes) doc.sync.records[record.id] = record; doc.sync.cursor = page.next_cursor } while (page.has_more)
           const duplicate = store.state.currencies.find(row => row.is_custom && Object.values(doc.sync.records).some(r => r.kind === 'currencies' && !r.deleted && r.data.code === row.code))
-          if (duplicate) throw new Error(`本地自定义币种 ${duplicate.code} 与服务器代码重复，请先备份并调整代码后连接；未合并或上传任何本地资料`)
+          if (duplicate) throw codedError('LOCAL_CURRENCY_CODE_COLLISION', { code: duplicate.code })
           const oldBase = doc.exchangeBase || 'CNY', newBase = candidate.caps.exchange_base
           if (oldBase !== newBase && store.state.currencies.some(row => row.is_custom)) {
             const factor = Object.values(doc.sync.records).find(r => r.kind === 'currencies' && !r.deleted && r.data.code === oldBase)?.data.rate_to_base
-            if (!(factor > 0)) throw new Error('缺少转换本地自定义汇率所需的服务器基准汇率，请先更新服务器汇率再连接')
+            if (!(factor > 0)) throw codedError('RATE_BASE_MISSING')
             for (const code of Object.keys(store.state.rates)) store.state.rates[code] *= factor
           }
           doc.exchangeBase = newBase
@@ -216,7 +217,7 @@ export async function createLocal(store, storage, changed, transportFactory = cr
     enable: enabled => serial(async () => { doc.sync.enabled = enabled; await save(); if (enabled) await run(); else notify('unlinked') }),
     logout: () => serial(async () => { doc.sync.enabled = false; doc.tokens = {}; await save(); notify('unlinked') }),
     resolve: (id, choice) => serial(async () => {
-      if (choice === 'local' && doc.sync.conflicts[id]?.error?.startsWith('CURRENCY_CODE_COLLISION')) throw new Error('同一服务器不能有两个相同币种代码。请另建新代码并修改相关订阅后再采用网页版本；当前本地版本仍已保留。')
+      if (choice === 'local' && doc.sync.conflicts[id]?.error?.startsWith('CURRENCY_CODE_COLLISION')) throw codedError('CURRENCY_CODE_DUPLICATE')
       resolveConflict(doc.sync, id, choice); project(); await save(); await run()
     }),
     stop() { closing = true }

@@ -1,4 +1,5 @@
 import { device, isAndroid } from '../native/device.js'
+import { codedError } from '../errors.js'
 
 // One encrypted document contains data, cursor and outbox, so they persist atomically.
 export async function openStorage() {
@@ -6,8 +7,8 @@ export async function openStorage() {
     async load() { const value = await device.load(); return value.json ? JSON.parse(value.json) : null },
     async save(value) { await device.save({ json: JSON.stringify(value) }) }
   }
-  if (!globalThis.crypto?.subtle || !globalThis.indexedDB) throw new Error('本地安全存储不可用，请使用 HTTPS 或本机 localhost')
-  if (!navigator.locks) throw new Error('此浏览器不支持资料库独占保护，请升级浏览器')
+  if (!globalThis.crypto?.subtle || !globalThis.indexedDB) throw codedError('SECURE_STORAGE_UNAVAILABLE')
+  if (!navigator.locks) throw codedError('STORAGE_LOCKS_UNSUPPORTED')
   await new Promise((resolve, reject) => {
     navigator.locks.request('easysub-local-database', { ifAvailable: true }, async lock => {
       if (!lock) { reject(new Error('本地应用已在其他标签页打开，请先关闭该标签页')); return }

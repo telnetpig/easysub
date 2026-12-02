@@ -42,7 +42,7 @@ test('remote deletion requires explicit restore, epoch reset never pushes', asyn
   const f = fixture(); await synchronize(f.sync, f.transport, async () => {}); edit(f.sync, 'one', 'categories', { name: 'local' })
   f.records.push({ ...record(2), deleted: true }); await synchronize(f.sync, f.transport, async () => {})
   resolveConflict(f.sync, 'one', 'local'); assert.equal(f.sync.pending.one.restore, true)
-  f.sync.epoch = 'old'; await assert.rejects(synchronize(f.sync, f.transport, async () => {}), /恢复/); assert.equal(f.received.length, 0)
+  f.sync.epoch = 'old'; await assert.rejects(synchronize(f.sync, f.transport, async () => {}), e => e.code === 'RESET_REQUIRED'); assert.equal(f.received.length, 0)
 })
 test('URL preserves deployment path and refuses insecure or credentialed servers', () => {
   assert.equal(serverUrl('https://example.com/sub/'), 'https://example.com/sub')

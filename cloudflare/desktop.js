@@ -136,7 +136,7 @@ export async function desktop(req, env, url) {
 
     } else value=await store.request(method,path,body,params)
   }
-  catch (error) { throw new Failure(422, error.message) }
+  catch (error) { throw new Failure(error?.code ? (String(error.code).endsWith('_NOT_FOUND') ? 404 : 422) : 422, error?.code || error.message) }
   if (method === 'get') return path.endsWith('.csv') ? new Response(value, { headers: { 'Content-Type': 'text/csv;charset=utf-8' } }) : value
 
   const changed = [], uuids = new Map([...byNumber].map(([n, row]) => [n, row.id]))

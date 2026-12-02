@@ -10,6 +10,8 @@ import '../styles/theme.css'
 import './mobile.css'
 import './design-tokens.css'
 import { createPreviewStore } from './store.js'
+import { codedError } from '../errors.js'
+import { localizeError } from '../error-text.js'
 import PreviewApp from './PreviewApp.vue'
 import { uiCopy } from './ui-copy.js'
 import { openStorage } from '../sync/storage.js'
@@ -57,7 +59,7 @@ const isLocal = isAndroid() || location.pathname.endsWith('/android-app.html')
 let local
 if (isLocal) {
   try { local = await createLocal(store, await openStorage(), () => { revision.value++ }, undefined, { synced: snapshot => backgroundCheck.synced(snapshot), unlinked: () => backgroundCheck.unlinked() }) }
-  catch (error) { document.getElementById('app').textContent = '无法启动本地应用：' + error.message; throw error }
+  catch (error) { document.getElementById('app').textContent = '无法启动本地应用：' + localizeError(error, i18n.global.t).message; throw error }
 }
 export const preview = {
   isLocal,
@@ -78,9 +80,9 @@ export const preview = {
         }
       }
       return result
-    } finally { revision.value++ }
+    } catch (error) { throw localizeError(error, i18n.global.t) } finally { revision.value++ }
   },
-  restore(...args) { if (local) return local.restore(...args); const result = store.restore(...args); revision.value++; return result }
+  async restore(...args) { try { const result = local ? await local.restore(...args) : store.restore(...args); revision.value++; return result } catch (error) { throw localizeError(error, i18n.global.t) } }
 }
 preview.deletions=createDeferredDeletion(
   (id,purge)=>preview.request('delete',`/api/subscriptions/${id}`,purge?{purge_payments:true}:undefined),
@@ -94,8 +96,8 @@ const stagePaymentDeletion=preview.paymentDeletions.stage
 preview.paymentDeletions.stage=rows=>{haptics.warning();stagePaymentDeletion(rows)}
 function imageData(file) {
   return new Promise((resolve, reject) => {
-    if (file.size > 2 * 1024 * 1024 || !/^image\//.test(file.type)) return reject(new Error('请选择不超过 2 MB 的图片'))
-    const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(new Error('无法读取图片')); reader.readAsDataURL(file)
+    if (file.size > 2 * 1024 * 1024 || !/^image\//.test(file.type)) return reject(codedError('IMAGE_TOO_LARGE_OR_TYPE'))
+    const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(codedError('IMAGE_READ_FAILED')); reader.readAsDataURL(file)
   })
 }
 // Adapter only exists in this entry. The normal website keeps its own API unchanged.
@@ -109,13 +111,14 @@ api.defaults.adapter = async config => {
     if (config.url === '/api/icons/upload') data = { url: await imageData(body.get('file')) }
     else if (config.url === '/api/icons/from-url') {
       const url = new URL(body.url)
-      if (!['http:', 'https:'].includes(url.protocol)) throw new Error('请输入 http(s) 图片地址')
+      if (!['http:', 'https:'].includes(url.protocol)) throw codedError('IMAGE_URL_INVALID')
       const response = await fetch(url, { signal: AbortSignal.timeout(15000), credentials: 'omit' })
-      if (!response.ok) throw new Error('图片下载失败')
+      if (!response.ok) throw codedError('IMAGE_DOWNLOAD_FAILED')
       data = { url: await imageData(await response.blob()) }
     } else data = await preview.request(config.method, config.url, body || {}, config.params || {})
     return { data, status: 200, statusText: 'OK', headers: {}, config }
   } catch (error) {
+    localizeError(error, i18n.global.t)
     error.config = config; error.response = { status: 400, data: { detail: error.message }, config }; throw error
   }
 }

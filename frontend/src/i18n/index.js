@@ -1,6 +1,26 @@
 import { createI18n } from 'vue-i18n'
 
 const zh = {
+  errors: {
+    CSV_UNCLOSED_QUOTE: 'CSV 引号未闭合', CSV_MISSING_NAME_COLUMN: 'CSV 缺少 name 列', NAME_REQUIRED: '请输入名称', AMOUNT_MUST_BE_NON_NEGATIVE: '金额必须是非负数',
+    BILLING_CYCLE_INVALID: '周期类型无效', CYCLE_COUNT_INVALID: '周期数量必须为正整数', PREMIUM_INVALID: '溢价金额无效', REMAINING_VALUE_INVALID: '剩余价值无效',
+    PREMIUM_REMAINING_NEGATIVE: '溢价金额与剩余价值之和不能为负', FAMILY_MEMBERS_FORMAT: '家庭成员格式不正确', ARCHIVED_VIA_INVALID: '归档来源无效', DATE_FORMAT_INVALID: '日期格式不正确',
+    CARD_LAST4_INVALID: '卡末四位应为四个数字', CARD_EXPIRY_INVALID: '卡有效期格式为 MM/YY', ANCHOR_DAY_INVALID: '锚定日必须为 1–31', RENEWAL_DATE_REQUIRED: '请填写下次续费日期',
+    PAID_DATE_AFTER_END: '付款日期不能晚于订阅结束日期', BACKUP_NO_SUBSCRIPTIONS: '备份缺少 subscriptions，整站文件请先选择用户', BACKUP_RELATED_FORMAT: '备份关联数据格式错误', BACKUP_ENTITY_NAME_REQUIRED: '备份实体缺少名称',
+    PREVIEW_NOTIFICATIONS_UNSUPPORTED: '交互预览不发送真实通知或验证第三方凭据；完整配置已保留，等待 Android 实现与测试', PREVIEW_RATES_UNSUPPORTED: '预览使用示例汇率，不伪装为实时汇率；可通过自定义币种体验手动汇率',
+    SUBSCRIPTION_NOT_FOUND: '订阅不存在', PAYMENT_TYPE_INVALID: '付款类型无效', PAID_DATE_INVALID: '付款日期无效', AMOUNT_INVALID: '金额无效', PAYMENT_NOT_FOUND: '付款记录不存在',
+    ONE_TIME_NO_RENEWAL: '买断无需续费', CURRENCY_CODE_OR_RATE_INVALID: '请输入币种代码和有效汇率', ITEM_NOT_FOUND: '项目不存在', CURRENCY_IN_USE: '该币种仍在使用，不能删除',
+    PREVIEW_OPERATION_UNSUPPORTED: '尚未支持该操作：{method} {path}',
+    CRYPTO_UNAVAILABLE: '当前环境不是安全上下文，无法加解密备份；请通过 HTTPS 或本机安全来源打开', BACKUP_PASSWORD_TOO_SHORT: '密码至少 8 位', BACKUP_FORMAT_UNSUPPORTED: '不支持的加密格式', BACKUP_DECRYPT_FAILED: '密码错误或备份文件损坏，原数据未更改',
+    SYSTEM_ITEM_READONLY: '系统项目不能修改', SYNC_PROTOCOL_UNSUPPORTED: '服务器尚不支持同步协议 v1', RESET_REQUIRED: '服务器资料库已恢复，请重新审核合并；本地数据已保留', SYNC_CURSOR_INVALID: '服务器同步游标无效',
+    SYNC_RESPONSE_INCOMPLETE: '服务器同步响应不完整，本地队列已保留', SYNC_RECEIPT_MISSING: '服务器缺少操作回执', ICON_TOO_LARGE: '图标超过 2 MB', BACKUP_RATE_BASE_MISMATCH: '备份汇率基准与当前资料库不同或未标明，请先调整备份汇率基准，避免错误换算',
+    SYNC_SERVER_OUTDATED: '请先更新服务器以支持同步协议 v1', LIBRARY_BOUND_ELSEWHERE: '该本地资料库已绑定另一服务器或账号。请先导出备份，使用独立浏览器资料库连接新账号，避免混入原账号数据。',
+    SERVER_LIBRARY_RESTORED: '服务器资料库已恢复，需导出本地备份后重新建立资料库，避免旧记录回写', LOCAL_CURRENCY_CODE_COLLISION: '本地自定义币种 {code} 与服务器代码重复，请先备份并调整代码后连接；未合并或上传任何本地资料',
+    RATE_BASE_MISSING: '缺少转换本地自定义汇率所需的服务器基准汇率，请先更新服务器汇率再连接', CURRENCY_CODE_DUPLICATE: '同一服务器不能有两个相同币种代码。请另建新代码并修改相关订阅后再采用网页版本；当前本地版本仍已保留。',
+    SECURE_STORAGE_UNAVAILABLE: '本地安全存储不可用，请使用 HTTPS 或本机 localhost', STORAGE_LOCKS_UNSUPPORTED: '此浏览器不支持资料库独占保护，请升级浏览器',
+    SERVER_URL_INVALID: '请输入完整的服务器网址，不包含账号、查询参数或锚点', SERVER_HTTPS_REQUIRED: '同步账号与密钥需要 HTTPS；本机调试可用 localhost', SERVER_REQUEST_FAILED: '服务器请求失败 ({status})', SYNC_PROTOCOL_UNAVAILABLE: '此服务器尚未提供 App 同步接口，请先升级服务器后重试',
+    IMAGE_TOO_LARGE_OR_TYPE: '请选择不超过 2 MB 的图片', IMAGE_READ_FAILED: '无法读取图片', IMAGE_URL_INVALID: '请输入 http(s) 图片地址', IMAGE_DOWNLOAD_FAILED: '图片下载失败'
+  },
   app: { title: '省心订阅 EasySub', tagline: '订阅 / 续费 / 保号，一个都不漏' },
   setup: {
     engine: '数据库类型', sqlite: 'SQLite（推荐，免安装，适合个人和家庭）', mysql: 'MySQL（已有 MySQL 或多实例）',
@@ -227,6 +247,26 @@ const zh = {
 }
 
 const en = {
+  errors: {
+    CSV_UNCLOSED_QUOTE: 'Unclosed quote in CSV', CSV_MISSING_NAME_COLUMN: 'CSV is missing the name column', NAME_REQUIRED: 'Please enter a name', AMOUNT_MUST_BE_NON_NEGATIVE: 'Amount must be a non-negative number',
+    BILLING_CYCLE_INVALID: 'Invalid billing cycle', CYCLE_COUNT_INVALID: 'Cycle count must be a positive integer', PREMIUM_INVALID: 'Invalid premium amount', REMAINING_VALUE_INVALID: 'Invalid remaining value',
+    PREMIUM_REMAINING_NEGATIVE: 'Premium plus remaining value cannot be negative', FAMILY_MEMBERS_FORMAT: 'Invalid family members format', ARCHIVED_VIA_INVALID: 'Invalid archive source', DATE_FORMAT_INVALID: 'Invalid date format',
+    CARD_LAST4_INVALID: 'Card last 4 must be four digits', CARD_EXPIRY_INVALID: 'Card expiry must be MM/YY', ANCHOR_DAY_INVALID: 'Anchor day must be 1–31', RENEWAL_DATE_REQUIRED: 'Please fill in the next renewal date',
+    PAID_DATE_AFTER_END: 'Payment date cannot be after the subscription end date', BACKUP_NO_SUBSCRIPTIONS: 'Backup has no subscriptions; for a full-site file, pick a user first', BACKUP_RELATED_FORMAT: 'Invalid related data in backup', BACKUP_ENTITY_NAME_REQUIRED: 'A backup entity is missing its name',
+    PREVIEW_NOTIFICATIONS_UNSUPPORTED: 'The interactive preview does not send real notifications or verify third-party credentials; your full configuration is kept for the Android build', PREVIEW_RATES_UNSUPPORTED: 'The preview uses sample rates, not live ones; add a custom currency to try manual rates',
+    SUBSCRIPTION_NOT_FOUND: 'Subscription not found', PAYMENT_TYPE_INVALID: 'Invalid payment type', PAID_DATE_INVALID: 'Invalid payment date', AMOUNT_INVALID: 'Invalid amount', PAYMENT_NOT_FOUND: 'Payment record not found',
+    ONE_TIME_NO_RENEWAL: 'One-time purchases do not renew', CURRENCY_CODE_OR_RATE_INVALID: 'Enter a currency code and a valid rate', ITEM_NOT_FOUND: 'Item not found', CURRENCY_IN_USE: 'This currency is still in use and cannot be deleted',
+    PREVIEW_OPERATION_UNSUPPORTED: 'Operation not supported yet: {method} {path}',
+    CRYPTO_UNAVAILABLE: 'Backup encryption is unavailable outside a secure context; open this via HTTPS or a local secure origin', BACKUP_PASSWORD_TOO_SHORT: 'Password must be at least 8 characters', BACKUP_FORMAT_UNSUPPORTED: 'Unsupported encrypted format', BACKUP_DECRYPT_FAILED: 'Wrong password or corrupted backup file; your data was not changed',
+    SYSTEM_ITEM_READONLY: 'System items cannot be modified', SYNC_PROTOCOL_UNSUPPORTED: 'The server does not support sync protocol v1 yet', RESET_REQUIRED: 'The server library was restored. Review the merge first; your local data is kept', SYNC_CURSOR_INVALID: 'Invalid server sync cursor',
+    SYNC_RESPONSE_INCOMPLETE: 'Incomplete server sync response; the local queue is kept', SYNC_RECEIPT_MISSING: 'The server is missing an operation receipt', ICON_TOO_LARGE: 'Icon exceeds 2 MB', BACKUP_RATE_BASE_MISMATCH: 'The backup rate base differs from this library or is unspecified; adjust the backup rate base first to avoid wrong conversions',
+    SYNC_SERVER_OUTDATED: 'Update the server to support sync protocol v1 first', LIBRARY_BOUND_ELSEWHERE: 'This local library is bound to another server or account. Export a backup and use a separate browser library for the new account to avoid mixing data.',
+    SERVER_LIBRARY_RESTORED: 'The server library was restored. Export the local backup and rebuild the library to avoid writing old records back', LOCAL_CURRENCY_CODE_COLLISION: 'Local custom currency {code} duplicates a server code. Back up and change the code before connecting; nothing was merged or uploaded',
+    RATE_BASE_MISSING: 'The server base rate needed to convert local custom rates is missing; refresh server rates before connecting', CURRENCY_CODE_DUPLICATE: 'A server cannot hold two currencies with the same code. Create a new code, update the related subscriptions, then adopt the web version; your local version is kept.',
+    SECURE_STORAGE_UNAVAILABLE: 'Local secure storage is unavailable; use HTTPS or local localhost', STORAGE_LOCKS_UNSUPPORTED: 'This browser does not support exclusive library protection; please upgrade the browser',
+    SERVER_URL_INVALID: 'Enter the full server URL without credentials, query parameters or fragments', SERVER_HTTPS_REQUIRED: 'Sync accounts and keys require HTTPS; localhost is allowed for local debugging', SERVER_REQUEST_FAILED: 'Server request failed ({status})', SYNC_PROTOCOL_UNAVAILABLE: 'This server does not offer the app sync API yet; upgrade the server and retry',
+    IMAGE_TOO_LARGE_OR_TYPE: 'Choose an image up to 2 MB', IMAGE_READ_FAILED: 'Could not read the image', IMAGE_URL_INVALID: 'Enter an http(s) image URL', IMAGE_DOWNLOAD_FAILED: 'Image download failed'
+  },
   app: { title: 'EasySub', tagline: 'Never miss a renewal again' },
   setup: {
     engine: '数据库类型', sqlite: 'SQLite（推荐，免安装，适合个人和家庭）', mysql: 'MySQL（已有 MySQL 或多实例）',
@@ -452,6 +492,26 @@ const en = {
 }
 
 const ru = {
+  errors: {
+    CSV_UNCLOSED_QUOTE: 'Незакрытая кавычка в CSV', CSV_MISSING_NAME_COLUMN: 'В CSV нет столбца name', NAME_REQUIRED: 'Введите название', AMOUNT_MUST_BE_NON_NEGATIVE: 'Сумма должна быть неотрицательной',
+    BILLING_CYCLE_INVALID: 'Недопустимый тип периода', CYCLE_COUNT_INVALID: 'Количество периодов должно быть положительным целым', PREMIUM_INVALID: 'Недопустимая сумма наценки', REMAINING_VALUE_INVALID: 'Недопустимая остаточная стоимость',
+    PREMIUM_REMAINING_NEGATIVE: 'Сумма наценки и остаточной стоимости не может быть отрицательной', FAMILY_MEMBERS_FORMAT: 'Неверный формат участников семьи', ARCHIVED_VIA_INVALID: 'Недопустимый источник архивации', DATE_FORMAT_INVALID: 'Неверный формат даты',
+    CARD_LAST4_INVALID: 'Последние 4 цифры карты — четыре цифры', CARD_EXPIRY_INVALID: 'Срок карты в формате MM/YY', ANCHOR_DAY_INVALID: 'День привязки должен быть от 1 до 31', RENEWAL_DATE_REQUIRED: 'Укажите дату следующего продления',
+    PAID_DATE_AFTER_END: 'Дата платежа не может быть позже даты окончания подписки', BACKUP_NO_SUBSCRIPTIONS: 'В копии нет подписок; для файла всего сайта сначала выберите пользователя', BACKUP_RELATED_FORMAT: 'Неверный формат связанных данных в копии', BACKUP_ENTITY_NAME_REQUIRED: 'У записи в копии нет названия',
+    PREVIEW_NOTIFICATIONS_UNSUPPORTED: 'Интерактивный макет не отправляет настоящие уведомления и не проверяет сторонние учётные данные; полная конфигурация сохранена для Android-версии', PREVIEW_RATES_UNSUPPORTED: 'В макете используются примерные курсы, а не реальные; добавьте свою валюту, чтобы попробовать ручной курс',
+    SUBSCRIPTION_NOT_FOUND: 'Подписка не найдена', PAYMENT_TYPE_INVALID: 'Недопустимый тип платежа', PAID_DATE_INVALID: 'Неверная дата платежа', AMOUNT_INVALID: 'Неверная сумма', PAYMENT_NOT_FOUND: 'Запись платежа не найдена',
+    ONE_TIME_NO_RENEWAL: 'Разовые покупки не продлеваются', CURRENCY_CODE_OR_RATE_INVALID: 'Введите код валюты и действительный курс', ITEM_NOT_FOUND: 'Запись не найдена', CURRENCY_IN_USE: 'Валюта всё ещё используется и не может быть удалена',
+    PREVIEW_OPERATION_UNSUPPORTED: 'Операция пока не поддерживается: {method} {path}',
+    CRYPTO_UNAVAILABLE: 'Шифрование копий недоступно вне безопасного контекста; откройте через HTTPS или локальный безопасный источник', BACKUP_PASSWORD_TOO_SHORT: 'Пароль не короче 8 символов', BACKUP_FORMAT_UNSUPPORTED: 'Неподдерживаемый формат шифрования', BACKUP_DECRYPT_FAILED: 'Неверный пароль или повреждённый файл копии; данные не изменены',
+    SYSTEM_ITEM_READONLY: 'Системные записи нельзя изменять', SYNC_PROTOCOL_UNSUPPORTED: 'Сервер пока не поддерживает протокол синхронизации v1', RESET_REQUIRED: 'Библиотека сервера была восстановлена. Сначала проверьте слияние; локальные данные сохранены', SYNC_CURSOR_INVALID: 'Неверный курсор синхронизации сервера',
+    SYNC_RESPONSE_INCOMPLETE: 'Неполный ответ синхронизации сервера; локальная очередь сохранена', SYNC_RECEIPT_MISSING: 'На сервере нет подтверждения операции', ICON_TOO_LARGE: 'Значок больше 2 МБ', BACKUP_RATE_BASE_MISMATCH: 'Базовая валюта курсов копии отличается от текущей библиотеки или не указана; сначала настройте базу курсов копии, чтобы избежать неверных пересчётов',
+    SYNC_SERVER_OUTDATED: 'Сначала обновите сервер для поддержки протокола синхронизации v1', LIBRARY_BOUND_ELSEWHERE: 'Эта локальная библиотека привязана к другому серверу или аккаунту. Экспортируйте копию и используйте отдельную библиотеку браузера для нового аккаунта, чтобы не смешать данные.',
+    SERVER_LIBRARY_RESTORED: 'Библиотека сервера была восстановлена. Экспортируйте локальную копию и создайте библиотеку заново, чтобы не вернуть старые записи', LOCAL_CURRENCY_CODE_COLLISION: 'Локальная своя валюта {code} совпадает с кодом на сервере. Сделайте копию и измените код перед подключением; ничего не объединено и не загружено',
+    RATE_BASE_MISSING: 'Нет базового курса сервера, нужного для пересчёта локальных своих курсов; обновите курсы сервера перед подключением', CURRENCY_CODE_DUPLICATE: 'На одном сервере не может быть двух валют с одинаковым кодом. Создайте новый код, обновите связанные подписки и затем примите веб-версию; локальная версия сохранена.',
+    SECURE_STORAGE_UNAVAILABLE: 'Локальное безопасное хранилище недоступно; используйте HTTPS или локальный localhost', STORAGE_LOCKS_UNSUPPORTED: 'Этот браузер не поддерживает эксклюзивную защиту библиотеки; обновите браузер',
+    SERVER_URL_INVALID: 'Введите полный адрес сервера без учётных данных, параметров запроса и якоря', SERVER_HTTPS_REQUIRED: 'Для аккаунтов и ключей синхронизации нужен HTTPS; localhost допустим для локальной отладки', SERVER_REQUEST_FAILED: 'Запрос к серверу не удался ({status})', SYNC_PROTOCOL_UNAVAILABLE: 'Этот сервер пока не предоставляет API синхронизации приложения; обновите сервер и повторите',
+    IMAGE_TOO_LARGE_OR_TYPE: 'Выберите изображение до 2 МБ', IMAGE_READ_FAILED: 'Не удалось прочитать изображение', IMAGE_URL_INVALID: 'Введите адрес изображения http(s)', IMAGE_DOWNLOAD_FAILED: 'Не удалось скачать изображение'
+  },
   app: { title: 'EasySub', tagline: 'Не пропустите ни одного продления' },
   setup: {
     engine: '数据库类型', sqlite: 'SQLite（推荐，免安装，适合个人和家庭）', mysql: 'MySQL（已有 MySQL 或多实例）',

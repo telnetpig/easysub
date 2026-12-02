@@ -77,6 +77,7 @@ import NotifyChannels from '../components/NotifyChannels.vue'
 import { applyTheme } from '../theme.js'
 import { downloadFile, isAndroid } from '../native/device.js'
 import { encryptBackup, decryptBackup } from './store.js'
+import { errorText } from '../error-text.js'
 import { settingsCopy } from './settings-copy.js'
 import { icon } from '../icons.js'
 import { aboutBackgroundStyle } from './bitmap-assets.js'
@@ -114,7 +115,7 @@ async function act(fn) {
   if (busy.value) return
   busy.value = true; message.value = ''; messageKind.value = 'success'
   try { await fn() }
-  catch (e) { messageKind.value = 'error'; message.value = e.message; await nextTick(); result.value?.focus() }
+  catch (e) { messageKind.value = 'error'; message.value = errorText(t, e); await nextTick(); result.value?.focus() }
   finally { busy.value = false }
 }
 async function savePrefs() { await act(async () => { await auth.updateMe(preferencePatch(prefs.value, JSON.parse(savedPrefs.value))); locale.value = prefs.value.locale; applyTheme(prefs.value.theme); savedPrefs.value = JSON.stringify(prefs.value); message.value = t(preview.isLocal ? 'sync.localSaved' : 'mobile.saved'); await load() }) }
