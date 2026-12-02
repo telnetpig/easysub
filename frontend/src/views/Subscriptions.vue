@@ -98,138 +98,42 @@
       </div>
 
       <div class="sub-grid">
-        <article v-for="(s, i) in g.items" :key="s.id" class="sub-card"
-             :class="['is-' + statusOf(s), { inactive: !s.is_active, 'drop-card': dragOverSub === s.id,
-                      picked: manage === 'select' && selected.has(s.id) }]"
-             :draggable="!manage"
-             @dragstart.stop="onCardDragStart(g.key, s.id, $event)"
-             @dragover.prevent.stop="onCardDragOver(g.key, s.id)"
-             @dragend="onDragEnd"
-             @drop.stop="onCardDrop(g.key, s.id)"
-             @click="onCardClick(s, $event)">
-          <div class="sc-head">
-            <input v-if="manage === 'select'" type="checkbox" class="sc-check" :checked="selected.has(s.id)"
-                   :aria-label="t('sub.selectOne', { name: s.name })" @change="toggleSel(s.id)" />
-            <SubIcon :icon="s.icon" :name="s.name" :size="44" />
-            <div class="sc-title">
-              <div class="sc-name" :title="s.name">{{ s.name }}</div>
-              <div class="sc-plan muted" v-if="s.plan">{{ s.plan }}</div>
-            </div>
-            <span v-if="s.archived" class="tag">{{ s.archived_via === 'auto' ? t('sub.autoArchived') : t('sub.manualArchived') }}<template v-if="s.archived_at"> · {{ s.archived_at }}</template></span>
-            <span v-else-if="statusOf(s) === 'late'" class="tag late"><span class="i" v-html="icon('alert')"></span>{{ t('sub.expiredTag') }}</span>
-            <span v-else-if="statusOf(s) === 'soon'" class="tag soon"><span class="i" v-html="icon('clock')"></span>{{ t('sub.soonTag') }}</span>
-            <span v-else-if="s.billing_type === 'one_time'" class="tag">{{ t('sub.oneTime') }}</span>
-          </div>
-
-          <p v-if="s.remark" class="sc-remark">{{ s.remark }}</p>
-
-          <div class="sc-money">
-            <span class="amt num">{{ s.amount.toFixed(2) }}</span>
-            <span class="cur">{{ s.currency }}</span>
-            <span v-if="s.billing_type === 'recurring'" class="cycle">/ {{ cycleText(s) }}</span>
-          </div>
-
-          <div v-if="s.billing_type === 'recurring' && s.next_renewal_date" class="sc-count">
-            <div class="sc-count-t">
-              <span class="left" :class="statusOf(s)">{{ dueText(s) }}</span>
-              <span class="date num muted">{{ t('sub.nextRenewal') }} {{ s.next_renewal_date }}</span>
-            </div>
-            <div v-bind="lifeAttrs(s, i)"><i :style="lifeBar(s).fill"></i></div>
-          </div>
-
-          <dl class="sc-facts">
-            <div v-if="s.ipv4"><dt>IPv4</dt><dd class="mono">{{ s.ipv4 }}</dd></div>
-            <div v-if="s.ipv6"><dt>IPv6</dt><dd class="mono">{{ s.ipv6 }}</dd></div>
-            <div v-if="payName(s)"><dt>{{ t('sub.payment') }}</dt><dd>{{ payName(s) }}</dd></div>
-            <div v-if="s.billing_type === 'recurring'"><dt>{{ t('sub.autoRenew') }}</dt>
-              <dd><span class="i yn" :class="{ on: s.auto_renew }" v-html="icon(s.auto_renew ? 'check' : 'x')"></span></dd></div>
-            <div v-if="s.family_members && s.family_members.length"><dt>{{ t('sub.family') }}</dt><dd>{{ s.family_members.join('、') }}</dd></div>
-          </dl>
-
-          <div v-if="manage === 'sort'" class="sc-acts">
-            <button class="btn sm ghost" :disabled="i === 0" :aria-label="t('sub.moveUp') + ' · ' + s.name"
-                    @click="moveSub(g.key, s.id, -1)"><span class="i" v-html="icon('chevronU')"></span>{{ t('sub.moveUp') }}</button>
-            <button class="btn sm ghost" :disabled="i === g.items.length - 1" :aria-label="t('sub.moveDown') + ' · ' + s.name"
-                    @click="moveSub(g.key, s.id, 1)"><span class="i" v-html="icon('chevronD')"></span>{{ t('sub.moveDown') }}</button>
-          </div>
-          <div v-else-if="manage !== 'select'" class="sc-acts">
-            <button v-if="s.billing_type === 'recurring'" class="btn sm renew" @click="askRenew(s)">
-              <span class="i" v-html="icon('renew')"></span>{{ t('sub.renew') }}</button>
-            <button class="btn sm ghost" @click="openEdit(s)"><span class="i" v-html="icon('edit')"></span>{{ t('sub.edit') }}</button>
-            <button v-if="!s.archived" class="btn sm ghost" @click="archiveCard(s)"><span class="i" v-html="icon('archive')"></span>{{ t('sub.archive') }}</button>
-            <button v-if="s.archived" class="btn sm ghost" @click="unarchiveCard(s)"><span class="i" v-html="icon('archive')"></span>{{ t('sub.unarchive') }}</button>
-            <button class="btn sm ghost danger icon" :aria-label="t('sub.delete')" :title="t('sub.delete')" @click="askDelete(s)">
-              <span class="i" v-html="icon('trash')"></span></button>
-          </div>
-        </article>
+        <SubscriptionCard v-for="(s, i) in g.items" :key="s.id" :s="s" :index="i" :group-size="g.items.length"
+             :manage="manage" :selected="selected" :methods="methods" :android-preview="androidPreview"
+             :drag-over="dragOverSub === s.id"
+             @drag-start="onCardDragStart(g.key, s.id, $event)"
+             @drag-over="onCardDragOver(g.key, s.id)"
+             @drag-end="onDragEnd"
+             @drop="onCardDrop(g.key, s.id)"
+             @card-click="onCardClick(s, $event)"
+             @toggle-sel="toggleSel(s.id)"
+             @move="moveSub(g.key, s.id, $event)"
+             @renew="askRenew(s)"
+             @edit="openEdit(s)"
+             @archive="archiveCard(s)"
+             @unarchive="unarchiveCard(s)"
+             @del="askDelete(s)" />
       </div>
     </section>
     </template>
 
     <!-- 多选模式：批量操作条 -->
-    <div v-if="manage === 'select'" class="bulk-bar" role="toolbar" :aria-label="t('sub.selectMode')">
-      <span class="bulk-n num" role="status">{{ t('sub.selectedN', { n: selected.size }) }}</span>
-      <button class="btn sm ghost" @click="toggleAllVisible">
-        {{ allVisibleSelected ? t('sub.selectNone') : t('sub.selectAll') }}</button>
-      <span class="bulk-sep"></span>
-      <button v-if="filter !== 'archived'" class="btn sm" :disabled="!selectedRecurring.length || bulkBusy" @click="askBulkRenew">
-        <span class="i" v-html="icon('renew')"></span>{{ t('sub.renew') }}</button>
-      <button v-if="filter !== 'archived'" class="btn sm ghost" :disabled="!selected.size || bulkBusy" @click="bulkSetActive(true)">{{ t('sub.enable') }}</button>
-      <button v-if="filter !== 'archived'" class="btn sm ghost" :disabled="!selected.size || bulkBusy" @click="bulkSetActive(false)">{{ t('sub.disable') }}</button>
-      <select v-if="filter !== 'archived'" class="bulk-cat" :disabled="!selected.size || bulkBusy" :aria-label="t('sub.moveToCat')"
-              :value="''" @change="bulkSetCategory($event)">
-        <option value="" disabled>{{ t('sub.moveToCat') }}</option>
-        <option value="none">— {{ t('sub.uncategorized') }}</option>
-        <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.icon }} {{ c.name }}</option>
-      </select>
-      <button v-if="filter !== 'archived'" class="btn sm ghost" :disabled="!selected.size || bulkBusy" @click="bulkSetArchived(true)">{{ t('sub.batchArchive') }}</button>
-      <button v-else class="btn sm ghost" :disabled="!selected.size || bulkBusy" @click="bulkSetArchived(false)">{{ t('sub.batchUnarchive') }}</button>
-      <button class="btn sm ghost danger" :disabled="!selected.size || bulkBusy" @click="askBulkDelete">
-        <span class="i" v-html="icon('trash')"></span>{{ t('sub.delete') }}</button>
-      <button class="btn sm ghost bulk-done" @click="setManage('select')">{{ t('sub.done') }}</button>
-    </div>
+    <BulkBar v-if="manage === 'select'" :selected="selected" :recurring-count="selectedRecurring.length"
+         :categories="categories" :filter="filter" :busy="bulkBusy" :all-visible-selected="allVisibleSelected"
+         @toggle-all="toggleAllVisible" @bulk-renew="askBulkRenew" @bulk-active="bulkSetActive"
+         @bulk-category="bulkSetCategory" @bulk-archived="bulkSetArchived" @bulk-delete="askBulkDelete"
+         @done="setManage('select')" />
 
     <!-- 续费确认弹窗（单个 / 批量） -->
-    <BaseModal v-if="renewTarget || renewBulk" style="width:460px" @close="closeRenew" v-slot="{ titleId }">
-        <h3 :id="titleId">{{ t('sub.renewTitle') }}</h3>
-        <p style="font-size:14px;line-height:1.6">{{ renewBulk
-          ? t('sub.bulkRenewMsg', { n: selectedRecurring.length })
-          : t('sub.renewMsg', { name: renewTarget.name }) }}</p>
-        <label class="opt" :class="{ on: renewMode === 'today' }">
-          <input type="radio" value="today" v-model="renewMode" />
-          <div>
-            <div>{{ t('sub.renewToday') }}</div>
-            <div v-if="!renewBulk" class="muted opt-d num">{{ t('sub.nextRenewal') }}：{{ previewToday }}</div>
-          </div>
-        </label>
-        <label class="opt" :class="{ on: renewMode === 'due' }">
-          <input type="radio" value="due" v-model="renewMode" />
-          <div>
-            <div>{{ t('sub.renewDue') }}</div>
-            <div v-if="!renewBulk" class="muted opt-d num">{{ t('sub.nextRenewal') }}：{{ previewDue }}</div>
-          </div>
-        </label>
-        <div class="row" style="justify-content:flex-end;margin-top:16px">
-          <button class="btn ghost" @click="closeRenew">{{ t('sub.cancel') }}</button>
-          <button class="btn" :disabled="renewing" @click="confirmRenew">{{ t('sub.confirm') }}</button>
-        </div>
-    </BaseModal>
+    <BulkRenewModal v-if="renewTarget || renewBulk" :target="renewTarget" :bulk="renewBulk"
+         :count="selectedRecurring.length" :mode="renewMode" :renewing="renewing"
+         :preview-today="previewToday" :preview-due="previewDue"
+         @update:mode="renewMode = $event" @close="closeRenew" @confirm="confirmRenew" />
 
     <!-- 删除确认（需验证密码；单个 / 批量） -->
-    <BaseModal v-if="delTarget || delBulk" style="width:420px" @close="closeDelete" v-slot="{ titleId }">
-        <h3 :id="titleId">{{ t('sub.deleteTitle') }}</h3>
-        <p id="del-tip" style="font-size:14px;line-height:1.6">{{ androidPreview ? t('mobile.deleteHint') : delBulk
-          ? t('sub.bulkDeleteTip', { n: selected.size })
-          : t('sub.deletePwdTip', { name: delTarget.name }) }}</p>
-        <ul v-if="androidPreview" class="app-delete-identities"><li v-for="s in deleteRows" :key="s.id"><strong>{{ s.name }}</strong><span>{{ s.remark || s.plan }}</span><span>{{ Number(s.amount).toFixed(2) }} {{ s.currency }}</span></li></ul>
-        <input v-else v-model="delPwd" :type="androidPreview ? 'text' : 'password'" :autocomplete="androidPreview ? 'off' : 'current-password'" :aria-label="t(androidPreview ? 'sync.confirmationText' : 'sub.pwdPh')"
-               aria-describedby="del-tip" :placeholder="androidPreview ? 'preview' : t('sub.pwdPh')" @keyup.enter="confirmDelete" />
-        <p v-if="delErr" class="err" role="alert">{{ delErr }}</p>
-        <div class="row" style="justify-content:flex-end;margin-top:16px">
-          <button v-if="!androidPreview" class="btn ghost" @click="closeDelete">{{ t('sub.cancel') }}</button>
-          <button class="btn danger" :disabled="deleting || (!androidPreview && !delPwd)" @click="confirmDelete">{{ t('sub.delete') }}</button>
-        </div>
-    </BaseModal>
+    <BulkDeleteModal v-if="delTarget || delBulk" :target="delTarget" :bulk="delBulk" :count="selected.size"
+         :rows="deleteRows" :pwd="delPwd" :err="delErr" :deleting="deleting" :android-preview="androidPreview"
+         @update:pwd="delPwd = $event" @close="closeDelete" @confirm="confirmDelete" />
 
     <SubscriptionForm ref="subForm" @saved="load" />
     <SubscriptionRenewDialog ref="renewDlg" @done="load" />
@@ -245,32 +149,33 @@
 
 <script setup>
 import { addCycle, todayYMD } from '../billing-date.js'
-import { computed, inject, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import { computed, inject, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api from '../api'
 import { createLoadGuard } from '../load-guard.js'
-import { useAuth } from '../stores/auth'
 import { icon } from '../icons'
 import { categoryIconName } from '../android-preview/bitmap-renderer.js'
-import { daysLeft, isImg, lifeBar, statusOf } from '../lifeline'
-import SubIcon from '../components/SubIcon.vue'
+import { statusOf } from '../lifeline'
 import MobileSubscriptionList from '../android-preview/MobileSubscriptionList.vue'
-import { paymentName, currencyName } from '../android-preview/display-names.js'
-import BaseModal from '../components/BaseModal.vue'
 import SubscriptionForm from '../components/SubscriptionForm.vue'
 import SubscriptionRenewDialog from '../components/SubscriptionRenewDialog.vue'
 import SubscriptionDeleteDialog from '../components/SubscriptionDeleteDialog.vue'
 import SubscriptionArchiveDialog from '../components/SubscriptionArchiveDialog.vue'
+import SubscriptionCard from '../components/subscriptions/SubscriptionCard.vue'
+import BulkBar from '../components/subscriptions/BulkBar.vue'
+import BulkRenewModal from '../components/subscriptions/BulkRenewModal.vue'
+import BulkDeleteModal from '../components/subscriptions/BulkDeleteModal.vue'
+import { useSubscriptionList } from '../composables/useSubscriptionList.js'
 
-const { t, locale } = useI18n()
-const auth = useAuth()
+const { t } = useI18n()
 const loading = ref(true)
 const subs = ref([])
 const categories = ref([])
 const methods = ref([])
 const filter = ref('')
 const statusFilter = ref('')
+const search = ref('')
 const router = useRouter()
 const androidPreview = inject('preview', null)
 const previewRevision = inject('previewRevision', null)
@@ -291,7 +196,6 @@ const deleting = ref(false)
 // 管理模式：'' 常规 | 'sort' 按钮排序（键盘 / 触屏可用） | 'select' 多选批量操作
 const manage = ref('')
 const toolsOpen = ref(false)
-const compactSubs = computed(() => grouped.value.flatMap(group => group.items))
 const selected = reactive(new Set())
 const bulkBusy = ref(false)
 
@@ -303,188 +207,23 @@ function toast(msg, type = 'ok') {
   setTimeout(() => { toasts.value = toasts.value.filter((x) => x.id !== id) }, 2600)
 }
 
-function payName(s) {
-  const p = methods.value.find((x) => x.id === s.payment_method_id)
-  return p ? `${p.icon || ''} ${androidPreview ? paymentName(p,locale.value) : p.name}`.trim() : ''
-}
-function cycleText(s) {
-  const n = s.cycle_count > 1 ? s.cycle_count + ' ' : ''
-  return n + t('sub.' + s.cycle)
-}
-function dueText(s) {
-  const d = daysLeft(s)
-  if (d === null) return ''
-  if (d < 0) return t('dashboard.overdueDays', { n: -d })
-  return d === 0 ? t('dashboard.today') : t('dashboard.daysLeft', { n: d })
-}
-function lifeAttrs(s, i) {
-  const b = lifeBar(s, i)
-  return { class: b.cls, style: b.style }
-}
 const lateN = computed(() => filter.value === 'archived' ? 0 : subs.value.filter((s) => statusOf(s) === 'late').length)
 const soonN = computed(() => filter.value === 'archived' ? 0 : subs.value.filter((s) => statusOf(s) === 'soon').length)
 
-
-/* ---------- 分组与拖拽排序 ---------- */
-// orderMap: { catKey: [subId, ...] } ; catOrder: [catKey, ...]
-const orderMap = reactive({})
-const catOrder = ref([])
-const NONE = 'none'
-
-function catKeyOf(s) { return s.category_id == null ? NONE : String(s.category_id) }
-function catMeta(key) {
-  if (key === NONE) return { icon: '', name: t('sub.uncategorized') }
-  const c = categories.value.find((x) => String(x.id) === key)
-  return c ? { icon: c.icon || '', name: c.name } : { icon: '', name: key }
-}
-
-function rebuild() {
-  Object.keys(orderMap).forEach((k) => delete orderMap[k])
-  const byCat = {}
-  for (const s of subs.value) {
-    const k = catKeyOf(s)
-    ;(byCat[k] ||= []).push(s)
-  }
-  for (const k of Object.keys(byCat)) {
-    byCat[k].sort((a, b) => (a.sort - b.sort) || (a.id - b.id))
-    orderMap[k] = byCat[k].map((s) => s.id)
-  }
-  // 分类顺序：用户保存的顺序 → 其余出现的分类 → 未分类置底
-  const present = new Set(Object.keys(orderMap))
-  const saved = (auth.user?.category_order || []).map(String)
-  const order = []
-  for (const k of saved) if (present.has(k)) { order.push(k); present.delete(k) }
-  const rest = [...present].filter((k) => k !== NONE)
-    .sort((a, b) => {
-      const ca = categories.value.find((x) => String(x.id) === a)
-      const cb = categories.value.find((x) => String(x.id) === b)
-      return ((ca?.sort ?? 999) - (cb?.sort ?? 999)) || (Number(a) - Number(b))
-    })
-  order.push(...rest)
-  if (present.has(NONE)) order.push(NONE)
-  catOrder.value = order
-}
-
-const search = ref('')
-const grouped = computed(() => {
-  if (previewRevision) previewRevision.value
-  const hidden = androidPreview?.deletions.hiddenIds
-  const q = search.value.trim().toLowerCase()
-  const matchStatus = (s) => {
-    if (!statusFilter.value) return true
-    if (statusFilter.value === 'active') return !!s.is_active
-    // soon 与仪表盘「即将到期」同口径：生效中、周期订阅、续费日在 0–30 天内（与管理页 7 天的 soon 标记不同）
-    if (statusFilter.value === 'soon') { const d = daysLeft(s); return !!s.is_active && s.billing_type === 'recurring' && d !== null && d >= 0 && d <= 30 }
-    // soon7 与仪表盘小结同口径：statusOf 的 soon（周期订阅、续费日在 0–7 天内，不看启用开关）
-    if (statusFilter.value === 'soon7') return statusOf(s) === 'soon'
-    return s.billing_type === 'recurring' && !!s.next_renewal_date && s.next_renewal_date < todayYMD()
-  }
-  const match = (s) => !hidden?.has(s.id) && matchStatus(s) && (!q || [s.name, s.plan, s.remark, s.url].some((v) => (v || '').toLowerCase().includes(q)))
-  return catOrder.value
-    .filter((k) => orderMap[k] && orderMap[k].length)
-    .map((k) => {
-      const meta = catMeta(k)
-      const items = orderMap[k].map((id) => subs.value.find((s) => s.id === id)).filter(Boolean).filter(match)
-      return { key: k, icon: meta.icon, name: meta.name, items }
-    })
-    .filter((g) => g.items.length)  // 搜索时隐藏空分类
-})
-
-// 拖拽状态
-let dragCatKey = null
-let dragCard = null
-const dragOverCat = ref(null)
-const dragOverSub = ref(null)
-function clearDrag() { dragCatKey = null; dragCard = null; dragOverCat.value = null; dragOverSub.value = null }
-
-function onCatDragStart(key, e) {
-  // 仅当不是从卡片发起时才作为分类拖拽
-  if (dragCard) return
-  dragCatKey = key
-  if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'
-}
-function onCatDragOver(key) { if (dragCatKey && !dragCard) dragOverCat.value = key }
-async function onCatDrop(key) {
-  if (!dragCatKey || dragCard || dragCatKey === key) return clearDrag()
-  const arr = [...catOrder.value]
-  const from = arr.indexOf(dragCatKey)
-  const to = arr.indexOf(key)
-  if (from < 0 || to < 0) return clearDrag()
-  arr.splice(to, 0, arr.splice(from, 1)[0])
-  clearDrag()
-  saveCatOrder(arr)
-}
-async function saveCatOrder(arr) {
-  catOrder.value = arr
-  // 持久化（只保存真实分类 id，未分类不存）
-  const ids = arr.filter((k) => k !== NONE).map(Number)
-  try { await auth.updateMe({ category_order: ids }) } catch { /* ignore */ }
-}
-async function saveSubOrder(catKey, arr) {
-  orderMap[catKey] = arr
-  try { await api.post('/api/subscriptions/reorder', { ordered_ids: arr }) } catch { /* ignore */ }
-}
-
-/* ---------- 排序模式：上移 / 下移（拖拽的键盘与触屏替代） ---------- */
-function canMoveCatDown(key) {
-  const arr = catOrder.value
-  const next = arr[arr.indexOf(key) + 1]
-  return next !== undefined && next !== NONE
-}
-function moveCat(key, dir) {
-  const arr = [...catOrder.value]
-  const from = arr.indexOf(key)
-  const to = from + dir
-  if (from < 0 || to < 0 || to >= arr.length || arr[to] === NONE) return
-  ;[arr[from], arr[to]] = [arr[to], arr[from]]
-  keepFocus(() => saveCatOrder(arr))
-}
-function moveSub(catKey, id, dir) {
-  const arr = [...orderMap[catKey]]
-  const from = arr.indexOf(id)
-  const to = from + dir
-  if (from < 0 || to < 0 || to >= arr.length) return
-  ;[arr[from], arr[to]] = [arr[to], arr[from]]
-  keepFocus(() => saveSubOrder(catKey, arr))
-}
-// 换位时 Vue 会移动 DOM 节点，被移动的按钮会失去焦点；重排后按 aria-label 找回同一个按钮。
-// 若它移到了边界而被禁用，就聚焦旁边那个反方向按钮，保证键盘用户能连续操作。
-function keepFocus(reorder) {
-  const label = document.activeElement?.getAttribute('aria-label')
-  reorder()
-  if (!label) return
-  nextTick(() => {
-    const btn = [...document.querySelectorAll('.subs button[aria-label]')].find((b) => b.getAttribute('aria-label') === label)
-    if (!btn) return
-    if (!btn.disabled) btn.focus()
-    else [...btn.parentElement.querySelectorAll('button')].find((b) => b !== btn && !b.disabled)?.focus()
-  })
-}
+// 分组、过滤与排序（逻辑在 composable，页面持有原始状态）
+const {
+  NONE, grouped, compactSubs, rebuild,
+  dragOverCat, dragOverSub, lastDragEnd, clearDrag,
+  onCatDragStart, onCatDragOver, onCatDrop,
+  onCardDragStart, onCardDragOver, onCardDrop, onDragEnd,
+  canMoveCatDown, moveCat, moveSub
+} = useSubscriptionList({ subs, categories, search, statusFilter, androidPreview, previewRevision })
 
 function setManage(m) {
   manage.value = manage.value === m ? '' : m
   selected.clear()
   // 排序按完整列表计算，搜索过滤会让「上移」看起来没反应，进入排序时清空搜索
   if (manage.value === 'sort') search.value = ''
-}
-
-function onCardDragStart(catKey, id, e) {
-  dragCard = { catKey, id }
-  if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'
-}
-function onCardDragOver(catKey, id) {
-  if (dragCard && dragCard.catKey === catKey) dragOverSub.value = id
-}
-async function onCardDrop(catKey, id) {
-  if (!dragCard || dragCard.catKey !== catKey || dragCard.id === id) return clearDrag()
-  const arr = [...orderMap[catKey]]
-  const from = arr.indexOf(dragCard.id)
-  const to = arr.indexOf(id)
-  if (from < 0 || to < 0) return clearDrag()
-  arr.splice(to, 0, arr.splice(from, 1)[0])
-  orderMap[catKey] = arr
-  clearDrag()
-  try { await api.post('/api/subscriptions/reorder', { ordered_ids: arr }) } catch { /* ignore */ }
 }
 
 const archiveNoticeItems = ref([])
@@ -524,11 +263,9 @@ function applyStatusFilter(v) {
   router.replace({ query: { ...route.query, status: v } })
 }
 // 卡片点击进详情：管理模式（排序/多选）下不跳；点在按钮/输入等交互元素上不跳；刚拖拽完或正在划选文字时不跳
-let dragEndedAt = 0
-function onDragEnd() { dragEndedAt = Date.now(); clearDrag() }
 function onCardClick(s, e) {
   if (manage.value) return
-  if (Date.now() - dragEndedAt < 250) return
+  if (Date.now() - lastDragEnd.value < 250) return
   if (window.getSelection && window.getSelection().toString()) return
   if (e.target.closest('button, a, input, select, textarea, label')) return
   router.push(`/subscriptions/${s.id}`)
@@ -737,7 +474,6 @@ onMounted(async () => {
 <style scoped>
 .i { display: inline-flex; width: 16px; height: 16px; flex-shrink: 0; }
 .i :deep(svg) { width: 100%; height: 100%; }
-.err { color: var(--late); font-size: 13px; }
 .ico { width: 18px; height: 18px; vertical-align: middle; border-radius: 4px; }
 
 .lede { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px !important; }
@@ -761,16 +497,6 @@ onMounted(async () => {
 .tb-right .btn.on { background: var(--primary-soft); border-color: var(--primary); color: var(--text); }
 .mode-hint { color: var(--text); }
 
-/* ---------- 多选批量操作条 ---------- */
-.bulk-bar { position: sticky; bottom: 16px; z-index: 20; display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
-  margin-top: 8px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border-strong);
-  border-radius: var(--radius); box-shadow: var(--shadow-lg); }
-.bulk-n { font-weight: 650; font-size: 14px; padding: 0 4px; }
-.bulk-sep { flex: 1; }
-.bulk-cat { width: auto; min-height: 32px; padding: 4px 10px; font-size: 13px; }
-.sub-card.picked { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft), var(--shadow); }
-.sc-check { flex-shrink: 0; width: 20px; height: 20px; margin: 0; cursor: pointer; }
-
 /* ---------- 分类分组 ---------- */
 .cat-group { margin-bottom: 28px; border-radius: var(--radius); outline: 2px dashed transparent; outline-offset: 6px;
   transition: outline-color .12s; }
@@ -780,83 +506,16 @@ onMounted(async () => {
 .cat-ico { font-size: 18px; line-height: 1; }
 .cat-name { font-size: 17px; font-weight: 650; margin: 0; letter-spacing: -.01em; }
 .cat-line { flex: 1; height: 1px; background: var(--border); }
-
-/* ---------- 订阅卡 ---------- */
-.sub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
-.sub-card { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 18px 18px 14px;
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow);
-  cursor: grab; transition: transform .25s var(--ease-out), box-shadow .25s var(--ease-out), border-color .2s; }
-.sub-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); border-color: var(--border-strong); }
-.sub-card:hover :deep(.sub-icon) { transform: scale(1.06); }
-.sub-card :deep(.sub-icon) { transition: transform .3s var(--ease-out); }
-.sub-card:active { cursor: grabbing; }
-.sub-card:not([draggable="true"]) { cursor: default; }
 .cat-group:not([draggable="true"]) .cat-head { cursor: default; }
-.sub-card.inactive { opacity: .55; }
-.sub-card.drop-card { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
-/* 过期：整张卡转为警示色，一眼可见 */
-.sub-card.is-late { background: linear-gradient(var(--late-soft), var(--late-soft)) padding-box, var(--surface);
-  border-color: color-mix(in srgb, var(--late) 45%, var(--border)); }
-.sub-card.is-late:hover { border-color: var(--late); }
-.sub-card.is-soon { border-color: color-mix(in srgb, var(--soon-bar) 60%, var(--border)); }
-.sub-card.is-soon:hover { border-color: var(--soon-bar); }
 
-.sc-head { display: flex; align-items: center; gap: 12px; }
-.sc-title { flex: 1; min-width: 0; }
-.sc-name { font-weight: 650; font-size: 16.5px; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sc-plan { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sc-head .tag { flex-shrink: 0; }
-.sc-head .tag .i { width: 13px; height: 13px; }
-.sc-remark { margin: 0; padding: 7px 10px; border-radius: 8px; font-size: 13px; line-height: 1.45;
-  background: var(--surface-2); color: var(--text); overflow-wrap: anywhere; }
-.is-late .sc-remark { background: color-mix(in srgb, var(--surface) 70%, transparent); }
-
-.sc-money { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
-.sc-money .amt { font-size: 26px; font-weight: 650; letter-spacing: -.025em; }
-.sc-money .cur { font-size: 14px; font-weight: 550; color: var(--text-soft); }
-.sc-money .cycle { font-size: 14px; color: var(--text-soft); }
-
-.sc-count { display: flex; flex-direction: column; gap: 6px; }
-.sc-count-t { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 13px; }
-.sc-count .left { font-weight: 650; font-size: 14px; color: var(--ok); }
-.sc-count .left.soon { color: var(--soon); }
-.sc-count .left.late { color: var(--late); }
-.sc-count .date { white-space: nowrap; }
-.sc-count .life { height: 7px; }
-
-.sc-facts { margin: 0; display: flex; flex-direction: column; gap: 5px; font-size: 13px; }
-.sc-facts:empty { display: none; }
-.sc-facts > div { display: flex; justify-content: space-between; gap: 12px; }
-.sc-facts dt { color: var(--text-soft); flex-shrink: 0; }
-.sc-facts dd { margin: 0; text-align: right; min-width: 0; overflow-wrap: anywhere; }
-.mono { font-family: var(--mono); font-size: 12px; }
-.yn { width: 15px; height: 15px; color: var(--text-faint); vertical-align: middle; }
-.yn.on { color: var(--ok); }
-
-.sc-acts { display: flex; gap: 8px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border); }
-.sc-acts .btn:not(.icon) { flex: 1; }
-.is-late .sc-acts { border-top-color: color-mix(in srgb, var(--late) 20%, var(--border)); }
-.is-late .renew { background: var(--late); color: #fff; }
-
-/* ---------- 续费弹窗 ---------- */
-.opt { display: flex; align-items: flex-start; gap: 10px; border: 1px solid var(--border); border-radius: var(--radius-sm);
-  padding: 12px 14px; margin-top: 10px; cursor: pointer; font-size: 14px; color: var(--text); width: auto;
-  transition: border-color .15s, background-color .15s; }
-.opt:hover { border-color: var(--border-strong); }
-.opt.on { border-color: var(--primary); background: var(--primary-soft); }
-.opt input { margin-top: 3px; }
-.opt-d { font-size: 12.5px; margin-top: 3px; }
-
+/* ---------- 订阅卡网格 ---------- */
+.sub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
 
 @media (max-width: 720px) {
   .search { max-width: none; order: 3; flex-basis: 100%; }
   .tb-right { margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
   .drag-hint:not(.mode-hint) { display: none; }
-  .bulk-bar { bottom: calc(84px + env(safe-area-inset-bottom)); }
   .toolbar { margin-bottom: 20px; }
   .sub-grid { grid-template-columns: 1fr; gap: 12px; }
-  .sub-card { padding: 16px 16px 12px; }
-  .sub-card:hover { transform: none; }
-  .sc-money .amt { font-size: 23px; }
 }
 </style>
