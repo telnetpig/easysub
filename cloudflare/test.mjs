@@ -534,6 +534,9 @@ test('webdav full backup: configure, manual backup, rotation, scheduled weekly, 
   assert.match(file, /^\d{8}-手动备份-\d{4}\.enc$/)
   const envelope = JSON.parse(davStore.get('/backups/' + file))
   assert.equal(envelope.format, 'encrypted-d1-v1'); assert.equal(envelope.meta.type, '手动备份'); assert.equal(envelope.meta.subscriptions, 1)
+  // Workers' WebCrypto refuses PBKDF2 above 100,000 iterations (NotSupportedError) but
+  // local workerd does not enforce it — pin the envelope so the cap cannot regress.
+  assert.equal(envelope.iterations, 100000)
   assert.ok(!JSON.stringify(envelope).includes('备份前订阅'), 'payload must be encrypted, not plaintext')
 
   // 轮转：预置 20 份同族旧文件后再备份一份，最早的一份被删、总数仍为 20

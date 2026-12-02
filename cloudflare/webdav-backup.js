@@ -20,21 +20,28 @@ const enc = new TextEncoder(), dec = new TextDecoder()
 const to64 = bytes => btoa(Array.from(bytes, b => String.fromCharCode(b)).join(''))
 const from64 = str => Uint8Array.from(atob(str), c => c.charCodeAt(0))
 
-// ---------- encryption (same parameters as frontend encryptBackup) ----------
-async function backupKey(password, salt) {
+// ---------- encryption (same envelope family as frontend encryptBackup) ----------
+// Workers' WebCrypto hard-caps PBKDF2 at 100,000 iterations and throws
+// NotSupportedError above it; local workerd/Miniflare does NOT enforce the cap,
+// so the frontend's 310,000 would pass every local test and fail in production
+// (found live 2026-12-02 via wrangler tail). The envelope records the count.
+const PBKDF2_ITERATIONS = 100000
+async function backupKey(password, salt, iterations) {
   const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey'])
-  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 310000, hash: 'SHA-256' }, key, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations, hash: 'SHA-256' }, key, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
 }
 export async function encryptPayload(data, password, meta) {
   if (typeof password !== 'string' || password.length < 8) throw new Failure(422, '备份密码至少 8 位')
   const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12))
-  const ciphertext = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode(BACKUP_FORMAT) }, await backupKey(password, salt), enc.encode(JSON.stringify(data)))
-  return { app: 'EasySub', format: BACKUP_FORMAT, meta, salt: to64(salt), iv: to64(iv), ciphertext: to64(new Uint8Array(ciphertext)) }
+  const ciphertext = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode(BACKUP_FORMAT) }, await backupKey(password, salt, PBKDF2_ITERATIONS), enc.encode(JSON.stringify(data)))
+  return { app: 'EasySub', format: BACKUP_FORMAT, meta, iterations: PBKDF2_ITERATIONS, salt: to64(salt), iv: to64(iv), ciphertext: to64(new Uint8Array(ciphertext)) }
 }
 export async function decryptPayload(envelope, password) {
   if (!envelope || envelope.app !== 'EasySub' || envelope.format !== BACKUP_FORMAT) throw new Failure(422, '不是有效的 EasySub 全量备份文件')
+  const iterations = envelope.iterations || PBKDF2_ITERATIONS
+  if (!Number.isSafeInteger(iterations) || iterations < 1 || iterations > PBKDF2_ITERATIONS) throw new Failure(422, '备份文件的加密参数不受支持，原数据未更改')
   try {
-    const bytes = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: from64(envelope.iv), additionalData: enc.encode(BACKUP_FORMAT) }, await backupKey(password, from64(envelope.salt)), from64(envelope.ciphertext))
+    const bytes = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: from64(envelope.iv), additionalData: enc.encode(BACKUP_FORMAT) }, await backupKey(password, from64(envelope.salt), iterations), from64(envelope.ciphertext))
     return JSON.parse(dec.decode(bytes))
   } catch { throw new Failure(422, '备份密码错误或备份文件损坏，原数据未更改') }
 }
