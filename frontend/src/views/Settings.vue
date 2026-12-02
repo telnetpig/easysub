@@ -347,7 +347,6 @@
       </li>
     </ul>
     <label>{{ t('webdav.backupPassword') }}<input v-model="davRestore.backupPassword" type="password" autocomplete="off" /></label>
-    <label>{{ t('webdav.loginPassword') }}<input v-model="davRestore.loginPassword" type="password" autocomplete="current-password" /></label>
     <p v-if="davRestore.msg" class="msg err"><span class="mi" v-html="icon('alert')"></span><span>{{ davRestore.msg }}</span></p>
     <div class="actions">
       <button class="btn ghost" @click="davRestore.open = false">{{ t('common.cancel') }}</button>
@@ -643,7 +642,7 @@ async function runAutoBackup() {
 const dav = reactive({ url: '', username: '', directory: '/easysub-backups', enabled: false, password: '', backupPassword: '', hasPassword: false, hasBackupPassword: false, showPass: false, showBackupPass: false, busy: false })
 const davState = reactive({})
 const davMsg = ref(''), davOk = ref(true)
-const davRestore = reactive({ open: false, loading: false, busy: false, files: [], file: '', backupPassword: '', loginPassword: '', msg: '' })
+const davRestore = reactive({ open: false, loading: false, busy: false, files: [], file: '', backupPassword: '', msg: '' })
 function davFail(e) { davOk.value = false; davMsg.value = e.response?.data?.detail || 'Error' }
 async function loadDav() {
   try {
@@ -675,7 +674,7 @@ async function backupNowDav() {
   } catch (e) { davFail(e) } finally { dav.busy = false }
 }
 async function openRestoreDav() {
-  Object.assign(davRestore, { open: true, loading: true, files: [], file: '', backupPassword: '', loginPassword: '', msg: '' })
+  Object.assign(davRestore, { open: true, loading: true, files: [], file: '', backupPassword: '', msg: '' })
   try {
     const { data } = await api.get('/api/webdav-backup/list')
     davRestore.files = data.files
@@ -686,7 +685,7 @@ async function openRestoreDav() {
 async function doRestoreDav() {
   davRestore.busy = true; davRestore.msg = ''
   try {
-    await api.post('/api/webdav-backup/restore', { file: davRestore.file, backup_password: davRestore.backupPassword, password: davRestore.loginPassword })
+    await api.post('/api/webdav-backup/restore', { file: davRestore.file, backup_password: davRestore.backupPassword })
     davRestore.open = false
     await auth.logout()
     location.href = '/login'

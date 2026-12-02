@@ -1,5 +1,5 @@
 import { Failure } from './sync.js'
-import { passwordOK, seal, unseal } from './profile.js'
+import { seal, unseal } from './profile.js'
 
 // WebDAV disaster backup of the whole D1 database (EDDY's design, 2026-12-02).
 // The Worker is the only writer: it exports all 8 tables, encrypts the payload
@@ -253,7 +253,8 @@ export async function webdavApi(req, env, url) {
   if (path === '/api/webdav-backup/restore' && req.method === 'POST') {
     const body = await req.json()
     if (!NAME_RE.test(String(body.file || ''))) throw new Failure(422, '备份文件无效')
-    if (!await passwordOK(env, body.password)) throw new Failure(403, '登录密码错误')
+    // No login-password re-check (EDDY, 2026-12-02): the backup password alone
+    // gates a restore, so a forgotten backup-time login password cannot block it.
     const cfg = await loadConfig(env, true)
     if (!cfg.complete) throw new Failure(422, 'WebDAV 备份尚未配置完整')
     const res = await davFetch(cfg, 'GET', davTarget(cfg, body.file).fileUrl)

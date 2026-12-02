@@ -564,14 +564,13 @@ test('webdav full backup: configure, manual backup, rotation, scheduled weekly, 
   const list3 = (await (await call('/api/webdav-backup/list')).json()).files
   assert.equal(list3.filter((f) => f.type === '自动备份').length, 1, 'weekly backup fires once per week')
 
-  // 恢复：错误备份密码 422 且数据不变；错误登录密码 403；正确恢复回到备份时点并留下恢复前备份
+  // 恢复：错误备份密码 422 且数据不变；只凭备份密码即可恢复，回到备份时点并留下恢复前备份
   assert.deepEqual(await subNames(), ['备份前订阅', '变更订阅'])
-  const wrongBackupPw = await call('/api/webdav-backup/restore', 'POST', { file, backup_password: 'wrong-pass-999', password: 'local-test-only' })
+  const wrongBackupPw = await call('/api/webdav-backup/restore', 'POST', { file, backup_password: 'wrong-pass-999' })
   assert.equal(wrongBackupPw.status, 422)
   assert.deepEqual(await subNames(), ['备份前订阅', '变更订阅'])
-  const wrongLogin = await call('/api/webdav-backup/restore', 'POST', { file, backup_password: 'backup-pass-123', password: 'not-the-password' })
-  assert.equal(wrongLogin.status, 403)
-  const restored = await call('/api/webdav-backup/restore', 'POST', { file, backup_password: 'backup-pass-123', password: 'local-test-only' })
+  // No login password is asked for a restore (EDDY 2026-12-02): backup password only.
+  const restored = await call('/api/webdav-backup/restore', 'POST', { file, backup_password: 'backup-pass-123' })
   assert.equal(restored.status, 200)
   assert.deepEqual(await subNames(), ['备份前订阅'])
   const list4 = (await (await call('/api/webdav-backup/list')).json()).files
