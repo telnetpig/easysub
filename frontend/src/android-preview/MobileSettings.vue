@@ -7,7 +7,7 @@
     <fieldset :disabled="busy" class="settings-fields">
     <template v-if="!section">
       <section v-for="group in groups" :key="group.title" class="setting-group"><h2>{{ t('mobile.' + group.title) }}</h2><div class="card"><router-link v-for="key in group.items" :key="key" :to="key.startsWith('/') ? key : '/settings/' + key" class="setting-link"><span class="setting-art" aria-hidden="true" v-html="icon(settingIcons[key] || 'settings')"></span><span class="setting-title">{{ titles[key] }}</span><span class="setting-arrow" aria-hidden="true" v-html="icon('chevron')"></span></router-link></div></section>
-      <p class="muted">{{ t('mobile.pendingNative') }}</p>
+      <p v-if="!isAndroid()" class="muted">{{ t('mobile.pendingNative') }}</p>
     </template>
     <form v-else-if="section === 'preferences'" class="card" @submit.prevent="savePrefs">
       <label>{{ t('mobile.language') }}<select v-model="prefs.locale"><option value="zh">中文</option><option value="en">English</option><option value="ru">Русский</option></select></label>
@@ -75,7 +75,7 @@ import { useI18n } from 'vue-i18n'
 import { useAuth } from '../stores/auth.js'
 import NotifyChannels from '../components/NotifyChannels.vue'
 import { applyTheme } from '../theme.js'
-import { downloadFile } from '../native/device.js'
+import { downloadFile, isAndroid } from '../native/device.js'
 import { encryptBackup, decryptBackup } from './store.js'
 import { settingsCopy } from './settings-copy.js'
 import { icon } from '../icons.js'
