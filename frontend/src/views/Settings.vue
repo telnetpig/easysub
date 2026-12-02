@@ -17,10 +17,10 @@
       </div>
 
       <WebdavBackupCard />
-      <CalendarCard />
       <BackupCard />
       <AdminBackupCard />
       <RatesCard ref="ratesRef" />
+      <CalendarCard />
       <VersionCard :sys="sys" />
       <SystemInfoCard :sys="sys" />
     </div>
