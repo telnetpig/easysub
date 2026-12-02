@@ -50,7 +50,7 @@
         </button>
       </div>
       <div v-if="agenda.length" class="ag-list">
-        <component :is="androidPreview ? RouterLink : 'div'" v-for="ev in agenda" :key="ev.id + '-' + ev.next_renewal_date" class="ag-row" :to="androidPreview ? '/subscriptions/' + ev.id : undefined">
+        <RouterLink v-for="ev in agenda" :key="ev.id + '-' + ev.next_renewal_date" class="ag-row" :to="'/subscriptions/' + ev.id">
           <div class="ag-date num">
             <b>{{ dayOf(ev) }}</b>
             <span>{{ dowOf(ev) }}</span>
@@ -64,7 +64,7 @@
             <div v-if="ev.amount != null" class="ag-amt num">{{ Number(ev.amount).toFixed(2) }} {{ ev.currency }}</div>
             <span class="tag" :class="statusOf(ev)">{{ leftText(ev) }}</span>
           </div>
-        </component>
+        </RouterLink>
       </div>
       <div v-else-if="!loading" class="empty">
         <span class="empty-ico" v-html="icon('calendar')"></span>
@@ -235,7 +235,7 @@ onMounted(async () => {
 .ag-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; min-height: 36px; }
 .ag-head h3 { margin: 0; }
 .ag-list { display: flex; flex-direction: column; }
-.ag-row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--border); min-width: 0; }
+.ag-row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--border); min-width: 0; color: inherit; text-decoration: none; cursor: pointer; }
 .ag-row:last-child { border-bottom: none; }
 .ag-date { width: 34px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
 .ag-date b { font-size: 17px; font-weight: 650; }
