@@ -229,11 +229,11 @@
             <label>{{ t('webdav.url') }}<input v-model="dav.url" type="url" placeholder="https://dav.example.com" autocomplete="off" /></label>
             <label>{{ t('webdav.username') }}<input v-model="dav.username" autocomplete="off" /></label>
             <label>{{ t('webdav.password') }}
-              <span class="pwd-wrap"><input v-model="dav.password" :type="dav.showPass ? 'text' : 'password'" :placeholder="dav.hasPassword ? t('webdav.savedPh') : ''" autocomplete="new-password" /><button type="button" class="btn ghost sm" @click="dav.showPass = !dav.showPass">{{ dav.showPass ? t('webdav.hide') : t('webdav.show') }}</button></span>
+              <span class="pwd-wrap"><input v-model="dav.password" :type="dav.showPass ? 'text' : 'password'" :placeholder="dav.hasPassword ? t('webdav.savedPh') : ''" autocomplete="new-password" /><button type="button" class="pwd-eye" :aria-label="dav.showPass ? t('webdav.hide') : t('webdav.show')" :title="dav.showPass ? t('webdav.hide') : t('webdav.show')" @click="dav.showPass = !dav.showPass"><svg v-if="!dav.showPass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg></button></span>
             </label>
             <label>{{ t('webdav.directory') }}<input v-model="dav.directory" placeholder="/easysub-backups" autocomplete="off" /></label>
             <label>{{ t('webdav.backupPassword') }}
-              <span class="pwd-wrap"><input v-model="dav.backupPassword" :type="dav.showBackupPass ? 'text' : 'password'" :placeholder="dav.hasBackupPassword ? t('webdav.savedPh') : ''" autocomplete="new-password" /><button type="button" class="btn ghost sm" @click="dav.showBackupPass = !dav.showBackupPass">{{ dav.showBackupPass ? t('webdav.hide') : t('webdav.show') }}</button></span>
+              <span class="pwd-wrap"><input v-model="dav.backupPassword" :type="dav.showBackupPass ? 'text' : 'password'" :placeholder="dav.hasBackupPassword ? t('webdav.savedPh') : ''" autocomplete="new-password" /><button type="button" class="pwd-eye" :aria-label="dav.showBackupPass ? t('webdav.hide') : t('webdav.show')" :title="dav.showBackupPass ? t('webdav.hide') : t('webdav.show')" @click="dav.showBackupPass = !dav.showBackupPass"><svg v-if="!dav.showBackupPass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg></button></span>
             </label>
           </div>
           <p class="muted hint">{{ t('webdav.backupPasswordHint') }}</p>
@@ -716,8 +716,11 @@ onMounted(async () => {
 .span-all { grid-column: 1 / -1; min-width: 0; }
 .dav-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; margin-top: 10px; }
 .dav-grid label { display: flex; flex-direction: column; gap: 4px; }
-.pwd-wrap { display: flex; gap: 6px; align-items: center; }
-.pwd-wrap input { flex: 1; min-width: 0; }
+.pwd-wrap { position: relative; display: block; }
+.pwd-wrap input { width: 100%; min-width: 0; padding-right: 38px; box-sizing: border-box; }
+.pwd-eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; background: none; border: none; border-radius: 6px; color: var(--muted, #8a8f98); cursor: pointer; }
+.pwd-eye:hover { color: inherit; }
+.pwd-eye svg { width: 18px; height: 18px; }
 .dav-err { color: var(--danger, #c0392b); }
 .dav-file { display: flex; gap: 8px; align-items: center; cursor: pointer; }
 
