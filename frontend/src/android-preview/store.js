@@ -174,6 +174,23 @@ export function createPreviewStore(fixedDay = null) {
     return round(state.payments.filter(p => !p.deleted_at && p.paid_date.startsWith(prefix)).reduce((a, p) => a + (p.amount_in_base ?? 0), 0))
   }
   const catName = s => state.categories.find(c => c.id === s.category_id)?.name || '未分类 / Uncategorized'
+  // 导出行序与管理页显示顺序一致（useSubscriptionList.rebuild 同口径）：按保存的分类顺序分组，
+  // 未保存的分类按分类 sort、未分类置底；组内按订阅 sort、id
+  function displayOrdered(list) {
+    const byCat = new Map()
+    for (const s of list) { const k = s.category_id == null ? 'none' : String(s.category_id); if (!byCat.has(k)) byCat.set(k, []); byCat.get(k).push(s) }
+    for (const items of byCat.values()) items.sort((a, b) => (a.sort - b.sort) || (a.id - b.id))
+    const present = new Set(byCat.keys())
+    const keys = []
+    for (const k of (state.user?.category_order || []).map(String)) if (present.has(k)) { keys.push(k); present.delete(k) }
+    const rest = [...present].filter(k => k !== 'none').sort((a, b) => {
+      const ca = state.categories.find(c => String(c.id) === a), cb = state.categories.find(c => String(c.id) === b)
+      return ((ca?.sort ?? 999) - (cb?.sort ?? 999)) || (Number(a) - Number(b))
+    })
+    keys.push(...rest)
+    if (present.has('none')) keys.push('none')
+    return keys.flatMap(k => byCat.get(k))
+  }
   const monthly = s => { const amount = converted(s); return amount == null ? null : amount * ({ day: 30, week: 52 / 12, month: 1, year: 1 / 12 }[s.cycle]) / s.cycle_count }
   function insights() {
     const map = new Map()
@@ -257,7 +274,7 @@ export function createPreviewStore(fixedDay = null) {
     if (path === '/api/currencies/rate-table') return { base: state.user.base_currency, updated_at: state.rates_updated_at, items: state.currencies.filter(c => c.code !== state.user.base_currency).map(c => ({ ...c, per_unit_in_base: state.rates[c.code] && state.rates[state.user.base_currency] ? round(state.rates[state.user.base_currency] / state.rates[c.code]) : '未缓存' })) }
     if (path.startsWith('/api/currencies/rates/')) throw codedError('PREVIEW_RATES_UNSUPPORTED')
     if (path === '/api/subscriptions/reorder') { body.ordered_ids.forEach((id, sort) => { const s = state.subscriptions.find(s => s.id === id); if (s) s.sort = sort }); return { ok: true } }
-    if (path === '/api/subscriptions/export.csv') return csv([['name', 'plan', 'category', 'amount', 'currency', 'billing_type', 'cycle', 'cycle_count', 'start_date', 'next_renewal_date', 'remark', 'url', 'remind_days_before', 'billing_anchor_day'], ...state.subscriptions.filter(s => !s.deleted_at).map(s => [s.name, s.plan, catName(s), s.amount, s.currency, s.billing_type, s.cycle, s.cycle_count, s.start_date, s.next_renewal_date, s.remark, s.url, s.remind_days_before, s.billing_anchor_day])])
+    if (path === '/api/subscriptions/export.csv') return csv([['name', 'plan', 'category', 'amount', 'currency', 'billing_type', 'cycle', 'cycle_count', 'start_date', 'next_renewal_date', 'remark', 'url', 'remind_days_before', 'billing_anchor_day'], ...displayOrdered(state.subscriptions.filter(s => !s.deleted_at)).map(s => [s.name, s.plan, catName(s), s.amount, s.currency, s.billing_type, s.cycle, s.cycle_count, s.start_date, s.next_renewal_date, s.remark, s.url, s.remind_days_before, s.billing_anchor_day])])
     if (path === '/api/subscriptions/import-csv') {
       const before = copy(state)
       try {
@@ -403,7 +420,7 @@ export function createPreviewStore(fixedDay = null) {
       const recurring = group('recurring'), one_time = group('one_time')
       return { recurring, one_time, recurring_monthly_total: insights().monthly_total, one_time_total: round(one_time.reduce((a, s) => a + s.total, 0)) }
     }
-    if (path === '/api/reports/export.csv') return csv([['name', 'currency', 'amount', 'monthly_in_base', 'yearly_in_base'], ...state.subscriptions.filter(s => !s.archived && !s.deleted_at).map(s => [s.name, s.currency, s.amount, s.billing_type === 'recurring' ? round(monthly(s) || 0) : 0, s.billing_type === 'recurring' ? round((monthly(s) || 0) * 12) : 0])])
+    if (path === '/api/reports/export.csv') return csv([['name', 'currency', 'amount', 'monthly_in_base', 'yearly_in_base'], ...displayOrdered(state.subscriptions.filter(s => !s.archived && !s.deleted_at)).map(s => [s.name, s.currency, s.amount, s.billing_type === 'recurring' ? round(monthly(s) || 0) : 0, s.billing_type === 'recurring' ? round((monthly(s) || 0) * 12) : 0])])
     throw codedError('PREVIEW_OPERATION_UNSUPPORTED', { method, path })
   }
   log('preview.start', '打开完整功能预览；刷新重置，不连接正式 API')

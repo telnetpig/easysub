@@ -109,6 +109,20 @@ test('delete detaches referenced entities and CSV preserves quoted commas', asyn
   assert.match(await s.request('get', '/api/subscriptions/export.csv'), /"Comma, Name"/)
 })
 
+test('CSV exports follow the management page grouping order', async () => {
+  const s = createPreviewStore()
+  const catA = await s.request('post', '/api/categories', { name: '甲类' })
+  const catB = await s.request('post', '/api/categories', { name: '乙类' })
+  const mk = (name, category_id) => s.request('post', '/api/subscriptions', { name, amount: 10, currency: 'CNY', billing_type: 'recurring', cycle: 'month', cycle_count: 1, start_date: '2027-01-01', next_renewal_date: '2027-02-01', category_id })
+  await mk('乙一', catB.id); await mk('甲一', catA.id); await mk('无类', null); await mk('甲二', catA.id)
+  await s.request('patch', '/api/me', { category_order: [catB.id, catA.id] })
+  const mine = ['乙一', '甲一', '甲二', '无类']
+  const subNames = (await s.request('get', '/api/subscriptions/export.csv')).split('\r\n').slice(1).map(r => r.split(',')[0]).filter(n => mine.includes(n))
+  assert.deepEqual(subNames, mine)
+  const repNames = (await s.request('get', '/api/reports/export.csv')).split('\r\n').slice(1).map(r => r.split(',')[0]).filter(n => mine.includes(n))
+  assert.deepEqual(repNames, mine)
+})
+
 test('legacy nullable family members restore without rejecting valid website backup', () => {
   const s = createPreviewStore()
   s.restore({ subscriptions: [{ name: 'Legacy', family_members: null }] }, true)
