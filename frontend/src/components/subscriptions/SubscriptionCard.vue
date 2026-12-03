@@ -3,7 +3,7 @@
   <article class="sub-card"
        :class="['is-' + statusOf(s), { inactive: !s.is_active, 'drop-card': dragOver,
                 picked: manage === 'select' && selected.has(s.id) }]"
-       :draggable="!manage"
+       :draggable="!manage && !s.deleted_at"
        @dragstart.stop="emit('drag-start', $event)"
        @dragover.prevent.stop="emit('drag-over')"
        @dragend="emit('drag-end')"
@@ -17,7 +17,8 @@
         <div class="sc-name" :title="s.name">{{ s.name }}</div>
         <div class="sc-plan muted" v-if="s.plan">{{ s.plan }}</div>
       </div>
-      <span v-if="s.archived" class="tag">{{ s.archived_via === 'auto' ? t('sub.autoArchived') : t('sub.manualArchived') }}<template v-if="s.archived_at"> · {{ s.archived_at }}</template></span>
+      <span v-if="s.deleted_at" class="tag late">{{ t('sub.trashedOn', { date: s.deleted_at }) }} · {{ t('sub.trashDaysLeft', { n: trashLeft(s) }) }}</span>
+      <span v-else-if="s.archived" class="tag">{{ s.archived_via === 'auto' ? t('sub.autoArchived') : t('sub.manualArchived') }}<template v-if="s.archived_at"> · {{ s.archived_at }}</template></span>
       <span v-else-if="statusOf(s) === 'late'" class="tag late"><span class="i" v-html="icon('alert')"></span>{{ t('sub.expiredTag') }}</span>
       <span v-else-if="statusOf(s) === 'soon'" class="tag soon"><span class="i" v-html="icon('clock')"></span>{{ t('sub.soonTag') }}</span>
       <span v-else-if="s.billing_type === 'one_time'" class="tag">{{ t('sub.oneTime') }}</span>
@@ -54,6 +55,10 @@
       <button class="btn sm ghost" :disabled="index === groupSize - 1" :aria-label="t('sub.moveDown') + ' · ' + s.name"
               @click="emit('move', 1)"><span class="i" v-html="icon('chevronD')"></span>{{ t('sub.moveDown') }}</button>
     </div>
+    <div v-else-if="s.deleted_at" class="sc-acts">
+      <button class="btn sm" @click.stop="emit('restore')">{{ t('sub.restore') }}</button>
+      <button class="btn sm ghost danger" @click.stop="emit('purge')">{{ t('sub.purge') }}</button>
+    </div>
     <div v-else-if="manage !== 'select'" class="sc-acts">
       <button v-if="s.billing_type === 'recurring'" class="btn sm renew" @click="emit('renew')">
         <span class="i" v-html="icon('renew')"></span>{{ t('sub.renew') }}</button>
@@ -71,6 +76,7 @@ import { useI18n } from 'vue-i18n'
 import { icon } from '../../icons'
 import { daysLeft, lifeBar, statusOf } from '../../lifeline'
 import { paymentName } from '../../android-preview/display-names.js'
+import { todayYMD } from '../../billing-date.js'
 import SubIcon from '../SubIcon.vue'
 
 const props = defineProps({
@@ -83,8 +89,14 @@ const props = defineProps({
   androidPreview: { type: Object, default: null },
   dragOver: { type: Boolean, default: false }
 })
-const emit = defineEmits(['drag-start', 'drag-over', 'drag-end', 'drop', 'card-click', 'toggle-sel', 'move', 'renew', 'edit', 'archive', 'unarchive', 'del'])
+const emit = defineEmits(['drag-start', 'drag-over', 'drag-end', 'drop', 'card-click', 'toggle-sel', 'move', 'renew', 'edit', 'archive', 'unarchive', 'del', 'restore', 'purge'])
 const { t, locale } = useI18n()
+
+// 回收站剩余天数：删除日 + 30 天到期（与 store 的 autoPurgeTrash 同口径）
+function trashLeft(s) {
+  const days = Math.floor((Date.parse(todayYMD()) - Date.parse(s.deleted_at)) / 86400000)
+  return Math.max(0, 30 - days)
+}
 
 function payName(s) {
   const p = props.methods.find((x) => x.id === s.payment_method_id)

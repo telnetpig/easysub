@@ -135,7 +135,7 @@ async function restoreData() { if (!confirm(locale.value === 'en' ? (replace.val
 async function exportIcs() {
   const escape = s => String(s || '').replaceAll('\\', '\\\\').replaceAll('\n', '\\n').replaceAll(',', '\\,').replaceAll(';', '\\;')
   const lines = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//EasySub//Android Preview//CN','CALSCALE:GREGORIAN']
-  for (const s of preview.state.subscriptions.filter(s => s.is_active && s.show_in_calendar && s.next_renewal_date)) lines.push('BEGIN:VEVENT',`UID:preview-${s.id}-${s.next_renewal_date}@easysub`,`DTSTAMP:${new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'')}`,`DTSTART;VALUE=DATE:${s.next_renewal_date.replaceAll('-','')}`,`SUMMARY:${escape('续费：'+s.name+' '+s.amount+' '+s.currency)}`,`DESCRIPTION:${escape(s.remark)}`,'BEGIN:VALARM','TRIGGER:-P1D','ACTION:DISPLAY',`DESCRIPTION:${escape(s.name)}`,'END:VALARM','END:VEVENT')
+  for (const s of preview.state.subscriptions.filter(s => s.is_active && !s.deleted_at && s.show_in_calendar && s.next_renewal_date)) lines.push('BEGIN:VEVENT',`UID:preview-${s.id}-${s.next_renewal_date}@easysub`,`DTSTAMP:${new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'')}`,`DTSTART;VALUE=DATE:${s.next_renewal_date.replaceAll('-','')}`,`SUMMARY:${escape('续费：'+s.name+' '+s.amount+' '+s.currency)}`,`DESCRIPTION:${escape(s.remark)}`,'BEGIN:VALARM','TRIGGER:-P1D','ACTION:DISPLAY',`DESCRIPTION:${escape(s.name)}`,'END:VALARM','END:VEVENT')
   lines.push('END:VCALENDAR'); await act(() => download(lines.join('\r\n')+'\r\n','easysub-preview.ics','text/calendar')); message.value = text("已导出 ICS 文件快照")
 }
 watch(section, () => { message.value = ''; resetEntity(); load() }, { immediate: true })

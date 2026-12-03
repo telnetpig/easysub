@@ -6,7 +6,7 @@ import { createPreviewStore } from './store.js'
 import { createLocal } from '../sync/local.js'
 import { emptySync } from '../sync/engine.js'
 
-test('undo leaves actual data and the sync queue unchanged; expiry queues one tombstone',async t=>{
+test('undo leaves actual data and the sync queue unchanged; expiry queues one soft-delete update',async t=>{
  t.mock.timers.enable({apis:['setTimeout']})
  const store=createPreviewStore(),doc={local:structuredClone(store.state),sync:emptySync(),mappings:{},link:{server:'https://example.com'},tokens:{},iconCache:{}}
  let saved
@@ -20,8 +20,9 @@ test('undo leaves actual data and the sync queue unchanged; expiry queues one to
  t.mock.timers.tick(1);await setImmediate()
  assert.deepEqual(saved,before);assert.deepEqual(store.state,before.local)
  deletion.stage([row]);t.mock.timers.tick(5000);await setImmediate()
- assert.ok(!store.state.subscriptions.some(s=>s.id===row.id))
- const ops=Object.values(saved.sync.pending);assert.equal(ops.length,1);assert.equal(ops[0].deleted,true)
+ // 删除已改软删（回收站）：记录仍在、带 deleted_at 标记；同步队列是一条更新而非墓碑
+ const trashed=store.state.subscriptions.find(s=>s.id===row.id);assert.ok(trashed?.deleted_at)
+ const ops=Object.values(saved.sync.pending);assert.equal(ops.length,1);assert.equal(ops[0].deleted,false);assert.ok(ops[0].data.deleted_at)
  assert.equal(deletion.undo(row.id),false)
  deletion.dispose()
 })

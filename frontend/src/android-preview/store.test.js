@@ -262,3 +262,51 @@ test('buyout and dateless subscriptions never auto-archive; manual archive hides
   assert.ok(!(await store.request('get', '/api/dashboard')).auto_archived.some(x => x.name === 'B-out'))
   assert.ok(!(await store.request('get', '/api/reports/one-time')).some(s => s.name === 'B-out'))
 })
+
+test('trash lifecycle: soft delete hides, restore returns, purge-payments follow, permanent + 30d expiry finish', async () => {
+  const store = createPreviewStore('2026-08-10')
+  const mk = async (name) => (await store.request('post', '/api/subscriptions', { name, amount: 100, currency: 'CNY', billing_type: 'recurring', cycle: 'month', cycle_count: 1, start_date: '2026-08-01', next_renewal_date: '2026-09-01' }))
+  const a = await mk('TrashA'), b = await mk('TrashB'), c = await mk('TrashC')
+  const base = await store.request('get', '/api/dashboard')
+  // 不带流水删除 a：现金不变；列表消失、回收站可见、详情可读；不可编辑/加流水
+  await store.request('delete', `/api/subscriptions/${a.id}`)
+  assert.equal((await store.request('get', '/api/dashboard')).month_spend, base.month_spend)
+  assert.ok(!(await store.request('get', '/api/subscriptions')).some(s => s.id === a.id))
+  assert.deepEqual((await store.request('get', '/api/subscriptions', null, { trash: 'only' })).map(s => s.id), [a.id])
+  assert.equal((await store.request('get', `/api/subscriptions/${a.id}`)).deleted_at, '2026-08-10')
+  await assert.rejects(() => store.request('put', `/api/subscriptions/${a.id}`, { name: 'x' }), /SUBSCRIPTION_IN_TRASH/)
+  await assert.rejects(() => store.request('post', `/api/subscriptions/${a.id}/renew`, { mode: 'today' }), /SUBSCRIPTION_IN_TRASH/)
+  await assert.rejects(() => store.request('post', '/api/payments', { subscription_id: a.id, paid_date: '2026-08-10', amount: 1, type: 'backfill' }), /SUBSCRIPTION_IN_TRASH/)
+  // a 的流水在全部列表里脱敏为孤儿形（照计但不给详情入口）
+  const allPays = await store.request('get', '/api/payments')
+  const aPay = allPays.find(p => p.name_snapshot === 'TrashA')
+  assert.ok(aPay && aPay.subscription_id === null)
+  // 恢复 a：原样回来
+  await store.request('post', `/api/subscriptions/${a.id}/restore`)
+  assert.ok((await store.request('get', '/api/subscriptions')).some(s => s.id === a.id))
+  assert.equal((await store.request('get', `/api/subscriptions/${a.id}`)).deleted_at, null)
+  // 带流水删除 b：现金立刻减少、流水列表消失；恢复后现金与流水都回来
+  const bBase = await store.request('get', '/api/dashboard')
+  await store.request('delete', `/api/subscriptions/${b.id}`, { purge_payments: true })
+  assert.equal((await store.request('get', '/api/dashboard')).month_spend, Math.round((bBase.month_spend - 100) * 100) / 100)
+  assert.ok(!(await store.request('get', '/api/payments')).some(p => p.name_snapshot === 'TrashB'))
+  const bDetailPays = await store.request('get', '/api/payments', null, { subscription_id: b.id })
+  assert.ok(bDetailPays.length > 0 && bDetailPays.every(p => p.deleted_at))
+  await store.request('post', `/api/subscriptions/${b.id}/restore`)
+  assert.equal((await store.request('get', '/api/dashboard')).month_spend, bBase.month_spend)
+  assert.ok((await store.request('get', '/api/payments')).some(p => p.name_snapshot === 'TrashB' && p.subscription_id === b.id))
+  // 彻底删除 b（不带流水口径）：订阅消失，其流水变真孤儿行保留
+  await store.request('delete', `/api/subscriptions/${b.id}`)
+  await store.request('delete', `/api/subscriptions/${b.id}/permanent`)
+  await assert.rejects(() => store.request('get', `/api/subscriptions/${b.id}`), /SUBSCRIPTION_NOT_FOUND/)
+  const orphan = (await store.request('get', '/api/payments')).find(p => p.name_snapshot === 'TrashB')
+  assert.ok(orphan && orphan.subscription_id === null)
+  // 满 30 天自动彻删 c：29 天还在，30 天触发清理
+  await store.request('delete', `/api/subscriptions/${c.id}`)
+  const row = store.state.subscriptions.find(s => s.id === c.id)
+  row.deleted_at = '2026-07-12'
+  assert.ok((await store.request('get', '/api/subscriptions', null, { trash: 'only' })).some(s => s.id === c.id))
+  row.deleted_at = '2026-07-11'
+  assert.ok(!(await store.request('get', '/api/subscriptions', null, { trash: 'only' })).some(s => s.id === c.id))
+  await assert.rejects(() => store.request('get', `/api/subscriptions/${c.id}`), /SUBSCRIPTION_NOT_FOUND/)
+})

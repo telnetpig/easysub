@@ -2,7 +2,7 @@ export function upcomingRenewals(subscriptions, horizon, now = new Date()) {
   const limit = new Date(now)
   limit.setDate(limit.getDate() + horizon)
   const end = `${limit.getFullYear()}-${String(limit.getMonth() + 1).padStart(2, '0')}-${String(limit.getDate()).padStart(2, '0')}`
-  return subscriptions.filter(s => s.is_active && !s.archived && s.billing_type === 'recurring' && /^\d{4}-\d{2}-\d{2}$/.test(s.next_renewal_date || '') && s.next_renewal_date <= end)
+  return subscriptions.filter(s => s.is_active && !s.archived && !s.deleted_at && s.billing_type === 'recurring' && /^\d{4}-\d{2}-\d{2}$/.test(s.next_renewal_date || '') && s.next_renewal_date <= end)
     .sort((a, b) => a.next_renewal_date.localeCompare(b.next_renewal_date))
 }
 

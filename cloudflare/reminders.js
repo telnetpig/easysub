@@ -58,7 +58,7 @@ export async function remind(env, time, send = fetch) {
       (Date.parse(sub.next_renewal_date) - Date.parse(day)) / 86400000
     if (
       sub.is_active &&
-      !sub.archived &&
+      !sub.archived && !sub.deleted_at &&
       sub.billing_type === 'recurring' &&
       parseReminderDays(sub.remind_days_before).includes(days)
     )
@@ -80,7 +80,7 @@ export async function remind(env, time, send = fetch) {
   const {quiet_start:start,quiet_end:end}=settings
   const quiet=start && end && (start<end ? hhmm>=start && hhmm<end : start>end && (hhmm>=start || hhmm<end))
   if(settings.digest_enabled && (localTime.getUTCDay()+6)%7===settings.digest_weekday) {
-    const upcoming=results.map(r=>JSON.parse(r.data)).filter(s=>s.is_active && !s.archived && s.billing_type==='recurring' && s.next_renewal_date>=day &&
+    const upcoming=results.map(r=>JSON.parse(r.data)).filter(s=>s.is_active && !s.archived && !s.deleted_at && s.billing_type==='recurring' && s.next_renewal_date>=day &&
       (Date.parse(s.next_renewal_date)-Date.parse(day))/86400000<7)
     events.push({ key: 'weekly', line: '每周汇总 · 未来七天有 '+upcoming.length+' 项到期' })
   }

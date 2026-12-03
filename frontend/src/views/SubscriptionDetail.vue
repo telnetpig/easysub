@@ -6,15 +6,18 @@
       <section class="card"><dl class="detail-fields"><div v-for="f in fields" :key="f.key"><dt>{{ f.label }}</dt><dd><a v-if="f.key === 'url' && urlHref(f.value)" :href="urlHref(f.value)" target="_blank" rel="noopener noreferrer">{{ f.value }}</a><template v-else>{{ f.value }}</template></dd></div></dl></section>
       <section v-if="s.remark || s.notes" class="card"><h2>{{ t('sub.notes') }}</h2><p>{{ s.remark }}</p><p>{{ s.notes }}</p></section>
       <p v-if="s.archived" class="archived-note">{{ s.archived_via === 'auto' ? t('sub.autoArchived') : t('sub.manualArchived') }}<template v-if="s.archived_at"> · {{ s.archived_at }}</template></p>
-      <div class="detail-actions"><button v-if="s.billing_type === 'recurring'" class="btn" @click="renewDlg?.open(s)">{{ t('sub.renew') }}</button><button class="btn ghost" @click="subForm?.openEdit(s)">{{ t('sub.edit') }}</button><button class="btn ghost" @click="toggleArchive">{{ s.archived ? t('sub.unarchive') : t('sub.archive') }}</button><button class="btn danger" @click="delDlg?.open(s)">{{ t('sub.delete') }}</button></div>
+      <p v-if="s.deleted_at" class="archived-note">{{ t('sub.trashNote', { date: s.deleted_at, n: trashLeft }) }}</p>
+      <div v-if="s.deleted_at" class="detail-actions"><button class="btn" @click="restoreFromDetail">{{ t('sub.restore') }}</button><button class="btn danger" @click="purgeDlg?.open(s)">{{ t('sub.purge') }}</button></div>
+      <div v-else class="detail-actions"><button v-if="s.billing_type === 'recurring'" class="btn" @click="renewDlg?.open(s)">{{ t('sub.renew') }}</button><button class="btn ghost" @click="subForm?.openEdit(s)">{{ t('sub.edit') }}</button><button class="btn ghost" @click="toggleArchive">{{ s.archived ? t('sub.unarchive') : t('sub.archive') }}</button><button class="btn danger" @click="delDlg?.open(s)">{{ t('sub.delete') }}</button></div>
       <SubscriptionForm ref="subForm" @saved="reload" />
       <SubscriptionRenewDialog ref="renewDlg" @done="reload" />
       <SubscriptionDeleteDialog ref="delDlg" @done="onDeleted" />
+      <SubscriptionPurgeDialog ref="purgeDlg" @done="onDeleted" />
       <SubscriptionArchiveDialog ref="archiveDlg" />
       <section v-if="payments" class="card"><h2>{{ t('sub.payHistory') }}</h2>
-        <ul v-if="payments.length" class="pay-list"><li v-for="p in payments" :key="p.id"><span class="num">{{ p.paid_date }}</span><span>{{ payType(p.type) }}</span><span class="num">{{ Number(p.amount).toFixed(2) }} {{ p.currency }}</span><span v-if="p.note" class="muted">{{ p.note }}</span><button class="btn ghost sm" @click="askDeletePay(p)">{{ t('sub.delete') }}</button></li></ul>
+        <ul v-if="payments.length" class="pay-list"><li v-for="p in payments" :key="p.id"><span class="num">{{ p.paid_date }}</span><span>{{ payType(p.type) }}</span><span class="num">{{ Number(p.amount).toFixed(2) }} {{ p.currency }}</span><span v-if="p.note" class="muted">{{ p.note }}</span><button v-if="!s.deleted_at" class="btn ghost sm" @click="askDeletePay(p)">{{ t('sub.delete') }}</button></li></ul>
         <p v-else class="muted">{{ t('reports.noData') }}</p>
-        <form class="pay-form" @submit.prevent="addPayment">
+        <form v-if="!s.deleted_at" class="pay-form" @submit.prevent="addPayment">
           <label>{{ t('sub.payDate') }}<input v-model="payForm.paid_date" type="date" required /></label>
           <label>{{ t('reports.amount') }}<input v-model.number="payForm.amount" type="number" step="0.01" required /></label>
           <label>{{ t('reports.type') }}<select v-model="payForm.type"><option value="backfill">{{ t('sub.payBackfill') }}</option><option value="refund">{{ t('sub.payRefundShort') }}</option></select></label>
@@ -48,13 +51,17 @@ import { paymentName } from '../android-preview/display-names.js'
 import SubscriptionForm from '../components/SubscriptionForm.vue'
 import SubscriptionRenewDialog from '../components/SubscriptionRenewDialog.vue'
 import SubscriptionDeleteDialog from '../components/SubscriptionDeleteDialog.vue'
+import SubscriptionPurgeDialog from '../components/SubscriptionPurgeDialog.vue'
 import SubscriptionArchiveDialog from '../components/SubscriptionArchiveDialog.vue'
 import { urlHref } from '../url-href.js'
 import { todayYMD } from '../billing-date.js'
 const route = useRoute(), router = useRouter(), { t, locale } = useI18n()
-const subForm = ref(null), renewDlg = ref(null), delDlg = ref(null), archiveDlg = ref(null)
+const subForm = ref(null), renewDlg = ref(null), delDlg = ref(null), purgeDlg = ref(null), archiveDlg = ref(null)
 const payType = type => t('sub.pay' + ({ initial: 'Initial', renewal: 'Renewal', backfill: 'Backfill', one_time: 'OneTime', legacy: 'Legacy', refund: 'RefundShort' }[type] || 'Backfill'))
 function onDeleted() { router.push('/subscriptions') }
+// 回收站只读模式：剩余天数与恢复（恢复免验证，成功后本页回到普通模式）
+const trashLeft = computed(() => s.value?.deleted_at ? Math.max(0, 30 - Math.floor((Date.parse(todayYMD()) - Date.parse(s.value.deleted_at)) / 86400000)) : 0)
+async function restoreFromDetail() { try { await api.post(`/api/subscriptions/${s.value.id}/restore`) } catch { /* 失败也刷新，以服务端状态为准 */ } reload() }
 const s = ref(null), payments = ref(null), loading = ref(true)
 const payMethods = ref([]), bundles = ref([])
 // 补计/回款表单：与手机详情同一接口（回款负号由服务端统一处理）

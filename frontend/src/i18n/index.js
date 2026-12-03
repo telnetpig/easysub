@@ -2,7 +2,7 @@ import { createI18n } from 'vue-i18n'
 
 const zh = {
   errors: {
-    CSV_UNCLOSED_QUOTE: 'CSV 引号未闭合', CSV_MISSING_NAME_COLUMN: 'CSV 缺少 name 列', NAME_REQUIRED: '请输入名称', AMOUNT_MUST_BE_NON_NEGATIVE: '金额必须是非负数',
+    SUBSCRIPTION_IN_TRASH: '该订阅在回收站中，请先恢复', CSV_UNCLOSED_QUOTE: 'CSV 引号未闭合', CSV_MISSING_NAME_COLUMN: 'CSV 缺少 name 列', NAME_REQUIRED: '请输入名称', AMOUNT_MUST_BE_NON_NEGATIVE: '金额必须是非负数',
     BILLING_CYCLE_INVALID: '周期类型无效', CYCLE_COUNT_INVALID: '周期数量必须为正整数', PREMIUM_INVALID: '溢价金额无效', REMAINING_VALUE_INVALID: '剩余价值无效',
     PREMIUM_REMAINING_NEGATIVE: '溢价金额与剩余价值之和不能为负', FAMILY_MEMBERS_FORMAT: '家庭成员格式不正确', ARCHIVED_VIA_INVALID: '归档来源无效', DATE_FORMAT_INVALID: '日期格式不正确',
     CARD_LAST4_INVALID: '卡末四位应为四个数字', CARD_EXPIRY_INVALID: '卡有效期格式为 MM/YY', ANCHOR_DAY_INVALID: '锚定日必须为 1–31', RENEWAL_DATE_REQUIRED: '请填写下次续费日期',
@@ -125,7 +125,7 @@ const zh = {
     premium: '溢价金额', remaining: '剩余价值', firstCycle: '首期金额', estimateRemaining: '基于续费日期-开始日期估算',
     startHint: '支付实际发生日期', nextHint: '手动填写',
     payHistory: '付款历史', payAdd: '补计付款', payRefund: '登记回款', payDate: '付款日期', payNote: '备注（选填）', payDelete: '删除这条付款记录？',
-    payInitial: '首付金额', payRenewal: '续费金额', payBackfill: '补计金额', payOneTime: '买断金额', payLegacy: '历史金额', payRefundShort: '回款', purgePayments: '本月/年度实际支出将相应减少', detailTitle: '订阅详情', notFound: '未找到该订阅',
+    payInitial: '首付金额', payRenewal: '续费金额', payBackfill: '补计金额', payOneTime: '买断金额', payLegacy: '历史金额', payRefundShort: '回款', purgePayments: '本月/年度实际支出将相应减少', filterTrash: '回收站', noTrash: '回收站是空的', trashedOn: '已删除 · {date}', trashDaysLeft: '剩余 {n} 天', restore: '恢复', restoreOk: '已恢复', purge: '彻底删除', purgeWarn: '彻底删除后不可恢复', trashNote: '回收站 · 删除于 {date}，剩余 {n} 天后自动彻底删除', detailTitle: '订阅详情', notFound: '未找到该订阅',
     category: '分类', payment: '付款方式', billingType: '计费类型', recurring: '周期订阅', oneTime: '一次性买断',
     cycle: '周期', cycleCount: '每', day: '天', week: '周', month: '月', year: '年',
     startDate: '开始日期', nextRenewal: '续费日期', endDate: '结束日期', url: '链接', notes: '备注',
@@ -159,7 +159,7 @@ const zh = {
     renewNext: '续费后下次到期：', renewOk: '已续费，下次到期 {date}', confirm: '确认续费',
     expiredTag: '已过期', soonTag: '即将到期', uncategorized: '未分类', dragHint: '拖动卡片可排序，拖动分类标题可调整分类顺序', viewing: '正在查看', showAll: '显示全部',
     deleteTitle: '删除订阅', deletePwdTip: '为防止误删，请输入你的登录密码以确认删除「{name}」', pwdPh: '登录密码',
-    deleteIrreversible: '被删除的订阅不可恢复', bulkDeleteIrreversible: '订阅被删除后不可恢复', deletePwdLine: '输入登录密码以删除以下订阅：',
+    deleteIrreversible: '删除后可在回收站内保留 30 天', bulkDeleteIrreversible: '删除后可在回收站内保留 30 天', deletePwdLine: '输入登录密码以删除以下订阅：',
     remark: '个性化备注', remarkPh: '如：家庭主力机 / 香港 CN2（会显示在卡片上）',
     ipLabel: 'IP 地址（选填）', ipv4: 'IPv4', ipv6: 'IPv6',
     sortMode: '排序', selectMode: '多选', done: '完成', moveUp: '上移', moveDown: '下移',
@@ -248,7 +248,7 @@ const zh = {
 
 const en = {
   errors: {
-    CSV_UNCLOSED_QUOTE: 'Unclosed quote in CSV', CSV_MISSING_NAME_COLUMN: 'CSV is missing the name column', NAME_REQUIRED: 'Please enter a name', AMOUNT_MUST_BE_NON_NEGATIVE: 'Amount must be a non-negative number',
+    SUBSCRIPTION_IN_TRASH: 'This subscription is in the recycle bin; restore it first', CSV_UNCLOSED_QUOTE: 'Unclosed quote in CSV', CSV_MISSING_NAME_COLUMN: 'CSV is missing the name column', NAME_REQUIRED: 'Please enter a name', AMOUNT_MUST_BE_NON_NEGATIVE: 'Amount must be a non-negative number',
     BILLING_CYCLE_INVALID: 'Invalid billing cycle', CYCLE_COUNT_INVALID: 'Cycle count must be a positive integer', PREMIUM_INVALID: 'Invalid premium amount', REMAINING_VALUE_INVALID: 'Invalid remaining value',
     PREMIUM_REMAINING_NEGATIVE: 'Premium plus remaining value cannot be negative', FAMILY_MEMBERS_FORMAT: 'Invalid family members format', ARCHIVED_VIA_INVALID: 'Invalid archive source', DATE_FORMAT_INVALID: 'Invalid date format',
     CARD_LAST4_INVALID: 'Card last 4 must be four digits', CARD_EXPIRY_INVALID: 'Card expiry must be MM/YY', ANCHOR_DAY_INVALID: 'Anchor day must be 1–31', RENEWAL_DATE_REQUIRED: 'Please fill in the next renewal date',
@@ -370,7 +370,7 @@ const en = {
     premium: 'Premium', remaining: 'Remaining value', firstCycle: 'First-cycle amount', estimateRemaining: 'Based on renewal date − start date',
     startHint: 'Date the payment actually occurred', nextHint: 'Enter manually',
     payHistory: 'Payment history', payAdd: 'Add past payment', payRefund: 'Record refund / resale', payDate: 'Payment date', payNote: 'Note (optional)', payDelete: 'Delete this payment record?',
-    payInitial: 'Initial', payRenewal: 'Renewal', payBackfill: 'Backfill', payOneTime: 'Buyout', payLegacy: 'Seeded', payRefundShort: 'Refund', purgePayments: 'Actual monthly and yearly spend will decrease accordingly', detailTitle: 'Subscription details', notFound: 'Subscription not found',
+    payInitial: 'Initial', payRenewal: 'Renewal', payBackfill: 'Backfill', payOneTime: 'Buyout', payLegacy: 'Seeded', payRefundShort: 'Refund', purgePayments: 'Actual monthly and yearly spend will decrease accordingly', filterTrash: 'Recycle Bin', noTrash: 'The recycle bin is empty', trashedOn: 'Deleted · {date}', trashDaysLeft: '{n} days left', restore: 'Restore', restoreOk: 'Restored', purge: 'Delete permanently', purgeWarn: 'Permanently deleted items cannot be recovered', trashNote: 'Recycle bin · deleted on {date}, permanently deleted in {n} days', detailTitle: 'Subscription details', notFound: 'Subscription not found',
     category: 'Category', payment: 'Payment', billingType: 'Billing', recurring: 'Recurring', oneTime: 'One-time',
     cycle: 'Cycle', cycleCount: 'Every', day: 'day', week: 'week', month: 'month', year: 'year',
     startDate: 'Start', nextRenewal: 'Renewal date', endDate: 'End', url: 'URL', notes: 'Notes',
@@ -404,7 +404,7 @@ const en = {
     renewNext: 'Next due after renewal:', renewOk: 'Renewed, next due {date}', confirm: 'Confirm',
     expiredTag: 'Expired', soonTag: 'Due soon', uncategorized: 'Uncategorized', dragHint: 'Drag cards to reorder; drag a category header to reorder categories', viewing: 'Viewing', showAll: 'Show all',
     deleteTitle: 'Delete subscription', deletePwdTip: 'To prevent mistakes, enter your login password to delete "{name}"', pwdPh: 'Login password',
-    deleteIrreversible: 'Deleted subscriptions cannot be recovered', bulkDeleteIrreversible: 'Deleted subscriptions cannot be recovered', deletePwdLine: 'Enter your login password to delete the following subscription:',
+    deleteIrreversible: 'Deleted items are kept in the recycle bin for 30 days', bulkDeleteIrreversible: 'Deleted items are kept in the recycle bin for 30 days', deletePwdLine: 'Enter your login password to delete the following subscription:',
     remark: 'Personal note', remarkPh: 'e.g. main box / HK CN2 (shown on card)',
     ipLabel: 'IP address (optional)', ipv4: 'IPv4', ipv6: 'IPv6',
     sortMode: 'Reorder', selectMode: 'Select', done: 'Done', moveUp: 'Move up', moveDown: 'Move down',
@@ -493,7 +493,7 @@ const en = {
 
 const ru = {
   errors: {
-    CSV_UNCLOSED_QUOTE: 'Незакрытая кавычка в CSV', CSV_MISSING_NAME_COLUMN: 'В CSV нет столбца name', NAME_REQUIRED: 'Введите название', AMOUNT_MUST_BE_NON_NEGATIVE: 'Сумма должна быть неотрицательной',
+    SUBSCRIPTION_IN_TRASH: 'Подписка находится в корзине; сначала восстановите её', CSV_UNCLOSED_QUOTE: 'Незакрытая кавычка в CSV', CSV_MISSING_NAME_COLUMN: 'В CSV нет столбца name', NAME_REQUIRED: 'Введите название', AMOUNT_MUST_BE_NON_NEGATIVE: 'Сумма должна быть неотрицательной',
     BILLING_CYCLE_INVALID: 'Недопустимый тип периода', CYCLE_COUNT_INVALID: 'Количество периодов должно быть положительным целым', PREMIUM_INVALID: 'Недопустимая сумма наценки', REMAINING_VALUE_INVALID: 'Недопустимая остаточная стоимость',
     PREMIUM_REMAINING_NEGATIVE: 'Сумма наценки и остаточной стоимости не может быть отрицательной', FAMILY_MEMBERS_FORMAT: 'Неверный формат участников семьи', ARCHIVED_VIA_INVALID: 'Недопустимый источник архивации', DATE_FORMAT_INVALID: 'Неверный формат даты',
     CARD_LAST4_INVALID: 'Последние 4 цифры карты — четыре цифры', CARD_EXPIRY_INVALID: 'Срок карты в формате MM/YY', ANCHOR_DAY_INVALID: 'День привязки должен быть от 1 до 31', RENEWAL_DATE_REQUIRED: 'Укажите дату следующего продления',
@@ -615,7 +615,7 @@ const ru = {
     premium: 'Наценка', remaining: 'Остаточная стоимость', firstCycle: 'Сумма первого периода', estimateRemaining: 'На основе даты продления − даты начала',
     startHint: 'Дата фактической оплаты', nextHint: 'Указывается вручную',
     payHistory: 'История платежей', payAdd: 'Добавить платёж', payRefund: 'Возврат / перепродажа', payDate: 'Дата платежа', payNote: 'Заметка (необязательно)', payDelete: 'Удалить эту запись о платеже?',
-    payInitial: 'Первый платёж', payRenewal: 'Продление', payBackfill: 'Внесён вручную', payOneTime: 'Выкуп', payLegacy: 'Импорт истории', payRefundShort: 'Возврат', purgePayments: 'Фактические расходы за месяц и год уменьшатся', detailTitle: 'Подробности подписки', notFound: 'Подписка не найдена',
+    payInitial: 'Первый платёж', payRenewal: 'Продление', payBackfill: 'Внесён вручную', payOneTime: 'Выкуп', payLegacy: 'Импорт истории', payRefundShort: 'Возврат', purgePayments: 'Фактические расходы за месяц и год уменьшатся', filterTrash: 'Корзина', noTrash: 'Корзина пуста', trashedOn: 'Удалено · {date}', trashDaysLeft: 'Осталось дней: {n}', restore: 'Восстановить', restoreOk: 'Восстановлено', purge: 'Удалить окончательно', purgeWarn: 'Окончательно удалённые записи нельзя восстановить', trashNote: 'Корзина · удалено {date}, окончательное удаление через {n} дн.', detailTitle: 'Подробности подписки', notFound: 'Подписка не найдена',
     category: 'Категория', payment: 'Оплата', billingType: 'Тип', recurring: 'Регулярная', oneTime: 'Разовая',
     cycle: 'Цикл', cycleCount: 'Каждые', day: 'день', week: 'неделя', month: 'месяц', year: 'год',
     startDate: 'Начало', nextRenewal: 'Дата продления', endDate: 'Конец', url: 'Ссылка', notes: 'Заметки',
@@ -649,7 +649,7 @@ const ru = {
     renewNext: 'Следующее продление:', renewOk: 'Продлено, следующее {date}', confirm: 'Подтвердить',
     expiredTag: 'Истекло', soonTag: 'Скоро', uncategorized: 'Без категории', dragHint: 'Перетащите карточки для сортировки; заголовок категории — для порядка категорий', viewing: 'Просмотр', showAll: 'Показать все',
     deleteTitle: 'Удалить подписку', deletePwdTip: 'Во избежание ошибок введите пароль, чтобы удалить «{name}»', pwdPh: 'Пароль',
-    deleteIrreversible: 'Удалённые подписки нельзя восстановить', bulkDeleteIrreversible: 'Удалённые подписки нельзя восстановить', deletePwdLine: 'Введите пароль, чтобы удалить следующую подписку:',
+    deleteIrreversible: 'Удалённые записи хранятся в корзине 30 дней', bulkDeleteIrreversible: 'Удалённые записи хранятся в корзине 30 дней', deletePwdLine: 'Введите пароль, чтобы удалить следующую подписку:',
     remark: 'Заметка', remarkPh: 'напр. основной сервер / HK CN2 (на карточке)',
     ipLabel: 'IP-адрес (необязательно)', ipv4: 'IPv4', ipv6: 'IPv6',
     sortMode: 'Порядок', selectMode: 'Выбрать', done: 'Готово', moveUp: 'Вверх', moveDown: 'Вниз',

@@ -148,7 +148,7 @@ test('original web/Android sync clients, lost response replay, and renewal deliv
   await api.request('/api/subscriptions/' + keepSub.id, { method: 'DELETE', body: JSON.stringify({ password: 'local-test-only' }) })
   await api.request('/api/subscriptions/' + purgeSub.id, { method: 'DELETE', body: JSON.stringify({ password: 'local-test-only', purge_payments: true }) })
   const paysAfterDel = await api.request('/api/payments')
-  // 普通删除后流水保留：重载时 subscription_id 断链为 null，靠 name_snapshot 识别（支出明细同款口径）
+  // 普通删除（移入回收站）后流水保留且保持关联；全部流水列表输出时脱敏为 null，靠 name_snapshot 识别（支出明细同款口径）
   assert.ok(paysAfterDel.some(p => p.name_snapshot === 'KeepPays'), '普通删除应保留付款流水')
   assert.ok(!paysAfterDel.some(p => p.name_snapshot === 'PurgePays'), 'purge 删除应连同付款流水删除')
   assert.equal((await api.request('/api/subscriptions')).length, 1)
@@ -217,7 +217,9 @@ test('original web/Android sync clients, lost response replay, and renewal deliv
 
   const call=(path,method,body)=>api.request(path,{method,body:body===undefined?undefined:JSON.stringify(body)})
   const exported=await api.request('/api/backup/export')
-  assert.equal(exported.subscriptions.length,1)
+  // 备份天然包含回收站内容（2 条软删 + 1 条在用），恢复备份时回收站随之回来
+  assert.equal(exported.subscriptions.length,3)
+  assert.equal(exported.subscriptions.filter(s=>!s.deleted_at).length,1)
   assert.equal((await call('/api/backup/import','POST',{data:exported})).imported,0)
   const notifications=await api.request('/api/notifications/logs')
   assert.equal(notifications[0].days_before,'1')
@@ -655,4 +657,64 @@ test('desktop category drag order persists via PATCH /api/me (category_order)', 
   const subs = await (await mf.dispatchFetch(base + '/api/subscriptions', { headers })).json()
   const pair = subs.filter((s) => s.id === s1.id || s.id === s2.id).sort((a, b) => a.sort - b.sort).map((s) => s.id)
   assert.deepEqual(pair, [s2.id, s1.id], 'card order within a category survives a reload')
+})
+
+test('desktop recycle bin: soft delete, restore, permanent delete with password', async (t) => {
+  const options = {
+    modules: true,
+    script: (await build({ entryPoints: ['worker.js'], bundle: true, write: false, format: 'esm', target: 'es2022' })).outputFiles[0].text,
+    compatibilityDate: '2026-06-01',
+    d1Databases: ['DB'],
+    ratelimits: {
+      LOGIN_LIMIT: { namespace_id: '1001', simple: { limit: 10, period: 60 } },
+    },
+    bindings: {
+      ADMIN_USERNAME: 'test',
+      ADMIN_PASSWORD: 'local-test-only',
+      TOKEN_SECRET: 'local-test-secret-0123456789abcdef',
+    },
+  }
+  const mf = new runtime.Miniflare(runtime.convertV4MiniflareOptions(options))
+  t.after(() => mf.dispose())
+  const db = await mf.getD1Database('DB')
+  for (const path of ['0001_sync.sql', '0002_defaults.sql', '0003_desktop_admin.sql', '0004_settings.sql', '0005_delivery_item_keys.sql']) {
+    const sql = await readFile('migrations/' + path, 'utf8')
+    await db.batch(sql.split(';').map((s) => s.trim()).filter(Boolean).map((s) => db.prepare(s)))
+  }
+  const base = 'https://easysub.example'
+  const login = await mf.dispatchFetch(base + '/api/auth/login', { method: 'POST', body: new URLSearchParams({ username: 'test', password: 'local-test-only' }) })
+  assert.equal(login.status, 200)
+  const { access_token } = await login.json()
+  const headers = { Authorization: 'Bearer ' + access_token, 'Content-Type': 'application/json' }
+  const subRes = await mf.dispatchFetch(base + '/api/subscriptions', {
+    method: 'POST', headers,
+    body: JSON.stringify({ name: '回收站测试订阅', billing_type: 'recurring', cycle: 'month', cycle_count: 1, amount: 10, currency: 'CNY', start_date: '2026-11-01', next_renewal_date: '2026-12-01', is_active: true }),
+  })
+  assert.equal(subRes.status, 200)
+  const sub = await subRes.json()
+  const list = async (qs = '') => (await (await mf.dispatchFetch(base + '/api/subscriptions' + qs, { headers })).json())
+  const detail = (id) => mf.dispatchFetch(base + '/api/subscriptions/' + id, { headers })
+
+  // 删除（密码）= 移入回收站：列表消失、回收站可见、详情可读且带 deleted_at
+  const del = await mf.dispatchFetch(base + '/api/subscriptions/' + sub.id, { method: 'DELETE', headers, body: JSON.stringify({ password: 'local-test-only' }) })
+  assert.equal(del.status, 200)
+  assert.ok(!(await list()).some((s) => s.id === sub.id), 'trashed subscription leaves the normal list')
+  const trash = await list('?trash=only')
+  assert.ok(trash.some((s) => s.id === sub.id && s.deleted_at), 'trash list holds the soft-deleted subscription')
+  assert.ok((await (await detail(sub.id)).json()).deleted_at, 'detail still readable in trash mode')
+
+  // 恢复（POST，无需密码）：回到普通列表
+  const restore = await mf.dispatchFetch(base + '/api/subscriptions/' + sub.id + '/restore', { method: 'POST', headers, body: '{}' })
+  assert.equal(restore.status, 200)
+  assert.ok((await list()).some((s) => s.id === sub.id), 'restored subscription returns to the list')
+  assert.equal((await (await detail(sub.id)).json()).deleted_at, null)
+
+  // 再删 + 彻底删除：无密码 403，带密码 200，之后详情 404、回收站清空
+  await mf.dispatchFetch(base + '/api/subscriptions/' + sub.id, { method: 'DELETE', headers, body: JSON.stringify({ password: 'local-test-only' }) })
+  const noPwd = await mf.dispatchFetch(base + '/api/subscriptions/' + sub.id + '/permanent', { method: 'DELETE', headers, body: JSON.stringify({}) })
+  assert.equal(noPwd.status, 403, 'permanent delete requires the password')
+  const purge = await mf.dispatchFetch(base + '/api/subscriptions/' + sub.id + '/permanent', { method: 'DELETE', headers, body: JSON.stringify({ password: 'local-test-only' }) })
+  assert.equal(purge.status, 200)
+  assert.equal((await detail(sub.id)).status, 404, 'permanently deleted subscription is gone')
+  assert.ok(!(await list('?trash=only')).some((s) => s.id === sub.id), 'trash is empty after permanent delete')
 })

@@ -49,7 +49,7 @@ export function reminderSchedule({subscriptions,settings={},now=new Date(),timeZ
   const start=clock(settings?.quiet_start), end=clock(settings?.quiet_end)
   const language=copy[locale] || copy.zh, events=new Map()
   for(const sub of subscriptions) {
-    if(!sub.is_active||sub.archived)continue
+    if(!sub.is_active||sub.archived||sub.deleted_at)continue
     const rules=[['trial',sub.trial_end,[3,1,0]],['cancel',sub.cancel_by,[3,1,0]],['card',cardDay(sub.card_expiry),[45,30,7,1,0]]]
     if(sub.billing_type==='recurring')rules.push(['renewal',sub.next_renewal_date,parseReminderDays(sub.remind_days_before)])
     for(const [kind,due,days] of rules) {

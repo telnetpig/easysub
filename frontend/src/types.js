@@ -47,6 +47,8 @@
  * @property {'auto'|'manual'|null} archived_via 归档来源
  * @property {string|null} auto_archived_for 已为哪个续费日期自动归档过（防同一日期重复触发）
  * @property {boolean} [ledger_seeded] 账本上线时 legacy 行已播种标记（防重播）
+ * @property {string|null} deleted_at 回收站标记：删除日期（null=未删除）。带此标记的订阅退出一切列表/统计/提醒，
+ *   仅回收站页签与只读详情页可见；满 30 天自动彻底删除。恢复=清此标记（archived 等状态原样保留）
  * @property {number|null} [amount_in_base] 派生字段（不存储）：出参时按当前汇率换算的基准币金额
  */
 
@@ -66,6 +68,8 @@
  * @property {string|null} operation_id 幂等键（防重复记账）；手工行可为 null
  * @property {string|null} note 备注
  * @property {string} created_at 创建时间 ISO
+ * @property {string|null} deleted_at 回收站标记：仅当订阅删除时勾了「连同付款流水删除」才随订阅一起置为删除日期；
+ *   带此标记的流水不计入现金支出、不出现在流水列表；订阅恢复时一并清除，彻底删除时随订阅一并硬删
  */
 
 /**

@@ -42,7 +42,7 @@ function normalize(s, today, opts = {}) {
     billing_anchor_day: null, next_renewal_date: today, last_renewed_at: null, trial_end: null, cancel_by: null,
     card_last4: '', card_expiry: '', family_members: [], remind_days_before: '7,6,5,4,3,2,1,0,-1,-2,-3',
     is_active: true, auto_renew: false, show_in_calendar: true, sort: 0, created_at: new Date().toISOString(),
-    archived: false, archived_at: null, archived_via: null, auto_archived_for: null, ...s }
+    archived: false, archived_at: null, archived_via: null, auto_archived_for: null, deleted_at: null, ...s }
   if (typeof out.name !== 'string' || !out.name.trim()) throw codedError('NAME_REQUIRED')
   if (!Number.isFinite(Number(out.amount)) || Number(out.amount) < 0) throw codedError('AMOUNT_MUST_BE_NON_NEGATIVE')
   if (!['recurring', 'one_time'].includes(out.billing_type) || !['day', 'week', 'month', 'year'].includes(out.cycle)) throw codedError('BILLING_CYCLE_INVALID')
@@ -60,7 +60,7 @@ function normalize(s, today, opts = {}) {
   if (!Array.isArray(out.family_members)) throw codedError('FAMILY_MEMBERS_FORMAT')
   out.archived = !!out.archived
   if (![null, 'auto', 'manual'].includes(out.archived_via ?? null)) throw codedError('ARCHIVED_VIA_INVALID')
-  for (const k of ['start_date', 'end_date', 'next_renewal_date', 'trial_end', 'cancel_by', 'last_renewed_at', 'archived_at']) {
+  for (const k of ['start_date', 'end_date', 'next_renewal_date', 'trial_end', 'cancel_by', 'last_renewed_at', 'archived_at', 'deleted_at']) {
     if (out[k] && (!/^\d{4}-\d{2}-\d{2}$/.test(out[k]) || Number.isNaN(Date.parse(out[k])) || new Date(out[k]).toISOString().slice(0, 10) !== out[k])) throw codedError('DATE_FORMAT_INVALID')
   }
   if (out.card_last4 && !/^\d{4}$/.test(out.card_last4)) throw codedError('CARD_LAST4_INVALID')
@@ -112,7 +112,7 @@ export function createPreviewStore(fixedDay = null) {
   /** @returns {import('../types.js').Payment} */
   function addPayment(s, { paid_date, amount, currency, type, note = null, operation_id = null }) {
     if (type !== 'legacy' && s.end_date && paid_date > s.end_date) throw codedError('PAID_DATE_AFTER_END')
-    const row = { id: next++, subscription_id: s.id, name_snapshot: s.name, paid_date, amount: round(amount), currency, amount_in_base: convertAmount(amount, currency), type, operation_id, note, created_at: new Date().toISOString() }
+    const row = { id: next++, subscription_id: s.id, name_snapshot: s.name, paid_date, amount: round(amount), currency, amount_in_base: convertAmount(amount, currency), type, operation_id, note, created_at: new Date().toISOString(), deleted_at: null }
     state.payments.push(row)
     return row
   }
@@ -120,7 +120,7 @@ export function createPreviewStore(fixedDay = null) {
   // ledger_seeded 标记保证只播一次，用户删掉播种行也不会被重新播回。
   function seedLegacy() {
     for (const s of state.subscriptions) {
-      if (s.ledger_seeded) continue
+      if (s.ledger_seeded || s.deleted_at) continue
       s.ledger_seeded = true
       if (!state.payments.some(p => p.operation_id === `legacy-initial-${s.id}`))
         addPayment(s, { paid_date: s.start_date, amount: firstCycleAmount(s), currency: s.currency, type: 'legacy', operation_id: `legacy-initial-${s.id}` })
@@ -143,7 +143,7 @@ export function createPreviewStore(fixedDay = null) {
   function autoArchive() {
     const today = currentDay()
     for (const s of state.subscriptions) {
-      if (s.archived || s.billing_type !== 'recurring' || !s.next_renewal_date) continue
+      if (s.archived || s.deleted_at || s.billing_type !== 'recurring' || !s.next_renewal_date) continue
       if (s.auto_archived_for === s.next_renewal_date) continue
       const threshold = addMonthsClamped(s.next_renewal_date, 1)
       if (today > threshold) {
@@ -154,20 +154,32 @@ export function createPreviewStore(fixedDay = null) {
   // 自动归档横幅数据：已读水位（偏好 archive_notice_dismissed_at，全端同步）之后的自动归档项
   function archiveNotice() {
     const dismissed = state.user.archive_notice_dismissed_at || ''
-    return state.subscriptions.filter(s => s.archived && s.archived_via === 'auto' && (s.archived_at || '') > dismissed)
+    return state.subscriptions.filter(s => s.archived && !s.deleted_at && s.archived_via === 'auto' && (s.archived_at || '') > dismissed)
       .map(s => ({ id: s.id, name: s.name, archived_at: s.archived_at }))
+  }
+  // 彻底删除（回收站到期或手动彻删共用）：带 deleted_at 的流水一并硬删，其余流水变孤儿行保留
+  function hardDelete(s) {
+    state.payments = state.payments.filter(p => !(p.subscription_id === s.id && p.deleted_at))
+    for (const p of state.payments) if (p.subscription_id === s.id) p.subscription_id = null
+    state.subscriptions = state.subscriptions.filter(x => x.id !== s.id)
+    state.notifications = state.notifications.filter(x => x.subscription_id !== s.id)
+  }
+  // 回收站满 30 天自动彻底删除（懒执行，与自动归档同触发点；系统执行既定规则，不再验证）
+  function autoPurgeTrash() {
+    const today = currentDay()
+    for (const s of [...state.subscriptions]) if (s.deleted_at && dayDiff(s.deleted_at, today) >= 30) { hardDelete(s); log('subscription.purge', `「${s.name}」回收站满 30 天自动彻底删除`) }
   }
   // 现金口径：按付款日期归属年月汇总已付金额（回款为负数行，自然冲减）；不按订阅是否生效过滤
   function cashSpend(prefix) {
-    return round(state.payments.filter(p => p.paid_date.startsWith(prefix)).reduce((a, p) => a + (p.amount_in_base ?? 0), 0))
+    return round(state.payments.filter(p => !p.deleted_at && p.paid_date.startsWith(prefix)).reduce((a, p) => a + (p.amount_in_base ?? 0), 0))
   }
   const catName = s => state.categories.find(c => c.id === s.category_id)?.name || '未分类 / Uncategorized'
   const monthly = s => { const amount = converted(s); return amount == null ? null : amount * ({ day: 30, week: 52 / 12, month: 1, year: 1 / 12 }[s.cycle]) / s.cycle_count }
   function insights() {
     const map = new Map()
-    state.subscriptions.filter(s => s.is_active && !s.archived && s.billing_type === 'recurring').forEach(s => map.set(catName(s), (map.get(catName(s)) || 0) + (monthly(s) || 0)))
+    state.subscriptions.filter(s => s.is_active && !s.archived && !s.deleted_at && s.billing_type === 'recurring').forEach(s => map.set(catName(s), (map.get(catName(s)) || 0) + (monthly(s) || 0)))
     const total = [...map.values()].reduce((a, n) => a + n, 0)
-    const unconverted = state.subscriptions.filter(s => s.is_active && !s.archived && s.billing_type === 'recurring' && converted(s) == null).length
+    const unconverted = state.subscriptions.filter(s => s.is_active && !s.archived && !s.deleted_at && s.billing_type === 'recurring' && converted(s) == null).length
     return { base_currency: state.user.base_currency, monthly_total: unconverted ? null : round(total), unconverted_count: unconverted, breakdown: [...map].map(([category, value]) => ({ category, monthly: round(value), percent: total ? round(value / total * 100) : 0 })).sort((a, b) => b.monthly - a.monthly) }
   }
   const backup = () => copy({ app: 'EasySub', export_version: 2, exported_at: new Date().toISOString(), user: { ...state.user, notify_config: state.config }, ...Object.fromEntries(['subscriptions', 'categories', 'payment_methods', 'currencies', 'bundles', 'rates', 'rates_updated_at', 'logs', 'notifications', 'payments'].map(k => [k, state[k]])) })
@@ -225,7 +237,7 @@ export function createPreviewStore(fixedDay = null) {
     const today = currentDay()
     method = method.toLowerCase(); path = path.split('?')[0]
     // 播种与自动归档只在读取支出/仪表盘的入口触发，避免在订阅列表等无关请求里改动订阅记录（会污染同步队列）
-    if (path === '/api/dashboard' || path.startsWith('/api/reports/') || path === '/api/payments') { seedLegacy(); autoArchive() }
+    if (path === '/api/dashboard' || path.startsWith('/api/reports/') || path === '/api/payments') { seedLegacy(); autoArchive(); autoPurgeTrash() }
     if (path === '/api/auth/me') return copy(state.user)
     if (path === '/api/me' && method === 'patch') { Object.assign(state.user, body); log('preferences.update', '更新偏好'); return copy(state.user) }
     if (path === '/api/icons/library') return seed.catalog.map(s => ({ ...s, icon: cachedIcons.includes(s.slug) ? `/preview-icons/${s.slug}.png` : 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#e3f3ec"/><text x="32" y="43" text-anchor="middle" fill="#12805c" font-size="36" font-family="sans-serif">${s.name.slice(0,1).replace(/[<>&]/g,'')}</text></svg>`) }))
@@ -235,7 +247,7 @@ export function createPreviewStore(fixedDay = null) {
     }
     if (path === '/api/notifications/logs') return copy(state.notifications).reverse()
     if (path === '/api/notifications/run-scan') {
-      const items = state.subscriptions.filter(s => s.is_active && !s.archived && s.next_renewal_date && (s.remind_days_before || '').split(',').map(Number).includes(dayDiff(today, s.next_renewal_date)))
+      const items = state.subscriptions.filter(s => s.is_active && !s.archived && !s.deleted_at && s.next_renewal_date && (s.remind_days_before || '').split(',').map(Number).includes(dayDiff(today, s.next_renewal_date)))
       for (const s of items) if (!state.notifications.some(n => n.subscription_id === s.id && n.sent_at.startsWith(today))) state.notifications.push({ id: next++, subscription_id: s.id, channel: 'preview', status: 'failed', days_before: dayDiff(today, s.next_renewal_date), sent_at: today + 'T09:00:00', message: `${s.name}：交互预览，不发送系统或外部通知` })
       return { sent: 0, failed: items.length }
     }
@@ -245,7 +257,7 @@ export function createPreviewStore(fixedDay = null) {
     if (path === '/api/currencies/rate-table') return { base: state.user.base_currency, updated_at: state.rates_updated_at, items: state.currencies.filter(c => c.code !== state.user.base_currency).map(c => ({ ...c, per_unit_in_base: state.rates[c.code] && state.rates[state.user.base_currency] ? round(state.rates[state.user.base_currency] / state.rates[c.code]) : '未缓存' })) }
     if (path.startsWith('/api/currencies/rates/')) throw codedError('PREVIEW_RATES_UNSUPPORTED')
     if (path === '/api/subscriptions/reorder') { body.ordered_ids.forEach((id, sort) => { const s = state.subscriptions.find(s => s.id === id); if (s) s.sort = sort }); return { ok: true } }
-    if (path === '/api/subscriptions/export.csv') return csv([['name', 'plan', 'category', 'amount', 'currency', 'billing_type', 'cycle', 'cycle_count', 'start_date', 'next_renewal_date', 'remark', 'url', 'remind_days_before', 'billing_anchor_day'], ...state.subscriptions.map(s => [s.name, s.plan, catName(s), s.amount, s.currency, s.billing_type, s.cycle, s.cycle_count, s.start_date, s.next_renewal_date, s.remark, s.url, s.remind_days_before, s.billing_anchor_day])])
+    if (path === '/api/subscriptions/export.csv') return csv([['name', 'plan', 'category', 'amount', 'currency', 'billing_type', 'cycle', 'cycle_count', 'start_date', 'next_renewal_date', 'remark', 'url', 'remind_days_before', 'billing_anchor_day'], ...state.subscriptions.filter(s => !s.deleted_at).map(s => [s.name, s.plan, catName(s), s.amount, s.currency, s.billing_type, s.cycle, s.cycle_count, s.start_date, s.next_renewal_date, s.remark, s.url, s.remind_days_before, s.billing_anchor_day])])
     if (path === '/api/subscriptions/import-csv') {
       const before = copy(state)
       try {
@@ -260,10 +272,21 @@ export function createPreviewStore(fixedDay = null) {
     const payMatch = path.match(/^\/api\/payments(?:\/(\d+))?$/)
     if (payMatch) {
       const pid = Number(payMatch[1]); const row = state.payments.find(p => p.id === pid)
-      if (!pid && method === 'get') return copy(state.payments.filter(p => (params.subscription_id == null || p.subscription_id === Number(params.subscription_id)) && (!params.year || p.paid_date.startsWith(String(params.year))))).sort((a, b) => b.paid_date.localeCompare(a.paid_date) || b.id - a.id)
+      if (!pid && method === 'get') {
+        if (params.subscription_id != null) {
+          const forSub = state.subscriptions.find(x => x.id === Number(params.subscription_id))
+          if (!forSub) return []
+          return copy(state.payments.filter(p => p.subscription_id === forSub.id && (!params.year || p.paid_date.startsWith(String(params.year)))).sort((a, b) => b.paid_date.localeCompare(a.paid_date) || b.id - a.id))
+        }
+        return copy(state.payments
+          .filter(p => !p.deleted_at && (!params.year || p.paid_date.startsWith(String(params.year))))
+          .map(p => (p.subscription_id != null && state.subscriptions.find(x => x.id === p.subscription_id)?.deleted_at) ? { ...p, subscription_id: null } : p)
+          .sort((a, b) => b.paid_date.localeCompare(a.paid_date) || b.id - a.id))
+      }
       if (!pid && method === 'post') {
         const s = state.subscriptions.find(x => x.id === Number(body.subscription_id))
         if (!s) throw codedError('SUBSCRIPTION_NOT_FOUND')
+        if (s.deleted_at) throw codedError('SUBSCRIPTION_IN_TRASH')
         const type = body.type || 'backfill'
         if (!['backfill', 'refund'].includes(type)) throw codedError('PAYMENT_TYPE_INVALID')
         if (!/^\d{4}-\d{2}-\d{2}$/.test(body.paid_date || '') || Number.isNaN(Date.parse(body.paid_date))) throw codedError('PAID_DATE_INVALID')
@@ -295,13 +318,28 @@ export function createPreviewStore(fixedDay = null) {
       if (method === 'delete') { state.payments = state.payments.filter(p => p.id !== pid); log('payment.delete', `删除付款记录「${row.name_snapshot}」${row.paid_date}`); return { ok: true } }
       return copy(row)
     }
-    const subMatch = path.match(/^\/api\/subscriptions(?:\/(\d+))?(\/renew)?$/)
+    const subMatch = path.match(/^\/api\/subscriptions(?:\/(\d+))?(\/renew|\/restore|\/permanent)?$/)
     if (subMatch) {
       const id = Number(subMatch[1]); const s = state.subscriptions.find(s => s.id === id)
-      if (!id && method === 'get') return state.subscriptions.filter(s => (params.archived === 'only' ? !!s.archived : (params.include_archived === true || params.include_archived === 'true') ? true : !s.archived) && (params.active == null || s.is_active === params.active) && (!params.billing_type || s.billing_type === params.billing_type)).sort((a, b) => a.sort - b.sort || (a.next_renewal_date || '9999').localeCompare(b.next_renewal_date || '9999')).map(out)
+      if (!id && method === 'get') {
+        if (params.trash === 'only') { autoPurgeTrash(); return state.subscriptions.filter(s => !!s.deleted_at).sort((a, b) => (b.deleted_at || '').localeCompare(a.deleted_at || '')).map(out) }
+        return state.subscriptions.filter(s => !s.deleted_at && (params.archived === 'only' ? !!s.archived : (params.include_archived === true || params.include_archived === 'true') ? true : !s.archived) && (params.active == null || s.is_active === params.active) && (!params.billing_type || s.billing_type === params.billing_type)).sort((a, b) => a.sort - b.sort || (a.next_renewal_date || '9999').localeCompare(b.next_renewal_date || '9999')).map(out)
+      }
       if (!id && method === 'post') { const item = normalize({ ...body, id: next++ }, today, { allowMissingRenewal: body.__allow_missing_renewal === true }); item.ledger_seeded = true; state.subscriptions.push(item); addPayment(item, { paid_date: item.start_date, amount: firstCycleAmount(item), currency: item.currency, type: item.billing_type === 'one_time' ? 'one_time' : 'initial' }); log('subscription.create', `新增「${item.name}」`); return out(item) }
       if (!s) throw codedError('SUBSCRIPTION_NOT_FOUND')
+      if (subMatch[2] === '/restore') {
+        if (s.deleted_at) { s.deleted_at = null; for (const p of state.payments) if (p.subscription_id === id) p.deleted_at = null; log('subscription.restore', `恢复「${s.name}」`) }
+        return out(s)
+      }
+      if (subMatch[2] === '/permanent') {
+        if (method !== 'delete') throw codedError('PREVIEW_OPERATION_UNSUPPORTED', { method, path })
+        const trashedPays = state.payments.filter(p => p.subscription_id === id && p.deleted_at).length
+        hardDelete(s)
+        log('subscription.delete', `彻底删除「${s.name}」${trashedPays ? `，并删除付款记录 ${trashedPays} 条` : ''}`)
+        return { ok: true }
+      }
       if (subMatch[2]) {
+        if (s.deleted_at) throw codedError('SUBSCRIPTION_IN_TRASH')
         if (s.billing_type === 'one_time') throw codedError('ONE_TIME_NO_RENEWAL')
         // 续费即恢复：已归档订阅被续费时自动取消归档（新周期已付款，不再是闲置订阅）
         if (s.archived) { s.archived = false; s.archived_at = null; s.archived_via = null }
@@ -310,13 +348,15 @@ export function createPreviewStore(fixedDay = null) {
         if (body.mode !== 'due') s.start_date = today
         s.last_renewed_at = today; addPayment(s, { paid_date: today, amount: s.amount, currency: s.currency, type: 'renewal' }); log('subscription.renew', `续费「${s.name}」，${body.mode === 'due' ? '原到期日' : '今天'}起算`); return out(s)
       }
-      if (method === 'put') { const anchor = body.next_renewal_date !== undefined && body.next_renewal_date !== s.next_renewal_date ? Number((body.next_renewal_date || today).slice(8)) : s.billing_anchor_day; Object.assign(s, normalize({ ...s, ...body, billing_anchor_day: anchor, id: s.id }, today)); log('subscription.update', `编辑「${s.name}」`); return out(s) }
+      if (method === 'put') { if (s.deleted_at) throw codedError('SUBSCRIPTION_IN_TRASH'); const anchor = body.next_renewal_date !== undefined && body.next_renewal_date !== s.next_renewal_date ? Number((body.next_renewal_date || today).slice(8)) : s.billing_anchor_day; Object.assign(s, normalize({ ...s, ...body, billing_anchor_day: anchor, id: s.id }, today)); log('subscription.update', `编辑「${s.name}」`); return out(s) }
       if (method === 'delete') {
-        state.subscriptions = state.subscriptions.filter(x => x.id !== id); state.notifications = state.notifications.filter(x => x.subscription_id !== id)
-        // purge_payments：删除弹窗勾选「本月/年度支出将相应减少」时连同付款流水一并删除（测试数据清理用）；默认不勾选则保留流水
-        let purged = 0
-        if (body.purge_payments) { purged = state.payments.filter(p => p.subscription_id === id).length; state.payments = state.payments.filter(p => p.subscription_id !== id) }
-        log('subscription.delete', `删除「${s.name}」${purged ? `，并删除付款记录 ${purged} 条` : ''}`); return { ok: true }
+        // 删除 = 移入回收站（软删）：打 deleted_at 标记，30 天内可恢复，满 30 天自动彻底删除
+        if (s.deleted_at) throw codedError('SUBSCRIPTION_IN_TRASH')
+        s.deleted_at = today
+        // purge_payments：勾选时流水随订阅一起进回收站（恢复时一起回来，彻删时一并硬删）；不勾则流水保持关联、现金照计
+        let trashed = 0
+        if (body.purge_payments) for (const p of state.payments) if (p.subscription_id === id && !p.deleted_at) { p.deleted_at = today; trashed++ }
+        log('subscription.trash', `删除「${s.name}」移入回收站${trashed ? `，并带付款记录 ${trashed} 条` : ''}`); return { ok: true }
       }
       return out(s)
     }
@@ -345,16 +385,16 @@ export function createPreviewStore(fixedDay = null) {
       if (field) state.subscriptions.forEach(s => { if (String(s[field]) === id) s[field] = null })
       log('entity.delete', `删除${item.name}并解除关联`); return { ok: true }
     }
-    const active = state.subscriptions.filter(s => s.is_active && !s.archived), recurring = active.filter(s => s.billing_type === 'recurring')
+    const active = state.subscriptions.filter(s => s.is_active && !s.archived && !s.deleted_at), recurring = active.filter(s => s.billing_type === 'recurring')
     const upcoming = recurring.filter(s => s.next_renewal_date && dayDiff(today, s.next_renewal_date) >= 0 && dayDiff(today, s.next_renewal_date) <= Number(params.days || 30)).sort((a, b) => a.next_renewal_date.localeCompare(b.next_renewal_date))
     // 仪表盘本月/本年支出为现金口径（流水汇总）；monthly_cost 保留平摊口径供预算使用
     if (path === '/api/dashboard') return { base_currency: state.user.base_currency, month_spend: cashSpend(today.slice(0, 7)), year_spend: cashSpend(today.slice(0, 4)), monthly_cost: insights().monthly_total, active_count: active.length, monthly_budget: state.user.monthly_budget, auto_archived: archiveNotice(), upcoming: upcoming.slice(0, 8).map(out), recent: [...active].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 8).map(out) }
     if (path === '/api/reports/insights') return insights()
     if (path === '/api/reports/ranking') return [...recurring].sort((a, b) => monthly(b) - monthly(a)).map(s => ({ ...out(s), amount_in_base: round(monthly(s) || 0) }))
-    if (path === '/api/reports/one-time') return state.subscriptions.filter(s => !s.archived && s.billing_type === 'one_time').map(out)
+    if (path === '/api/reports/one-time') return state.subscriptions.filter(s => !s.archived && !s.deleted_at && s.billing_type === 'one_time').map(out)
     if (path === '/api/reports/upcoming') return upcoming.map(out)
-    if (path === '/api/reports/expired') return state.subscriptions.filter(s => !s.archived && s.billing_type === 'recurring' && s.next_renewal_date < today).map(out)
-    if (path === '/api/reports/recent-payments') return { base_currency: state.user.base_currency, items: state.payments.map(p => { const s = state.subscriptions.find(x => x.id === p.subscription_id); return { id: p.id, subscription_id: p.subscription_id, name: p.name_snapshot, category: s ? catName(s) : '—', date: p.paid_date, amount: p.amount, currency: p.currency, amount_in_base: p.amount_in_base, type: p.type, icon: s?.icon || null } }).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id) }
+    if (path === '/api/reports/expired') return state.subscriptions.filter(s => !s.archived && !s.deleted_at && s.billing_type === 'recurring' && s.next_renewal_date < today).map(out)
+    if (path === '/api/reports/recent-payments') return { base_currency: state.user.base_currency, items: state.payments.filter(p => !p.deleted_at).map(p => { const found = state.subscriptions.find(x => x.id === p.subscription_id); const s = found && !found.deleted_at ? found : null; return { id: p.id, subscription_id: s ? p.subscription_id : null, name: p.name_snapshot, category: s ? catName(s) : '—', date: p.paid_date, amount: p.amount, currency: p.currency, amount_in_base: p.amount_in_base, type: p.type, icon: s?.icon || null } }).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id) }
     if (path === '/api/reports/category-detail') {
       const group = type => [...new Set(active.filter(s => s.billing_type === type).map(catName))].map(category => {
         const items = active.filter(s => s.billing_type === type && catName(s) === category)
@@ -363,7 +403,7 @@ export function createPreviewStore(fixedDay = null) {
       const recurring = group('recurring'), one_time = group('one_time')
       return { recurring, one_time, recurring_monthly_total: insights().monthly_total, one_time_total: round(one_time.reduce((a, s) => a + s.total, 0)) }
     }
-    if (path === '/api/reports/export.csv') return csv([['name', 'currency', 'amount', 'monthly_in_base', 'yearly_in_base'], ...state.subscriptions.filter(s => !s.archived).map(s => [s.name, s.currency, s.amount, s.billing_type === 'recurring' ? round(monthly(s) || 0) : 0, s.billing_type === 'recurring' ? round((monthly(s) || 0) * 12) : 0])])
+    if (path === '/api/reports/export.csv') return csv([['name', 'currency', 'amount', 'monthly_in_base', 'yearly_in_base'], ...state.subscriptions.filter(s => !s.archived && !s.deleted_at).map(s => [s.name, s.currency, s.amount, s.billing_type === 'recurring' ? round(monthly(s) || 0) : 0, s.billing_type === 'recurring' ? round((monthly(s) || 0) * 12) : 0])])
     throw codedError('PREVIEW_OPERATION_UNSUPPORTED', { method, path })
   }
   log('preview.start', '打开完整功能预览；刷新重置，不连接正式 API')

@@ -6,13 +6,13 @@
         <p class="lede">
           <button v-if="lateN" type="button" class="lede-late lede-btn" @click="applyStatusFilter('expired')">{{ t('dashboard.summaryLate', { n: lateN }) }}</button>
           <button v-if="soonN" type="button" class="lede-soon lede-btn" @click="applyStatusFilter('soon7')">{{ t('dashboard.summarySoon', { n: soonN }) }}</button>
-          <span v-if="!lateN && !soonN && subs.length && filter !== 'archived'" class="lede-ok">{{ t('dashboard.summaryClear') }}</span>
+          <span v-if="!lateN && !soonN && subs.length && filter !== 'archived' && filter !== 'trash'" class="lede-ok">{{ t('dashboard.summaryClear') }}</span>
         </p>
       </div>
       <button v-if="!androidPreview" class="btn" @click="openNew"><span class="i" v-html="icon('plus')"></span>{{ t('sub.add') }}</button>
     </header>
 
-    <div v-if="archiveNoticeItems.length && filter !== 'archived'" class="card archive-banner" role="status">
+    <div v-if="archiveNoticeItems.length && filter !== 'archived' && filter !== 'trash'" class="card archive-banner" role="status">
       <span>{{ t('dashboard.archiveNotice', { n: archiveNoticeItems.length, names: archiveNoticeItems.map(x => x.name).join('、') }) }}</span>
       <span class="ab-actions">
         <button class="btn ghost sm" @click="setFilter('archived')">{{ t('sub.viewArchived') }}</button>
@@ -27,13 +27,14 @@
         <button :class="{ on: filter === 'recurring' }" :aria-pressed="filter === 'recurring'" @click="setFilter('recurring')">{{ t('sub.filterRecurring') }}</button>
         <button :class="{ on: filter === 'one_time' }" :aria-pressed="filter === 'one_time'" @click="setFilter('one_time')">{{ t('sub.filterOneTime') }}</button>
         <button :class="{ on: filter === 'archived' }" :aria-pressed="filter === 'archived'" @click="setFilter('archived')">{{ t('sub.filterArchived') }}</button>
+        <button :class="{ on: filter === 'trash' }" :aria-pressed="filter === 'trash'" @click="setFilter('trash')">{{ t('sub.filterTrash') }}</button>
       </div>
       <button v-if="androidPreview" class="btn ghost app-tools-toggle" :aria-label="t('nav.more')" :aria-expanded="toolsOpen" @click="toolsOpen = !toolsOpen"><span class="i" aria-hidden="true" v-html="icon('more')"></span></button>
       <label class="search">
         <span class="i" v-html="icon('search')"></span>
         <input v-model="search" type="search" :placeholder="t('sub.searchPh')" :aria-label="t('sub.searchPh')" />
       </label>
-      <div v-show="!androidPreview || toolsOpen" class="tb-right">
+      <div v-show="(!androidPreview || toolsOpen) && filter !== 'trash'" class="tb-right">
         <button class="btn ghost sm" :class="{ on: manage === 'sort' }" :aria-pressed="manage === 'sort'"
                 :disabled="!subs.length" @click="setManage('sort')">
           <span class="i" v-html="icon('grip')"></span>{{ t('sub.sortMode') }}</button>
@@ -46,9 +47,9 @@
         </label>
       </div>
     </div>
-    <p v-if="manage === 'sort'" class="drag-hint mode-hint muted" role="status">
+    <p v-if="manage === 'sort' && filter !== 'trash'" class="drag-hint mode-hint muted" role="status">
       <span class="i" v-html="icon('grip')"></span>{{ t('sub.sortHint') }}</p>
-    <p v-else class="drag-hint muted"><span class="i" v-html="icon('grip')"></span>{{ t('sub.dragHint') }}</p>
+    <p v-else-if="filter !== 'trash'" class="drag-hint muted"><span class="i" v-html="icon('grip')"></span>{{ t('sub.dragHint') }}</p>
     <p v-if="statusFilter" class="drag-hint mode-hint" role="status">
       {{ t('sub.viewing') }}：{{ statusFilter === 'active' ? t('dashboard.active') : statusFilter === 'soon' ? t('dashboard.upcoming') : statusFilter === 'soon7' ? t('dashboard.dueIn7') : t('dashboard.overdue') }}
       <button class="btn ghost sm" @click="clearStatusFilter">{{ t('sub.showAll') }}</button>
@@ -64,16 +65,16 @@
 
     <div v-else-if="!subs.length" class="card empty">
       <span v-html="icon('subscriptions')"></span>
-      <b>{{ filter === 'archived' ? t('sub.noArchived') : t('dashboard.none') }}</b>
-      <button v-if="filter !== 'archived'" class="btn" style="margin-top:12px" @click="openNew"><span class="i" v-html="icon('plus')"></span>{{ t('sub.add') }}</button>
+      <b>{{ filter === 'archived' ? t('sub.noArchived') : filter === 'trash' ? t('sub.noTrash') : t('dashboard.none') }}</b>
+      <button v-if="filter !== 'archived' && filter !== 'trash'" class="btn" style="margin-top:12px" @click="openNew"><span class="i" v-html="icon('plus')"></span>{{ t('sub.add') }}</button>
     </div>
 
-    <MobileSubscriptionList v-if="androidPreview && !manage" :subscriptions="compactSubs" @renew="askRenew" @edit="openEdit" @unarchive="unarchiveCard" @archive="archiveCard" />
-    <template v-if="!androidPreview || manage">
+    <MobileSubscriptionList v-if="androidPreview && !manage && filter !== 'trash'" :subscriptions="compactSubs" @renew="askRenew" @edit="openEdit" @unarchive="unarchiveCard" @archive="archiveCard" />
+    <template v-if="!androidPreview || manage || filter === 'trash'">
     <!-- 按分类分组 -->
     <section v-for="(g, gi) in grouped" :key="g.key" class="cat-group"
          :class="{ 'drop-cat': dragOverCat === g.key }"
-         :draggable="!manage"
+         :draggable="!manage && filter !== 'trash'"
          @dragstart="onCatDragStart(g.key, $event)"
          @dragover.prevent="onCatDragOver(g.key)"
          @dragend="clearDrag"
@@ -112,7 +113,7 @@
              @edit="openEdit(s)"
              @archive="archiveCard(s)"
              @unarchive="unarchiveCard(s)"
-             @del="askDelete(s)" />
+             @del="askDelete(s)" @restore="restoreSub(s)" @purge="purgeDlg?.open(s)" />
       </div>
     </section>
     </template>
@@ -138,6 +139,7 @@
     <SubscriptionForm ref="subForm" @saved="load" />
     <SubscriptionRenewDialog ref="renewDlg" @done="load" />
     <SubscriptionDeleteDialog ref="delDlg" @done="onDlgDone" />
+    <SubscriptionPurgeDialog ref="purgeDlg" @done="onDlgDone" />
     <SubscriptionArchiveDialog ref="archiveDlg" />
 
     <div class="toast-wrap" role="status" aria-live="polite">
@@ -161,6 +163,7 @@ import MobileSubscriptionList from '../android-preview/MobileSubscriptionList.vu
 import SubscriptionForm from '../components/SubscriptionForm.vue'
 import SubscriptionRenewDialog from '../components/SubscriptionRenewDialog.vue'
 import SubscriptionDeleteDialog from '../components/SubscriptionDeleteDialog.vue'
+import SubscriptionPurgeDialog from '../components/SubscriptionPurgeDialog.vue'
 import SubscriptionArchiveDialog from '../components/SubscriptionArchiveDialog.vue'
 import SubscriptionCard from '../components/subscriptions/SubscriptionCard.vue'
 import BulkBar from '../components/subscriptions/BulkBar.vue'
@@ -207,8 +210,8 @@ function toast(msg, type = 'ok') {
   setTimeout(() => { toasts.value = toasts.value.filter((x) => x.id !== id) }, 2600)
 }
 
-const lateN = computed(() => filter.value === 'archived' ? 0 : subs.value.filter((s) => statusOf(s) === 'late').length)
-const soonN = computed(() => filter.value === 'archived' ? 0 : subs.value.filter((s) => statusOf(s) === 'soon').length)
+const lateN = computed(() => (filter.value === 'archived' || filter.value === 'trash') ? 0 : subs.value.filter((s) => statusOf(s) === 'late').length)
+const soonN = computed(() => (filter.value === 'archived' || filter.value === 'trash') ? 0 : subs.value.filter((s) => statusOf(s) === 'soon').length)
 
 // 分组、过滤与排序（逻辑在 composable，页面持有原始状态）
 const {
@@ -244,7 +247,7 @@ const loadError = ref(false)
 const subsLoadGuard = createLoadGuard()
 async function load() {
   const seq = subsLoadGuard.next()
-  const params = filter.value === 'archived' ? { archived: 'only' } : filter.value ? { billing_type: filter.value } : {}
+  const params = filter.value === 'archived' ? { archived: 'only' } : filter.value === 'trash' ? { trash: 'only' } : filter.value ? { billing_type: filter.value } : {}
   api.get('/api/archive-notice', { onCacheRefresh: (fresh) => { archiveNoticeItems.value = fresh.items || [] } }).then(r => { archiveNoticeItems.value = r.data.items || [] }).catch(() => {})
   const applyIfCurrent = (data) => { if (subsLoadGuard.isCurrent(seq)) applySubs(data) }
   try {
@@ -257,7 +260,7 @@ async function load() {
     if (subsLoadGuard.isCurrent(seq) && !subs.value.length) loadError.value = true
   } finally { if (subsLoadGuard.isCurrent(seq)) loading.value = false }
 }
-function setFilter(f) { filter.value = f; if (f === 'archived' && statusFilter.value) clearStatusFilter(); load() }
+function setFilter(f) { filter.value = f; if ((f === 'archived' || f === 'trash') && statusFilter.value) clearStatusFilter(); if (f === 'trash' && manage.value) setManage(''); load() }
 function applyStatusFilter(v) {
   statusFilter.value = v
   router.replace({ query: { ...route.query, status: v } })
@@ -279,8 +282,18 @@ function clearStatusFilter() {
 const subForm = ref(null)
 const renewDlg = ref(null)
 const delDlg = ref(null)
+const purgeDlg = ref(null)
 const archiveDlg = ref(null)
 function onDlgDone(payload) { if (payload && payload.id) selected.delete(payload.id); load() }
+// 回收站恢复（免验证）：清标记后订阅与随行流水原样回到删除前状态
+async function restoreSub(s) {
+  try {
+    if (androidPreview) await androidPreview.request('post', `/api/subscriptions/${s.id}/restore`)
+    else await api.post(`/api/subscriptions/${s.id}/restore`)
+    toast(t('sub.restoreOk'))
+    load()
+  } catch (e) { toast(e.response?.data?.detail || e.message || 'Error', 'err') }
+}
 function openNew() { subForm.value?.openNew() }
 function openEdit(s) { subForm.value?.openEdit(s) }
 
@@ -340,10 +353,16 @@ function askDelete(s) { delDlg.value?.open(s) }
 function closeDelete() { delTarget.value = null; delBulk.value = false }
 async function confirmDelete() {
   if (androidPreview) {
+    // 暂存撤销已退役（回收站即撤销机制）：过应用锁（弹窗内）后直接逐条移入回收站
     if (deleting.value || !deleteRows.value.length) return
-    androidPreview.deletions.stage(deleteRows.value)
-    for (const s of deleteRows.value) selected.delete(s.id)
-    closeDelete();return
+    deleting.value = true
+    delErr.value = ''
+    try {
+      for (const s of deleteRows.value) { await androidPreview.request('delete', `/api/subscriptions/${s.id}`); selected.delete(s.id) }
+      closeDelete()
+      load()
+    } catch (e) { delErr.value = e.message || 'Error' } finally { deleting.value = false }
+    return
   }
   if (delBulk.value) return confirmBulkDelete()
   if (!delTarget.value || deleting.value || !delPwd.value) return
