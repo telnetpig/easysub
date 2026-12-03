@@ -123,6 +123,16 @@ test('CSV exports follow the management page grouping order', async () => {
   assert.deepEqual(repNames, mine)
 })
 
+test('CSV round-trip preserves the subscription icon', async () => {
+  const a = createPreviewStore()
+  const csvText = await a.request('get', '/api/subscriptions/export.csv')
+  assert.match(csvText.split('\r\n')[0], /,icon$/)
+  const b = createPreviewStore()
+  await b.request('post', '/api/subscriptions/import-csv', { content: csvText })
+  const imported = (await b.request('get', '/api/subscriptions')).filter(x => x.id >= 1000)
+  assert.equal(imported.find(x => x.name === 'Netflix')?.icon, '/preview-icons/netflix_com.png')
+})
+
 test('legacy nullable family members restore without rejecting valid website backup', () => {
   const s = createPreviewStore()
   s.restore({ subscriptions: [{ name: 'Legacy', family_members: null }] }, true)
