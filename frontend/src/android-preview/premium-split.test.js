@@ -49,6 +49,31 @@ test('lists: spend detail and both detail pages render pairs with brace and base
   }
 })
 
+test('pay form: currency select wired in both detail pages; detail fields show currencies at 2dp', () => {
+  for (const f of ['../views/SubscriptionDetail.vue', './SubscriptionDetail.vue']) {
+    const src = read(f)
+    assert.ok(src.includes('v-model="payForm.currency"'), f + ' currency select')
+    assert.ok(src.includes('currency: payForm.currency'), f + ' currency in addPayment body')
+    assert.ok(src.includes('premium_currency || '), f + ' premium field shows its own currency')
+    assert.ok(src.includes('remaining_value).toFixed(2)') || src.includes('remaining_value != null ? `${Number(s.remaining_value).toFixed(2)}'), f + ' remaining at 2dp with currency')
+  }
+})
+
+test('spend detail: year/month switcher driven by years present in payments', () => {
+  const spend = read('../views/SpendingDetail.vue')
+  assert.ok(spend.includes("t('spend.year')") && spend.includes('switchYear') && spend.includes('yearOptions'), 'year switch')
+  assert.ok(spend.includes("t('spend.month')") && spend.includes('switchMonth') && spend.includes('monthOptions'), 'month switch')
+})
+
+test('i18n: backfill/refund type labels renamed in zh; spend switch labels in all locales', () => {
+  const i18n = read('../i18n/index.js')
+  assert.ok(i18n.includes("payBackfill: '补计支出'"), 'backfill renamed to 补计支出')
+  assert.ok(i18n.includes("payRefundShort: '补计回款'"), 'refund renamed to 补计回款')
+  assert.ok(!i18n.includes("payBackfill: '补计金额'"), 'old backfill label gone')
+  assert.ok(i18n.includes("year: '年份'") && i18n.includes("year: 'Year'") && i18n.includes("year: 'Год'"), 'spend year labels')
+  assert.ok(i18n.includes("month: '月份'") && i18n.includes("month: 'Month'") && i18n.includes("month: 'Месяц'"), 'spend month labels')
+})
+
 test('i18n: renamed and new payment labels exist', () => {
   const i18n = read('../i18n/index.js')
   assert.ok(i18n.includes("payInitial: '全部金额'"), 'initial renamed to 全部金额')

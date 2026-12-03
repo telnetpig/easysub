@@ -31,7 +31,7 @@ const zh = {
     done: '配置完成，正在跳转登录...'
   },
   nav: { more: '更多', dashboard: '仪表盘', subscriptions: '订阅管理', calendar: '日历', reports: '报表分析', notifications: '通知中心', notifyConfig: '通知配置', logs: '实时日志', settings: '设置', users: '用户管理', logout: '退出' },
-  spend: { title: '实际支出明细', total: '合计', subtotal: '小计', delTitle: '删除付款记录', delTip: '删除 {name} 在 {date} 的付款记录（{amount}）？删除后本月/年度实际支出将相应减少。' },
+  spend: { title: '实际支出明细', total: '合计', subtotal: '小计', year: '年份', month: '月份', delTitle: '删除付款记录', delTip: '删除 {name} 在 {date} 的付款记录（{amount}）？删除后本月/年度实际支出将相应减少。' },
   notifyCfg: {
     title: '通知', save: '保存通知配置', test: '测试通知', saved: '已保存', testOk: '测试通知已发送',
     tgApiBase: 'TG API 反代（可选）', httpProxy: 'HTTP 代理（可选）',
@@ -125,7 +125,7 @@ const zh = {
     premium: '溢价金额', remaining: '剩余价值', estimateRemaining: '基于续费日期-开始日期估算',
     startHint: '支付实际发生日期', nextHint: '手动填写',
     payHistory: '付款历史', payAdd: '补计付款', payRefund: '登记回款', payDate: '付款日期', payNote: '备注（选填）', payDelete: '删除这条付款记录？',
-    payInitial: '全部金额', payPremium: '溢价金额', payRemaining: '剩余价值', payRenewal: '续费金额', payBackfill: '补计金额', payOneTime: '买断金额', payLegacy: '历史金额', payRefundShort: '回款', delBindAsk: '是否同时删除与本金额绑定的「{label}」', delBindCheck: '同时删除绑定的（{label}）', delBoth: '两笔一起删', delOnlyThis: '只删这笔', backfillRemind: '可能有 {n} 笔续费未记录，是否补计？', backfillGo: '去补计', backfillSkip: '不用了', purgePayments: '本月/年度实际支出将相应减少', filterTrash: '回收站', noTrash: '回收站是空的', trashedOn: '已删除 · {date}', trashDaysLeft: '剩余 {n} 天', restore: '恢复', restoreOk: '已恢复', purge: '彻底删除', purgeWarn: '彻底删除后不可恢复', trashNote: '回收站 · 删除于 {date}，剩余 {n} 天后自动彻底删除', detailTitle: '订阅详情', notFound: '未找到该订阅',
+    payInitial: '全部金额', payPremium: '溢价金额', payRemaining: '剩余价值', payRenewal: '续费金额', payBackfill: '补计支出', payOneTime: '买断金额', payLegacy: '历史金额', payRefundShort: '补计回款', delBindAsk: '是否同时删除与本金额绑定的「{label}」', delBindCheck: '同时删除绑定的（{label}）', delBoth: '两笔一起删', delOnlyThis: '只删这笔', backfillRemind: '可能有 {n} 笔续费未记录，是否补计？', backfillGo: '去补计', backfillSkip: '不用了', purgePayments: '本月/年度实际支出将相应减少', filterTrash: '回收站', noTrash: '回收站是空的', trashedOn: '已删除 · {date}', trashDaysLeft: '剩余 {n} 天', restore: '恢复', restoreOk: '已恢复', purge: '彻底删除', purgeWarn: '彻底删除后不可恢复', trashNote: '回收站 · 删除于 {date}，剩余 {n} 天后自动彻底删除', detailTitle: '订阅详情', notFound: '未找到该订阅',
     category: '分类', payment: '付款方式', billingType: '计费类型', recurring: '周期订阅', oneTime: '一次性买断',
     cycle: '周期', cycleCount: '每', day: '天', week: '周', month: '月', year: '年',
     startDate: '开始日期', nextRenewal: '续费日期', endDate: '结束日期', url: '链接', notes: '备注',
@@ -277,7 +277,7 @@ const en = {
     done: 'Done, redirecting to login...'
   },
   nav: { more: 'More', dashboard: 'Dashboard', subscriptions: 'Subscriptions', calendar: 'Calendar', reports: 'Reports', notifications: 'Notifications', notifyConfig: 'Notify Channels', logs: 'Live Logs', settings: 'Settings', users: 'Users', logout: 'Logout' },
-  spend: { title: 'Actual spending details', total: 'Total', subtotal: 'Subtotal', delTitle: 'Delete payment record', delTip: 'Delete the payment for {name} on {date} ({amount})? Actual monthly/yearly spend will decrease accordingly.' },
+  spend: { title: 'Actual spending details', total: 'Total', subtotal: 'Subtotal', year: 'Year', month: 'Month', delTitle: 'Delete payment record', delTip: 'Delete the payment for {name} on {date} ({amount})? Actual monthly/yearly spend will decrease accordingly.' },
   notifyCfg: {
     title: 'Notifications', save: 'Save config', test: 'Test', saved: 'Saved', testOk: 'Test notification sent',
     tgApiBase: 'TG API proxy (optional)', httpProxy: 'HTTP proxy (optional)',
@@ -522,7 +522,7 @@ const ru = {
     done: 'Готово, переход ко входу...'
   },
   nav: { more: 'Ещё', dashboard: 'Панель', subscriptions: 'Подписки', calendar: 'Календарь', reports: 'Отчёты', notifications: 'Уведомления', notifyConfig: 'Каналы', logs: 'Логи', settings: 'Настройки', users: 'Пользователи', logout: 'Выход' },
-  spend: { title: 'Детализация фактических расходов', total: 'Итого', subtotal: 'Подитог', delTitle: 'Удалить запись о платеже', delTip: 'Удалить платёж {name} от {date} ({amount})? Фактические расходы за месяц и год уменьшатся.' },
+  spend: { title: 'Детализация фактических расходов', total: 'Итого', subtotal: 'Подитог', year: 'Год', month: 'Месяц', delTitle: 'Удалить запись о платеже', delTip: 'Удалить платёж {name} от {date} ({amount})? Фактические расходы за месяц и год уменьшатся.' },
   notifyCfg: {
     title: 'Уведомления', save: 'Сохранить', test: 'Тест', saved: 'Сохранено', testOk: 'Тестовое уведомление отправлено',
     tgApiBase: 'TG API прокси (опц.)', httpProxy: 'HTTP прокси (опц.)',

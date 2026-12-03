@@ -20,6 +20,7 @@
         <form v-if="!s.deleted_at" class="pay-form" @submit.prevent="addPayment">
           <label>{{ t('sub.payDate') }}<input v-model="payForm.paid_date" type="date" required /></label>
           <label>{{ t('reports.amount') }}<input v-model.number="payForm.amount" type="number" step="0.01" required /></label>
+          <label>{{ t('sub.currency') }}<select v-model="payForm.currency"><option v-for="c in currencyOptions" :key="c" :value="c">{{ c }}</option></select></label>
           <label>{{ t('reports.type') }}<select v-model="payForm.type"><option value="backfill">{{ t('sub.payBackfill') }}</option><option value="refund">{{ t('sub.payRefundShort') }}</option></select></label>
           <label>{{ t('sub.payNote') }}<input v-model="payForm.note" /></label>
           <button class="btn" type="submit">{{ payForm.type === 'refund' ? t('sub.payRefund') : t('sub.payAdd') }}</button>
@@ -74,12 +75,14 @@ async function restoreFromDetail() { try { await api.post(`/api/subscriptions/${
 const s = ref(null), payments = ref(null), loading = ref(true)
 const payMethods = ref([]), bundles = ref([])
 // 补计/回款表单：与手机详情同一接口（回款负号由服务端统一处理）
-const payForm = reactive({ paid_date: '', amount: null, type: 'backfill', note: '' })
+const payForm = reactive({ paid_date: '', amount: null, type: 'backfill', note: '', currency: '' })
 const payErr = ref('')
+const currencies = ref([])
+const currencyOptions = computed(() => [...new Set([...currencies.value, s.value?.currency, payForm.currency].filter(Boolean))])
 async function addPayment() {
   payErr.value = ''
   try {
-    await api.post('/api/payments', { subscription_id: Number(route.params.id), paid_date: payForm.paid_date, amount: payForm.amount, type: payForm.type, note: payForm.note || null })
+    await api.post('/api/payments', { subscription_id: Number(route.params.id), paid_date: payForm.paid_date, amount: payForm.amount, type: payForm.type, note: payForm.note || null, currency: payForm.currency || undefined })
     payForm.amount = null; payForm.note = ''
     reload()
   } catch (e) { payErr.value = e.response?.data?.detail || e.message || 'Error' }
@@ -119,7 +122,7 @@ const fields = computed(() => {
     ['ipv4', 'IPv4', x.ipv4], ['ipv6', 'IPv6', x.ipv6], ['family', t('sub.family'), (x.family_members || []).join('、') || null],
     ['url', 'URL', x.url],
     ['auto-renew', t('sub.autoRenew'), x.auto_renew ? '✓' : '—'],
-    ...(x.billing_type === 'recurring' ? [['premium', t('sub.premium'), x.premium_amount ? String(x.premium_amount) : null], ['remaining', t('sub.remaining'), x.remaining_value != null ? String(x.remaining_value) : null]] : [])
+    ...(x.billing_type === 'recurring' ? [['premium', t('sub.premium'), x.premium_amount ? `${Number(x.premium_amount).toFixed(2)} ${x.premium_currency || x.currency}` : null], ['remaining', t('sub.remaining'), x.remaining_value != null ? `${Number(x.remaining_value).toFixed(2)} ${x.currency}` : null]] : [])
   ]
   return entries.filter(e => e[2]).map(([key, label, value]) => ({ key, label, value }))
 })
@@ -134,6 +137,8 @@ async function toggleArchive() {
 async function reload() {
   try { base.value = (await api.get('/api/auth/me')).data.base_currency || 'CNY' } catch { /* keep default */ }
   try { s.value = (await api.get(`/api/subscriptions/${route.params.id}`)).data } catch { s.value = null }
+  if (s.value && !payForm.currency) payForm.currency = s.value.currency
+  try { currencies.value = (await api.get('/api/currencies')).data.map(c => typeof c === 'string' ? c : c.code).filter(Boolean) } catch { currencies.value = [] }
   loading.value = false
   try { payments.value = (await api.get('/api/payments', { params: { subscription_id: route.params.id } })).data } catch { payments.value = null }
   try { payMethods.value = (await api.get('/api/payment-methods')).data } catch { payMethods.value = [] }

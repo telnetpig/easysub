@@ -18,6 +18,7 @@
         <form v-if="!subscription.deleted_at" class="pay-form" @submit.prevent="addPayment">
           <label>{{ t('sub.payDate') }}<input v-model="payForm.paid_date" type="date" required /></label>
           <label>{{ t('reports.amount') }}<input v-model.number="payForm.amount" type="number" step="0.01" required /></label>
+          <label>{{ t('sub.currency') }}<select v-model="payForm.currency"><option v-for="c in currencyOptions" :key="c" :value="c">{{ c }}</option></select></label>
           <label>{{ t('reports.type') }}<select v-model="payForm.type"><option value="backfill">{{ t('sub.payBackfill') }}</option><option value="refund">{{ t('sub.payRefundShort') }}</option></select></label>
           <label>{{ t('sub.payNote') }}<input v-model="payForm.note" /></label>
           <button class="btn" type="submit">{{ payForm.type === 'refund' ? t('sub.payRefund') : t('sub.payAdd') }}</button>
@@ -39,7 +40,7 @@
   </div>
 </template>
 <script setup>
-import { computed, inject, nextTick, onMounted, reactive, ref } from 'vue'
+import { computed, inject, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api from '../api'
@@ -86,13 +87,15 @@ const payItems = computed(() => pairUp(payments.value))
 const baseCur = computed(() => preview.state.user.base_currency || 'CNY')
 const sibLabel = p => siblingLabel(t, p)
 const paySection = ref(null)
-const payForm = reactive({ paid_date: '', amount: null, type: 'backfill', note: '' })
+const payForm = reactive({ paid_date: '', amount: null, type: 'backfill', note: '', currency: '' })
 const payErr = ref('')
+const currencyOptions = computed(() => { revision.value; const codes = (preview.state.currencies || []).map(c => typeof c === 'string' ? c : c.code).filter(Boolean); return [...new Set([...codes, subscription.value?.currency, payForm.currency].filter(Boolean))] })
+watch(() => subscription.value?.currency, cur => { if (cur && !payForm.currency) payForm.currency = cur }, { immediate: true })
 const payType = type => t('sub.pay' + ({ initial: 'Initial', premium: 'Premium', remaining: 'Remaining', renewal: 'Renewal', backfill: 'Backfill', one_time: 'OneTime', legacy: 'Legacy', refund: 'RefundShort' }[type] || 'Backfill'))
 async function addPayment() {
   payErr.value = ''
   try {
-    await api.post('/api/payments', { subscription_id: Number(route.params.id), paid_date: payForm.paid_date, amount: payForm.amount, type: payForm.type, note: payForm.note || null })
+    await api.post('/api/payments', { subscription_id: Number(route.params.id), paid_date: payForm.paid_date, amount: payForm.amount, type: payForm.type, note: payForm.note || null, currency: payForm.currency || undefined })
     payForm.amount = null; payForm.note = ''
   } catch (e) { payErr.value = e.response?.data?.detail || e.message || 'Error' }
 }
@@ -134,7 +137,7 @@ const fields = computed(() => {
     ['category',t('sub.category'),category],['payment',t('sub.payment'),payment],['bundle',t('mobile.bundles'),bundle],
     ['start',t('sub.startDate'),s.start_date],['end',t('sub.endDate'),s.end_date],['cycle',t('sub.cycle'),s.billing_type === 'recurring' ? `${s.cycle_count} ${t('sub.' + s.cycle)}` : t('sub.oneTime')],
     ['last',t('reports.recentPayments'),s.last_renewed_at],
-    ...(s.billing_type === 'recurring' ? [['premium',t('sub.premium'),(s.premium_amount || 0) ? String(s.premium_amount) : null],['remaining',t('sub.remaining'),s.remaining_value != null ? String(s.remaining_value) : null]] : []),
+    ...(s.billing_type === 'recurring' ? [['premium',t('sub.premium'),(s.premium_amount || 0) ? `${Number(s.premium_amount).toFixed(2)} ${s.premium_currency || s.currency}` : null],['remaining',t('sub.remaining'),s.remaining_value != null ? `${Number(s.remaining_value).toFixed(2)} ${s.currency}` : null]] : []),
     ['remind',t('sub.remindDays'),s.remind_days_before],['trial',t('sub.trialEnd'),s.trial_end],['cancel',t('sub.cancelBy'),s.cancel_by],
     ['card',t('sub.cardLast4'),s.card_last4],['expiry',t('sub.cardExpiry'),s.card_expiry],
     ['ipv4','IPv4',s.ipv4],['ipv6','IPv6',s.ipv6],['family',t('sub.family'),(s.family_members||[]).join('、')],['url','URL',s.url]

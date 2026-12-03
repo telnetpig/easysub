@@ -1,6 +1,6 @@
 <template>
   <div>
-    <header class="page-head"><h1>{{ period }} {{ t('spend.title') }}</h1><router-link class="btn ghost" to="/dashboard">{{ t('nav.dashboard') }}</router-link></header>
+    <header class="page-head spend-head"><h1>{{ period }} {{ t('spend.title') }}</h1><div class="spend-switch"><label>{{ t('spend.year') }}<select :value="year" @change="switchYear($event.target.value)"><option v-for="y in yearOptions" :key="y" :value="y">{{ y }}</option></select></label><label v-if="month">{{ t('spend.month') }}<select :value="month.slice(5)" @change="switchMonth($event.target.value)"><option v-for="m in monthOptions" :key="m" :value="m">{{ m }}</option></select></label></div><router-link class="btn ghost" to="/dashboard">{{ t('nav.dashboard') }}</router-link></header>
     <section class="card">
       <div class="spend-total"><span>{{ t('spend.total') }}</span><strong class="num">{{ total.toFixed(2) }} {{ base }}</strong></div>
       <template v-if="groups">
@@ -57,15 +57,15 @@
   </div>
 </template>
 <script setup>
-import { computed, inject, onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, inject, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api from '../api'
 import BaseModal from '../components/BaseModal.vue'
 import SpendPayRow from '../components/SpendPayRow.vue'
 import PairBrace from '../components/PairBrace.vue'
 import { pairUp, siblingOf, siblingLabel } from '../payment-pairs.js'
-const route = useRoute(), { t } = useI18n()
+const route = useRoute(), router = useRouter(), { t } = useI18n()
 const androidPreview = inject('preview', null)
 const previewRevision = inject('previewRevision', null)
 const month = computed(() => /^\d{4}-\d{2}$/.test(route.query.month || '') ? route.query.month : null)
@@ -103,8 +103,22 @@ const groups = computed(() => {
   }
   return [...byMonth.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([m, rs]) => ({ month: m, items: pairUp(rs), subtotal: rs.reduce((a, p) => a + baseAmt(p), 0) }))
 })
+// 年份/月份切换：选项只来自有流水的年月；切换走路由 query，年份变化时重新拉该年流水
+const allRows = ref([])
+const yearOptions = computed(() => { const ys = new Set((allRows.value || []).map(p => String(p.paid_date || '').slice(0, 4)).filter(y => /^\d{4}$/.test(y))); ys.add(year.value); return [...ys].sort((a, b) => b.localeCompare(a)) })
+const monthOptions = computed(() => { const ms = new Set((allRows.value || []).filter(p => String(p.paid_date || '').startsWith(year.value + '-')).map(p => p.paid_date.slice(5, 7))); if (month.value) ms.add(month.value.slice(5)); return [...ms].sort() })
+function switchYear(y) {
+  if (!month.value) { router.replace({ path: '/spending', query: { year: y } }); return }
+  const keep = `${y}-${month.value.slice(5)}`
+  const has = (allRows.value || []).some(p => String(p.paid_date || '').startsWith(keep))
+  const monthsInYear = [...new Set((allRows.value || []).filter(p => String(p.paid_date || '').startsWith(y + '-')).map(p => p.paid_date.slice(0, 7)))].sort()
+  router.replace({ path: '/spending', query: { month: has ? keep : (monthsInYear[monthsInYear.length - 1] || keep) } })
+}
+function switchMonth(m) { router.replace({ path: '/spending', query: { month: `${year.value}-${m}` } }) }
+watch(year, () => { loadPayments() })
 async function loadPayments() {
   try { rows.value = (await api.get('/api/payments', { params: { year: year.value } })).data } catch { rows.value = [] }
+  try { allRows.value = (await api.get('/api/payments')).data } catch { /* keep previous options */ }
 }
 // 单条付款删除：桌面版密码确认后调 DELETE /api/payments/<id>，删完刷新列表与合计；
 // 预览版无密码，改为暂存删除（行立即消失、5 秒可撤销），提示条文案带金额便于辨认是哪一笔
@@ -151,6 +165,9 @@ onMounted(async () => {
 })
 </script>
 <style>
+.spend-head { flex-wrap: wrap; gap: 10px; }
+.spend-switch { display: flex; gap: 10px; align-items: end; margin-left: auto; }
+.spend-switch label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; }
 .spend-total { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 10px; border-bottom: 1px solid var(--border); margin-bottom: 6px; }
 .spend-total strong { font-size: 20px; }
 .spend-group-head { display: flex; justify-content: space-between; background: var(--surface-2, rgba(127,127,127,.08)); border-radius: 6px; padding: 5px 8px; margin: 12px 0 2px; font-weight: 600; font-size: 13px; }
