@@ -18,13 +18,13 @@ test('top account entry announces sync status and opens account and sync',async(
  assert.match(html,/href="\/settings\/sync"/)
  assert.match(html,/aria-label="Account and sync: Local only"/)
 })
-test('compact Android cards link to details and expose renewal and edit without deletion or expanded fields',async()=>{
+test('compact Android cards link to details and expose renewal, edit and deletion without expanded fields',async()=>{
  const subscriptions=[{id:1,name:'DMIT',remark:'Tokyo VPS',amount:20,currency:'USD',billing_type:'recurring',cycle:'month',cycle_count:1,ipv4:'192.0.2.1'}]
- const html=await renderClass('./MobileSubscriptionList.vue','app-subscription-list',{subscriptions,t,statusOf:()=> 'ok',dueText:()=> '369 days',cycleText:()=> 'month'})
+ const html=await renderClass('./MobileSubscriptionList.vue','app-subscription-list',{subscriptions,t,icon:()=> '',statusOf:()=> 'ok',dueText:()=> '369 days',cycleText:()=> 'month'})
  assert.match(html,/href="\/subscriptions\/1"/)
  assert.match(html,/Tokyo VPS/)
- assert.match(html,/sub.renew/);assert.match(html,/sub.edit/)
- assert.ok(!html.includes('192.0.2.1')&&!html.includes('sub.delete')&&!html.includes('life'))
+ assert.match(html,/sub.renew/);assert.match(html,/sub.edit/);assert.match(html,/sub.delete/)
+ assert.ok(!html.includes('192.0.2.1')&&!html.includes('life'))
 })
 test('settings subpage top bar has a named back arrow and the page title',async()=>{
  const html=await renderClass('./SettingsTopBar.vue','app-subpage-bar',{title:'Appearance',t,icon:()=>''})

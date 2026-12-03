@@ -69,7 +69,7 @@
       <button v-if="filter !== 'archived' && filter !== 'trash'" class="btn" style="margin-top:12px" @click="openNew"><span class="i" v-html="icon('plus')"></span>{{ t('sub.add') }}</button>
     </div>
 
-    <MobileSubscriptionList v-if="androidPreview && !manage && filter !== 'trash'" :subscriptions="compactSubs" @renew="askRenew" @edit="openEdit" @unarchive="unarchiveCard" @archive="archiveCard" />
+    <MobileSubscriptionList v-if="androidPreview && !manage && filter !== 'trash'" :subscriptions="compactSubs" @renew="askRenew" @edit="openEdit" @unarchive="unarchiveCard" @archive="archiveCard" @del="askDelete" />
     <template v-if="!androidPreview || manage || filter === 'trash'">
     <!-- 按分类分组 -->
     <section v-for="(g, gi) in grouped" :key="g.key" class="cat-group"

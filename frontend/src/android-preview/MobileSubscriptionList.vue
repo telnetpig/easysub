@@ -2,9 +2,10 @@
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import SubIcon from '../components/SubIcon.vue'
+import { icon } from '../icons'
 import { daysLeft, statusOf } from '../lifeline.js'
 defineProps({subscriptions:{type:Array,required:true}})
-defineEmits(['renew','edit','unarchive','archive'])
+defineEmits(['renew','edit','unarchive','archive','del'])
 const {t}=useI18n()
 const router=useRouter()
 // 整行可点进详情：点在按钮/链接等交互元素上时不拦截，划选文字时也不跳
@@ -16,7 +17,7 @@ function cycleText(s){return s.billing_type==='one_time'?t('sub.oneTime'):`${s.c
   <div class="app-subscription-list">
     <article v-for="s in subscriptions" :key="s.id" class="app-subscription" :class="'is-'+statusOf(s)" @click="onRowClick($event,s)">
       <div class="app-subscription-top"><router-link class="app-subscription-identity" :to="'/subscriptions/'+s.id"><SubIcon :icon="s.icon" :name="s.name" :size="32"/><span><strong>{{ s.name }}</strong><small>{{ s.remark || s.plan || s.next_renewal_date || t('sub.oneTime') }}</small></span></router-link><div class="app-subscription-amount"><strong>{{ Number(s.amount).toFixed(2) }} {{ s.currency }}</strong><small>/ {{ cycleText(s) }}</small></div></div>
-      <div class="app-subscription-bottom"><span class="tag" :class="statusOf(s)">{{ dueText(s) }}</span><div class="app-subscription-actions"><button v-if="s.billing_type==='recurring'" class="btn ghost" @click="$emit('renew',s)">{{ t('sub.renew') }}</button><button class="btn ghost" @click="$emit('edit',s)">{{ t('sub.edit') }}</button><button v-if="!s.archived" class="btn ghost" @click="$emit('archive',s)">{{ t('sub.archive') }}</button><button v-if="s.archived" class="btn ghost" @click="$emit('unarchive',s)">{{ t('sub.unarchive') }}</button></div></div>
+      <div class="app-subscription-bottom"><span class="tag" :class="statusOf(s)">{{ dueText(s) }}</span><div class="app-subscription-actions"><button v-if="s.billing_type==='recurring'" class="btn ghost" @click="$emit('renew',s)">{{ t('sub.renew') }}</button><button class="btn ghost" @click="$emit('edit',s)">{{ t('sub.edit') }}</button><button v-if="!s.archived" class="btn ghost" @click="$emit('archive',s)">{{ t('sub.archive') }}</button><button v-if="s.archived" class="btn ghost" @click="$emit('unarchive',s)">{{ t('sub.unarchive') }}</button><button class="btn ghost danger icon" :aria-label="t('sub.delete')" :title="t('sub.delete')" @click="$emit('del',s)"><span class="i" v-html="icon('trash')"></span></button></div></div>
     </article>
   </div>
 </template>
