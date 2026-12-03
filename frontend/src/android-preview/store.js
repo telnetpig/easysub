@@ -1,6 +1,7 @@
 import { addCycle, todayYMD } from '../billing-date.js'
 export { addCycle } from '../billing-date.js'
 import { codedError } from '../errors.js'
+// 核心记录（Subscription / Payment / StoreState 等）的字段字典见 ../types.js，改字段先改那里
 // Isolated, in-memory design preview. Never connects to the production API.
 import seed from './seed.json' with { type: 'json' }
 import cachedIcons from './cached-icons.json' with { type: 'json' }
@@ -30,6 +31,10 @@ function parseCsv(text) {
 }
 
 
+/**
+ * @param {Partial<import('../types.js').Subscription>} s
+ * @returns {import('../types.js').Subscription}
+ */
 function normalize(s, today, opts = {}) {
   const out = { name: '', amount: 0, premium_amount: 0, remaining_value: null, currency: 'CNY', billing_type: 'recurring', cycle: 'month', cycle_count: 1,
     plan: null, icon: null, url: null, notes: null, remark: null, ipv4: null, ipv6: null,
@@ -104,6 +109,7 @@ export function createPreviewStore(fixedDay = null) {
   }
   // 首期金额 = 溢价 + 剩余价值（剩余价值为空表示官方正价购买，取续费金额）；买断即金额本身
   const firstCycleAmount = s => s.billing_type === 'one_time' ? s.amount : round((Number(s.premium_amount) || 0) + (s.remaining_value ?? s.amount))
+  /** @returns {import('../types.js').Payment} */
   function addPayment(s, { paid_date, amount, currency, type, note = null, operation_id = null }) {
     if (type !== 'legacy' && s.end_date && paid_date > s.end_date) throw codedError('PAID_DATE_AFTER_END')
     const row = { id: next++, subscription_id: s.id, name_snapshot: s.name, paid_date, amount: round(amount), currency, amount_in_base: convertAmount(amount, currency), type, operation_id, note, created_at: new Date().toISOString() }

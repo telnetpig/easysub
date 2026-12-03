@@ -4,6 +4,7 @@
 // v2 起 iterations 写进信封，解密时校验范围，防恶意文件用超大迭代挂死页面。
 // 本模块只在浏览器/手机端运行；Worker 侧 WebDAV 灾备是另一套格式（encrypted-d1-v1），互不相关。
 import { codedError } from './errors.js'
+// 信封形状（BackupEnvelope）与明文备份形状（AppBackup）的字段字典见 ./types.js
 const FORMAT = 'encrypted-v2'
 const DEFAULT_ITERATIONS = 310000
 const MAX_ITERATIONS = 2000000

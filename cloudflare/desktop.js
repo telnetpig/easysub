@@ -6,6 +6,7 @@ import { Failure } from './sync.js'
 const collections = { subscriptions: 'subscriptions', categories: 'categories', 'payment-methods': 'payment_methods', currencies: 'currencies', bundles: 'bundles', payments: 'payments' }
 const references = ['category_id', 'payment_method_id', 'bundle_id']
 
+// 记录字段字典见 frontend/src/types.js（Subscription / Payment / SyncRecord 等）。
 // The original desktop UI uses numeric IDs. The first sequence number is a
 // permanent numeric alias for a sync UUID, even after renewals and APK edits.
 const ROWS_SQL = 'SELECT c.*, first.seq AS web_id FROM current_records c JOIN changes first ON first.id=c.id AND first.version=1 WHERE c.deleted=0 ORDER BY first.seq'

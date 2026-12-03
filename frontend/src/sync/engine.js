@@ -1,5 +1,7 @@
 import { codedError } from '../errors.js'
 
+// 同步信封（SyncRecord / SyncPendingOp / SyncState）的字段字典见 ../types.js
+/** @returns {import('../types.js').SyncState} */
 export const emptySync = () => ({ device_id: crypto.randomUUID(), epoch: null, cursor: 0, records: {}, pending: {}, conflicts: {}, enabled: false, last_success: null })
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 export function edit(sync, id, kind, data, deleted = false) {
