@@ -21,7 +21,7 @@ const zh = {
     STORAGE_ALREADY_OPEN: '本地应用已在其他标签页打开，请先关闭该标签页', STORAGE_TX_ABORTED: '本地存储事务已取消', SYNC_REQUEST_TIMEOUT: '同步请求超时', SERVER_URL_INVALID: '请输入完整的服务器网址，不包含账号、查询参数或锚点', SERVER_HTTPS_REQUIRED: '同步账号与密钥需要 HTTPS；本机调试可用 localhost', SERVER_REQUEST_FAILED: '服务器请求失败 ({status})', SYNC_PROTOCOL_UNAVAILABLE: '此服务器尚未提供 App 同步接口，请先升级服务器后重试',
     IMAGE_TOO_LARGE_OR_TYPE: '请选择不超过 2 MB 的图片', IMAGE_READ_FAILED: '无法读取图片', IMAGE_URL_INVALID: '请输入 http(s) 图片地址', IMAGE_DOWNLOAD_FAILED: '图片下载失败'
   },
-  app: { title: '省心订阅 EasySub', tagline: '订阅 / 续费 / 保号，一个都不漏' },
+  app: { title: '省心订阅 EasySub', tagline: '订阅 / 续费 / 保号\n一个都不漏' },
   setup: {
     engine: '数据库类型', sqlite: 'SQLite（推荐，免安装，适合个人和家庭）', mysql: 'MySQL（已有 MySQL 或多实例）',
     title: '数据库安装向导', subtitle: '首次使用，请选择数据库类型',

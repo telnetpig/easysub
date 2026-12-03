@@ -1,7 +1,7 @@
 <template>
   <div class="setup">
     <div class="card setup-card">
-      <div class="wordmark"><span class="mark"><i></i></span><span>EasySub</span></div>
+      <div class="wordmark"><BrandMark class="mark" /><span>EasySub</span></div>
       <h1>{{ t('setup.title') }}</h1>
       <p class="sub">{{ t('setup.subtitle') }}</p>
 
@@ -61,6 +61,7 @@
 import { reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { icon } from '../icons'
+import BrandMark from '../components/BrandMark.vue'
 import axios from 'axios'
 
 const { t, locale } = useI18n()
@@ -103,10 +104,7 @@ async function save() {
 .setup-card { width: 100%; max-width: 460px; padding: 28px; }
 .wordmark { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px;
   letter-spacing: -.02em; margin-bottom: 22px; }
-.mark { width: 30px; height: 30px; border-radius: 9px; background: var(--primary); display: inline-flex;
-  align-items: center; padding: 0 6px; flex-shrink: 0; }
-.mark i { display: block; height: 4px; width: 100%; border-radius: 2px;
-  background: linear-gradient(90deg, var(--ok-bar) 0 62%, color-mix(in srgb, var(--on-primary) 28%, transparent) 62%); }
+.mark { width: 30px; height: 30px; flex-shrink: 0; }
 h1 { font-size: 22px; margin: 0 0 4px; }
 .sub { color: var(--text-soft); font-size: 14px; margin: 0 0 6px; }
 .row > div { min-width: 0; }

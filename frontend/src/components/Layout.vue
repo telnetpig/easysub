@@ -3,7 +3,7 @@
     <!-- 桌面：左侧导航 -->
     <aside class="sidebar">
       <router-link to="/dashboard" class="brand" aria-label="EasySub">
-        <span class="mark" aria-hidden="true"><i></i></span>
+        <BrandMark class="mark" />
         <span class="word">EasySub</span>
       </router-link>
 
@@ -79,6 +79,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import api from '../api'
+import BrandMark from './BrandMark.vue'
 import { useAuth } from '../stores/auth'
 import { icon } from '../icons'
 
@@ -141,10 +142,7 @@ function logout() {
   padding: 20px 14px 16px; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 22px; text-decoration: none; color: var(--text); }
 /* 品牌标记：一段正在走完的周期条 */
-.mark { width: 30px; height: 30px; border-radius: 9px; background: var(--primary); position: relative;
-  display: inline-flex; align-items: center; padding: 0 6px; }
-.mark i { display: block; height: 4px; width: 100%; border-radius: 2px;
-  background: linear-gradient(90deg, var(--ok-bar) 0 62%, color-mix(in srgb, var(--on-primary) 28%, transparent) 62%); }
+.mark { width: 30px; height: 30px; flex-shrink: 0; }
 .word { font-weight: 700; font-size: 17px; letter-spacing: -.02em; }
 
 .nav { display: flex; flex-direction: column; gap: 2px; }

@@ -3,7 +3,7 @@
     <!-- 品牌面板 -->
     <aside class="brand">
       <div class="brand-in">
-        <div class="wordmark"><span class="mark"><i></i></span><span>EasySub</span></div>
+        <div class="wordmark"><BrandMark class="mark" /><span>EasySub</span></div>
         <p class="tagline">{{ t('app.tagline') }}</p>
 
         <!-- 签名插画：几条正在走完的续费周期（纯装饰） -->
@@ -130,6 +130,7 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '../stores/auth'
+import BrandMark from '../components/BrandMark.vue'
 import { icon } from '../icons'
 
 const { t, locale } = useI18n()
@@ -246,11 +247,8 @@ async function doVerify() {
   justify-content: center; padding: 48px 40px; min-width: 0; }
 .brand-in { width: 100%; max-width: 400px; }
 .wordmark { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; letter-spacing: -.02em; }
-.mark { width: 30px; height: 30px; border-radius: 9px; background: var(--primary); display: inline-flex;
-  align-items: center; padding: 0 6px; flex-shrink: 0; }
-.mark i { display: block; height: 4px; width: 100%; border-radius: 2px;
-  background: linear-gradient(90deg, var(--ok-bar) 0 62%, color-mix(in srgb, var(--on-primary) 28%, transparent) 62%); }
-.tagline { font-size: 30px; line-height: 1.18; font-weight: 650; letter-spacing: -.025em; margin: 28px 0 36px; }
+.mark { width: 30px; height: 30px; flex-shrink: 0; }
+.tagline { font-size: 30px; line-height: 1.18; font-weight: 650; letter-spacing: -.025em; margin: 28px 0 36px; white-space: pre-line; text-align: left; }
 
 .demo { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
   padding: 6px 18px; box-shadow: var(--shadow); }

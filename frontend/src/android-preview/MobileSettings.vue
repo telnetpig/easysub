@@ -62,7 +62,7 @@
     </template>
     <template v-else-if="section === 'calendar'"><section class="card"><h2>{{ text("导出系统日历文件") }}</h2><p>{{ text("导出有效且允许日历显示的订阅，包含名称、金额、备注与提前一天的提醒。") }}</p><button class="btn" @click="exportIcs">{{ text("导出 ICS") }}</button><p class="muted">{{ text("这是文件快照，后续订阅变更需要重新导出；手机不提供服务器订阅地址。") }}</p></section></template>
     <template v-else-if="section === 'privacy'"><AppLockSettings /></template>
-    <template v-else-if="section === 'about'"><section class="card app-art-surface" :style="aboutBackgroundStyle"><span class="about-app-mark" aria-hidden="true" v-html="icon('easysub-mark')"></span><h2>EasySub</h2><p>{{ t(preview.isAndroid ? 'sync.nativeHint' : 'mobile.previewHint') }}</p><a class="btn ghost" href="https://github.com/suyijun8182/easysub/releases" target="_blank" rel="noopener">{{ text("查看 GitHub Releases") }}</a><p class="muted">{{ text("版本检查、签名 APK 升级保留数据、后台任务与外部渠道发送仍需 Android 工程验证。") }}</p></section></template>
+    <template v-else-if="section === 'about'"><section class="card app-art-surface" :style="aboutBackgroundStyle"><BrandMark :tile="false" class="about-app-mark" /><h2>EasySub</h2><p>{{ t(preview.isAndroid ? 'sync.nativeHint' : 'mobile.previewHint') }}</p><a class="btn ghost" href="https://github.com/suyijun8182/easysub/releases" target="_blank" rel="noopener">{{ text("查看 GitHub Releases") }}</a><p class="muted">{{ text("版本检查、签名 APK 升级保留数据、后台任务与外部渠道发送仍需 Android 工程验证。") }}</p></section></template>
     </fieldset>
     <p v-if="message" ref="result" tabindex="-1" class="preview-result" :class="messageKind" :role="messageKind === 'error' ? 'alert' : 'status'">{{ message }}</p>
   </div>
@@ -73,6 +73,7 @@ import { computed, inject, nextTick, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAuth } from '../stores/auth.js'
+import BrandMark from '../components/BrandMark.vue'
 import NotifyChannels from '../components/NotifyChannels.vue'
 import { applyTheme } from '../theme.js'
 import { downloadFile, isAndroid } from '../native/device.js'
