@@ -118,7 +118,7 @@ async function confirmDelete() {
 }
 onMounted(async () => {
   try { base.value = (await api.get('/api/auth/me')).data.base_currency || 'CNY' } catch { /* keep default */ }
-  try { subs.value = (await api.get('/api/subscriptions')).data } catch { subs.value = [] }
+  try { subs.value = (await api.get('/api/subscriptions', { params: { include_archived: true } })).data } catch { subs.value = [] }
   await loadPayments()
   loaded.value = true
 })

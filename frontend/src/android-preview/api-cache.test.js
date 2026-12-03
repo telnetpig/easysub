@@ -157,6 +157,11 @@ test('disabling the cache (preview local mode) turns GETs back into plain reques
   setApiCacheEnabled(true)
 })
 
+test('spending detail includes archived subscriptions so their payment rows stay linkable', () => {
+  const source = fs.readFileSync(new URL('../views/SpendingDetail.vue', import.meta.url), 'utf8')
+  assert.ok(source.includes("api.get('/api/subscriptions', { params: { include_archived: true } })"), 'SpendingDetail must load subscriptions with include_archived so archived rows link to their detail page')
+})
+
 test('logout clears cache entries and the preview entry disables the cache', () => {
   const auth = fs.readFileSync(new URL('../stores/auth.js', import.meta.url), 'utf8')
   const logout = auth.slice(auth.indexOf('logout()'))
