@@ -24,12 +24,12 @@ const { t } = useI18n()
 const info = ref(null), busy = ref(false), message = ref('')
 async function load() {
   try { info.value = (await api.get('/api/worker/notifications')).data }
-  catch (e) { message.value = e.response?.data?.detail || '读取投递记录失败' }
+  catch (e) { message.value = e.response?.data?.detail || t('notify.loadDeliveriesFailed') }
 }
 async function scan() {
   busy.value = true
-  try { await api.post('/api/worker/scan'); message.value = '本次扫描已完成' }
-  catch { message.value = '扫描或投递未完成，请查看投递记录' }
+  try { await api.post('/api/worker/scan'); message.value = t('notify.scanDoneThis') }
+  catch { message.value = t('notify.scanIncomplete') }
   finally { await load(); busy.value = false }
 }
 onMounted(load)

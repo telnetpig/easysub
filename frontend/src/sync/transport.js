@@ -18,7 +18,7 @@ export function createTransport(server, tokens, fetcher = fetch) {
     const cancel = () => operation.abort()
     if (controller.signal.aborted) cancel()
     else controller.signal.addEventListener('abort', cancel)
-    const timer = setTimeout(() => operation.abort(new DOMException('同步请求超时', 'TimeoutError')), 20000)
+    const timer = setTimeout(() => operation.abort(codedError('SYNC_REQUEST_TIMEOUT')), 20000)
     try {
       const response = await fetcher(base + path, { ...init, credentials: 'omit', redirect: 'error', signal: operation.signal, headers: { ...(authenticated ? { Authorization: `Bearer ${tokens.access_token}` } : {}), ...options.headers } })
       const data = response.ok && asBlob ? await response.blob() : await response.json().catch(() => null)

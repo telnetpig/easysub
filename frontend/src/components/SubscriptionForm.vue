@@ -517,7 +517,7 @@ async function save() {
     // 本次保存会变更归档状态时先过确认框防误操作；取消则中止保存、留在表单里
     if (payload.id && payload.archived && !initialArchived && !await archiveDlg.value.ask({ sub: payload })) { saving.value = false; return }
     if (payload.id && !payload.archived && initialArchived && !await archiveDlg.value.ask({ sub: payload, mode: 'unarchive' })) { saving.value = false; return }
-    if (payload.billing_type === 'recurring' && !payload.next_renewal_date) { formErr.value = '请填写下次续费日期'; saving.value = false; return }
+    if (payload.billing_type === 'recurring' && !payload.next_renewal_date) { formErr.value = t('errors.RENEWAL_DATE_REQUIRED'); saving.value = false; return }
     if (!payload.next_renewal_date) delete payload.next_renewal_date
     if (payload.remaining_value === '' || payload.remaining_value == null) payload.remaining_value = null
     if (payload.premium_amount === '' || payload.premium_amount == null) payload.premium_amount = 0

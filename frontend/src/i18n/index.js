@@ -18,7 +18,7 @@ const zh = {
     SERVER_LIBRARY_RESTORED: '服务器资料库已恢复，需导出本地备份后重新建立资料库，避免旧记录回写', LOCAL_CURRENCY_CODE_COLLISION: '本地自定义币种 {code} 与服务器代码重复，请先备份并调整代码后连接；未合并或上传任何本地资料',
     RATE_BASE_MISSING: '缺少转换本地自定义汇率所需的服务器基准汇率，请先更新服务器汇率再连接', CURRENCY_CODE_DUPLICATE: '同一服务器不能有两个相同币种代码。请另建新代码并修改相关订阅后再采用网页版本；当前本地版本仍已保留。',
     SECURE_STORAGE_UNAVAILABLE: '本地安全存储不可用，请使用 HTTPS 或本机 localhost', STORAGE_LOCKS_UNSUPPORTED: '此浏览器不支持资料库独占保护，请升级浏览器',
-    SERVER_URL_INVALID: '请输入完整的服务器网址，不包含账号、查询参数或锚点', SERVER_HTTPS_REQUIRED: '同步账号与密钥需要 HTTPS；本机调试可用 localhost', SERVER_REQUEST_FAILED: '服务器请求失败 ({status})', SYNC_PROTOCOL_UNAVAILABLE: '此服务器尚未提供 App 同步接口，请先升级服务器后重试',
+    STORAGE_ALREADY_OPEN: '本地应用已在其他标签页打开，请先关闭该标签页', STORAGE_TX_ABORTED: '本地存储事务已取消', SYNC_REQUEST_TIMEOUT: '同步请求超时', SERVER_URL_INVALID: '请输入完整的服务器网址，不包含账号、查询参数或锚点', SERVER_HTTPS_REQUIRED: '同步账号与密钥需要 HTTPS；本机调试可用 localhost', SERVER_REQUEST_FAILED: '服务器请求失败 ({status})', SYNC_PROTOCOL_UNAVAILABLE: '此服务器尚未提供 App 同步接口，请先升级服务器后重试',
     IMAGE_TOO_LARGE_OR_TYPE: '请选择不超过 2 MB 的图片', IMAGE_READ_FAILED: '无法读取图片', IMAGE_URL_INVALID: '请输入 http(s) 图片地址', IMAGE_DOWNLOAD_FAILED: '图片下载失败'
   },
   app: { title: '省心订阅 EasySub', tagline: '订阅 / 续费 / 保号，一个都不漏' },
@@ -88,7 +88,7 @@ const zh = {
     title: '此面板加载失败',
     tip: '页面其余部分不受影响，可以继续使用。这通常是某个新功能的显示问题，把下面这行错误连同当前界面语言反馈给作者即可：'
   },
-  notify: { title: '通知中心', runScan: '立即扫描提醒', empty: '暂无通知记录', sent: '已发送', failed: '失败', daysBefore: '提前天数' },
+  notify: { title: '通知中心', runScan: '立即扫描提醒', empty: '暂无通知记录', sent: '已发送', failed: '失败', daysBefore: '提前天数', scanDone: '扫描完成', scanDoneThis: '本次扫描已完成', scanFailed: '扫描失败', scanIncomplete: '扫描或投递未完成，请查看投递记录', loadDeliveriesFailed: '读取投递记录失败' },
   rtlog: { title: '实时日志', live: '实时', paused: '已暂停', action: '操作', user: '用户', detail: '详情', time: '时间', empty: '暂无日志', auto: '自动刷新' },
   account: { title: '账号与密码', username: '用户名', email: '邮箱', saveAccount: '保存账号', changePwd: '修改密码', oldPwd: '原密码', newPwd: '新密码', pwdOk: '密码已修改', accountOk: '账号已更新' },
   sys: { title: '系统信息', version: '版本', dbStatus: '数据库', configured: '已连接', serverTime: '服务器时间', timezone: '时区', scanTime: '提醒扫描时间', yourSubs: '我的订阅', totalUsers: '用户总数', totalSubs: '订阅总数' },
@@ -179,7 +179,7 @@ const zh = {
     recurringSubs: '循环订阅', permanentBuy: '永久购买', count: '数量', amount: '金额', date: '日期', type: '类型',
     permanentTotal: '永久购买总额', recurringMonthly: '循环订阅月平摊支出', monthlySum: '月平摊总支出', donutMonthly: '月支出', noData: '暂无可视化数据', drillCount: '共 {n} 个', collapse: '收起'
   },
-  settings: { themeAuto: '跟随系统',
+  settings: { loadFailed: '读取设置失败', themeAuto: '跟随系统',
     title: '设置', language: '语言', theme: '主题', baseCurrency: '基准货币', telegram: 'Telegram 通知',
     tgEnabled: '启用 Telegram 通知', botToken: 'Bot Token', adminId: 'Admin ID',
     apiBase: 'TG API 反代（可选）', proxy: 'HTTP 代理（可选）',
@@ -243,7 +243,7 @@ const zh = {
     howto: '升级方式（数据不丢，自动迁移）：', view: '查看更新内容', banner: '发现新版本 v{v}，前往设置查看升级方式',
     backupTip: '升级前建议先在「数据备份」导出一份。'
   },
-  common: { loading: '加载中...', loadFailedRetry: '加载失败，重试', save: '保存', actions: '操作', status: '状态', date: '日期', confirm: '确认', cancel: '取消', close: '关闭', gotIt: '知道了' }
+  common: { loading: '加载中...', loadFailedRetry: '加载失败，重试', save: '保存', saveFailed: '保存失败', actions: '操作', status: '状态', date: '日期', confirm: '确认', cancel: '取消', close: '关闭', gotIt: '知道了' }
 }
 
 const en = {
@@ -264,7 +264,7 @@ const en = {
     SERVER_LIBRARY_RESTORED: 'The server library was restored. Export the local backup and rebuild the library to avoid writing old records back', LOCAL_CURRENCY_CODE_COLLISION: 'Local custom currency {code} duplicates a server code. Back up and change the code before connecting; nothing was merged or uploaded',
     RATE_BASE_MISSING: 'The server base rate needed to convert local custom rates is missing; refresh server rates before connecting', CURRENCY_CODE_DUPLICATE: 'A server cannot hold two currencies with the same code. Create a new code, update the related subscriptions, then adopt the web version; your local version is kept.',
     SECURE_STORAGE_UNAVAILABLE: 'Local secure storage is unavailable; use HTTPS or local localhost', STORAGE_LOCKS_UNSUPPORTED: 'This browser does not support exclusive library protection; please upgrade the browser',
-    SERVER_URL_INVALID: 'Enter the full server URL without credentials, query parameters or fragments', SERVER_HTTPS_REQUIRED: 'Sync accounts and keys require HTTPS; localhost is allowed for local debugging', SERVER_REQUEST_FAILED: 'Server request failed ({status})', SYNC_PROTOCOL_UNAVAILABLE: 'This server does not offer the app sync API yet; upgrade the server and retry',
+    STORAGE_ALREADY_OPEN: 'The local app is already open in another tab; close that tab first', STORAGE_TX_ABORTED: 'The local storage transaction was aborted', SYNC_REQUEST_TIMEOUT: 'Sync request timed out', SERVER_URL_INVALID: 'Enter the full server URL without credentials, query parameters or fragments', SERVER_HTTPS_REQUIRED: 'Sync accounts and keys require HTTPS; localhost is allowed for local debugging', SERVER_REQUEST_FAILED: 'Server request failed ({status})', SYNC_PROTOCOL_UNAVAILABLE: 'This server does not offer the app sync API yet; upgrade the server and retry',
     IMAGE_TOO_LARGE_OR_TYPE: 'Choose an image up to 2 MB', IMAGE_READ_FAILED: 'Could not read the image', IMAGE_URL_INVALID: 'Enter an http(s) image URL', IMAGE_DOWNLOAD_FAILED: 'Image download failed'
   },
   app: { title: 'EasySub', tagline: 'Never miss a renewal again' },
@@ -333,7 +333,7 @@ const en = {
     title: 'This panel failed to load',
     tip: 'The rest of the page still works. This is usually a display bug in a new feature — please send the error below, plus your current UI language, to the author:'
   },
-  notify: { title: 'Notification Center', runScan: 'Run scan now', empty: 'No notifications yet', sent: 'Sent', failed: 'Failed', daysBefore: 'Days before' },
+  notify: { title: 'Notification Center', runScan: 'Run scan now', empty: 'No notifications yet', sent: 'Sent', failed: 'Failed', daysBefore: 'Days before', scanDone: 'Scan complete', scanDoneThis: 'This scan has finished', scanFailed: 'Scan failed', scanIncomplete: 'Scan or delivery did not finish; check the delivery records', loadDeliveriesFailed: 'Failed to load delivery records' },
   rtlog: { title: 'Live Logs', live: 'Live', paused: 'Paused', action: 'Action', user: 'User', detail: 'Detail', time: 'Time', empty: 'No logs', auto: 'Auto refresh' },
   account: { title: 'Account & Password', username: 'Username', email: 'Email', saveAccount: 'Save account', changePwd: 'Change password', oldPwd: 'Old password', newPwd: 'New password', pwdOk: 'Password changed', accountOk: 'Account updated' },
   sys: { title: 'System Info', version: 'Version', dbStatus: 'Database', configured: 'Connected', serverTime: 'Server time', timezone: 'Timezone', scanTime: 'Scan time', yourSubs: 'My subscriptions', totalUsers: 'Total users', totalSubs: 'Total subscriptions' },
@@ -424,7 +424,7 @@ const en = {
     recurringSubs: 'Recurring', permanentBuy: 'Permanent', count: 'Count', amount: 'Amount', date: 'Date', type: 'Type',
     permanentTotal: 'Permanent total', recurringMonthly: 'Recurring Amortized Monthly', monthlySum: 'Total Amortized Monthly', donutMonthly: 'Monthly', noData: 'No chart data', drillCount: '{n} total', collapse: 'Collapse'
   },
-  settings: { themeAuto: 'Auto',
+  settings: { loadFailed: 'Failed to load settings', themeAuto: 'Auto',
     title: 'Settings', language: 'Language', theme: 'Theme', baseCurrency: 'Base currency', telegram: 'Telegram',
     tgEnabled: 'Enable Telegram notifications', botToken: 'Bot Token', adminId: 'Admin ID',
     apiBase: 'TG API proxy (optional)', proxy: 'HTTP proxy (optional)',
@@ -488,7 +488,7 @@ const en = {
     howto: 'How to upgrade (data preserved, auto-migrated):', view: 'View changes', banner: 'New version v{v} available — see Settings to upgrade',
     backupTip: 'Export a backup from Data backup before upgrading.'
   },
-  common: { loading: 'Loading...', loadFailedRetry: 'Failed to load — retry', save: 'Save', actions: 'Actions', status: 'Status', date: 'Date', confirm: 'Confirm', cancel: 'Cancel', close: 'Close', gotIt: 'Got it' }
+  common: { loading: 'Loading...', loadFailedRetry: 'Failed to load — retry', save: 'Save', saveFailed: 'Save failed', actions: 'Actions', status: 'Status', date: 'Date', confirm: 'Confirm', cancel: 'Cancel', close: 'Close', gotIt: 'Got it' }
 }
 
 const ru = {
@@ -509,7 +509,7 @@ const ru = {
     SERVER_LIBRARY_RESTORED: 'Библиотека сервера была восстановлена. Экспортируйте локальную копию и создайте библиотеку заново, чтобы не вернуть старые записи', LOCAL_CURRENCY_CODE_COLLISION: 'Локальная своя валюта {code} совпадает с кодом на сервере. Сделайте копию и измените код перед подключением; ничего не объединено и не загружено',
     RATE_BASE_MISSING: 'Нет базового курса сервера, нужного для пересчёта локальных своих курсов; обновите курсы сервера перед подключением', CURRENCY_CODE_DUPLICATE: 'На одном сервере не может быть двух валют с одинаковым кодом. Создайте новый код, обновите связанные подписки и затем примите веб-версию; локальная версия сохранена.',
     SECURE_STORAGE_UNAVAILABLE: 'Локальное безопасное хранилище недоступно; используйте HTTPS или локальный localhost', STORAGE_LOCKS_UNSUPPORTED: 'Этот браузер не поддерживает эксклюзивную защиту библиотеки; обновите браузер',
-    SERVER_URL_INVALID: 'Введите полный адрес сервера без учётных данных, параметров запроса и якоря', SERVER_HTTPS_REQUIRED: 'Для аккаунтов и ключей синхронизации нужен HTTPS; localhost допустим для локальной отладки', SERVER_REQUEST_FAILED: 'Запрос к серверу не удался ({status})', SYNC_PROTOCOL_UNAVAILABLE: 'Этот сервер пока не предоставляет API синхронизации приложения; обновите сервер и повторите',
+    STORAGE_ALREADY_OPEN: 'Локальное приложение уже открыто в другой вкладке; сначала закройте её', STORAGE_TX_ABORTED: 'Транзакция локального хранилища отменена', SYNC_REQUEST_TIMEOUT: 'Истекло время запроса синхронизации', SERVER_URL_INVALID: 'Введите полный адрес сервера без учётных данных, параметров запроса и якоря', SERVER_HTTPS_REQUIRED: 'Для аккаунтов и ключей синхронизации нужен HTTPS; localhost допустим для локальной отладки', SERVER_REQUEST_FAILED: 'Запрос к серверу не удался ({status})', SYNC_PROTOCOL_UNAVAILABLE: 'Этот сервер пока не предоставляет API синхронизации приложения; обновите сервер и повторите',
     IMAGE_TOO_LARGE_OR_TYPE: 'Выберите изображение до 2 МБ', IMAGE_READ_FAILED: 'Не удалось прочитать изображение', IMAGE_URL_INVALID: 'Введите адрес изображения http(s)', IMAGE_DOWNLOAD_FAILED: 'Не удалось скачать изображение'
   },
   app: { title: 'EasySub', tagline: 'Не пропустите ни одного продления' },
@@ -578,7 +578,7 @@ const ru = {
     title: 'Не удалось загрузить эту панель',
     tip: 'Остальная часть страницы работает. Обычно это ошибка отображения новой функции — пришлите автору текст ошибки ниже и текущий язык интерфейса:'
   },
-  notify: { title: 'Центр уведомлений', runScan: 'Запустить проверку', empty: 'Нет уведомлений', sent: 'Отправлено', failed: 'Ошибка', daysBefore: 'За дней' },
+  notify: { title: 'Центр уведомлений', runScan: 'Запустить проверку', empty: 'Нет уведомлений', sent: 'Отправлено', failed: 'Ошибка', daysBefore: 'За дней', scanDone: 'Сканирование завершено', scanDoneThis: 'Это сканирование завершено', scanFailed: 'Сканирование не удалось', scanIncomplete: 'Сканирование или доставка не завершены; проверьте записи доставки', loadDeliveriesFailed: 'Не удалось загрузить записи доставки' },
   rtlog: { title: 'Логи в реальном времени', live: 'Онлайн', paused: 'Пауза', action: 'Действие', user: 'Польз.', detail: 'Детали', time: 'Время', empty: 'Нет логов', auto: 'Автообновление' },
   account: { title: 'Аккаунт и пароль', username: 'Логин', email: 'Эл. почта', saveAccount: 'Сохранить', changePwd: 'Сменить пароль', oldPwd: 'Старый пароль', newPwd: 'Новый пароль', pwdOk: 'Пароль изменён', accountOk: 'Аккаунт обновлён' },
   sys: { title: 'О системе', version: 'Версия', dbStatus: 'База данных', configured: 'Подключено', serverTime: 'Время сервера', timezone: 'Часовой пояс', scanTime: 'Время проверки', yourSubs: 'Мои подписки', totalUsers: 'Всего польз.', totalSubs: 'Всего подписок' },
@@ -669,7 +669,7 @@ const ru = {
     recurringSubs: 'Регулярные', permanentBuy: 'Покупки', count: 'Кол-во', amount: 'Сумма', date: 'Дата', type: 'Тип',
     permanentTotal: 'Сумма покупок', recurringMonthly: 'Регулярные амортиз. в месяц', monthlySum: 'Итого амортиз. в месяц', donutMonthly: 'В месяц', noData: 'Нет данных для графика', drillCount: 'Всего: {n}', collapse: 'Свернуть'
   },
-  settings: { themeAuto: 'Авто',
+  settings: { loadFailed: 'Не удалось загрузить настройки', themeAuto: 'Авто',
     title: 'Настройки', language: 'Язык', theme: 'Тема', baseCurrency: 'Базовая валюта', telegram: 'Telegram',
     tgEnabled: 'Включить уведомления Telegram', botToken: 'Bot Token', adminId: 'Admin ID',
     apiBase: 'Прокси TG API (опц.)', proxy: 'HTTP прокси (опц.)',
@@ -733,7 +733,7 @@ const ru = {
     howto: 'Как обновить (данные сохраняются, авто-миграция):', view: 'Что нового', banner: 'Доступна версия v{v} — см. Настройки',
     backupTip: 'Перед обновлением сделайте резервную копию.'
   },
-  common: { loading: 'Загрузка...', loadFailedRetry: 'Не удалось загрузить — повторить', save: 'Сохранить', actions: 'Действия', status: 'Статус', date: 'Дата', confirm: 'Подтвердить', cancel: 'Отмена', close: 'Закрыть', gotIt: 'Понятно' }
+  common: { loading: 'Загрузка...', loadFailedRetry: 'Не удалось загрузить — повторить', save: 'Сохранить', saveFailed: 'Не удалось сохранить', actions: 'Действия', status: 'Статус', date: 'Дата', confirm: 'Подтвердить', cancel: 'Отмена', close: 'Закрыть', gotIt: 'Понятно' }
 }
 
 export default createI18n({

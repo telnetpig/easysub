@@ -11,7 +11,7 @@ export async function openStorage() {
   if (!navigator.locks) throw codedError('STORAGE_LOCKS_UNSUPPORTED')
   await new Promise((resolve, reject) => {
     navigator.locks.request('easysub-local-database', { ifAvailable: true }, async lock => {
-      if (!lock) { reject(new Error('本地应用已在其他标签页打开，请先关闭该标签页')); return }
+      if (!lock) { reject(codedError('STORAGE_ALREADY_OPEN')); return }
       resolve()
       // Keep ownership for the document lifetime, including navigation-cache suspension.
       await new Promise(() => {})
@@ -29,7 +29,7 @@ export async function openStorage() {
   })
   const write = (key, value) => new Promise((resolve, reject) => {
     const tx = db.transaction('data', 'readwrite'); tx.objectStore('data').put(value, key)
-    tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error || new Error('本地存储事务已取消'))
+    tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error || codedError('STORAGE_TX_ABORTED'))
   })
   let key = await read('key')
   if (!key) { key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); await write('key', key) }

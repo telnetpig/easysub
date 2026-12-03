@@ -1,9 +1,11 @@
+import { codedError } from './errors.js'
+
 const daysInMonth = (year, month) => [31, year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1]
 
 export function parseYMD(value) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new Error('日期格式不正确')
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw codedError('DATE_FORMAT_INVALID')
   const [year, month, day] = value.split('-').map(Number)
-  if (year < 1 || month < 1 || month > 12 || day < 1 || day > daysInMonth(year, month)) throw new Error('日期无效')
+  if (year < 1 || month < 1 || month > 12 || day < 1 || day > daysInMonth(year, month)) throw codedError('DATE_FORMAT_INVALID')
   return { year, month, day }
 }
 

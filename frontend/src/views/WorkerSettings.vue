@@ -26,7 +26,7 @@ const themes = ['light','dark','ocean','forest','purple','auto']
 const form = ref(null), message = ref(''), busy = ref(false)
 onMounted(async () => {
   try { form.value = (await api.get('/api/worker/settings')).data }
-  catch (e) { message.value = e.response?.data?.detail || '读取设置失败' }
+  catch (e) { message.value = e.response?.data?.detail || t('settings.loadFailed') }
 })
 async function save() {
   busy.value = true
@@ -35,7 +35,7 @@ async function save() {
     await auth.fetchMe()
     locale.value = form.value.locale
     message.value = t('settings.saved')
-  } catch (e) { message.value = e.response?.data?.detail || '保存失败' }
+  } catch (e) { message.value = e.response?.data?.detail || t('common.saveFailed') }
   finally { busy.value = false }
 }
 </script>

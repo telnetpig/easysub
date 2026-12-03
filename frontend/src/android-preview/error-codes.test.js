@@ -6,7 +6,7 @@ import { codedError, CodedError } from '../errors.js'
 
 // 工程评审第 6 项的护栏：底层（store / 同步 / 加密 / 移动入口）抛出的每个错误码，
 // 必须在桌面与手机共用的 i18n errors.* 词条里有三语文案，漏一个就红。
-const SOURCES = ['./store.js', '../backup-crypto.js', '../sync/engine.js', '../sync/local.js', '../sync/storage.js', '../sync/transport.js', './main.js']
+const SOURCES = ['./store.js', '../backup-crypto.js', '../sync/engine.js', '../sync/local.js', '../sync/storage.js', '../sync/transport.js', './main.js', '../billing-date.js']
 const codes = new Set()
 for (const rel of SOURCES) {
   const src = await readFile(new URL(rel, import.meta.url), 'utf8')

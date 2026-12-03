@@ -50,8 +50,8 @@ async function load() {
 const message=ref(''), scanning=ref(false)
 async function runScan() {
   scanning.value=true
-  try { await api.post('/api/notifications/run-scan'); message.value='扫描完成' }
-  catch(e) { message.value=e.response?.data?.detail || '扫描失败' }
+  try { await api.post('/api/notifications/run-scan'); message.value=t('notify.scanDone') }
+  catch(e) { message.value=e.response?.data?.detail || t('notify.scanFailed') }
   finally { scanning.value=false; await load() }
 }
 
