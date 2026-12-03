@@ -32,5 +32,9 @@ function cycleText(s){return s.billing_type==='one_time'?t('sub.oneTime'):`${s.c
 .app-subscription-amount strong { white-space:nowrap; }
 .app-subscription-bottom { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:var(--es-space-2); }
 .app-subscription-actions { display:flex; gap:var(--es-space-2); }.app-subscription-actions .btn { padding-inline:var(--es-space-2); font-size:var(--es-text-label); white-space:nowrap; }
+/* 删除键高度定死与同行一致（var(--touch)=48）：图标是 100% 高的位图 SVG，包图标的 .i 未定尺寸时在部分 WebView 里会把按钮顶过 48px 下限，故高度与图标框都写死 */
+.app-subscription-list .app-subscription-actions .btn.icon { height:var(--touch); }
+.app-subscription-actions .btn.icon .i { display:inline-flex; width:16px; height:16px; flex:none; }
+.app-subscription-actions .btn.icon .i :deep(svg) { width:100%; height:100%; }
 .app-subscription-bottom .tag { font-size:var(--es-text-caption); white-space:nowrap; }
 </style>
