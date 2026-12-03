@@ -32,5 +32,7 @@ function cycleText(s){return s.billing_type==='one_time'?t('sub.oneTime'):`${s.c
 .app-subscription-amount strong { white-space:nowrap; }
 .app-subscription-bottom { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:var(--es-space-2); }
 .app-subscription-actions { display:flex; gap:var(--es-space-2); }.app-subscription-actions .btn { padding-inline:var(--es-space-2); font-size:var(--es-text-label); white-space:nowrap; }
+/* 删除图标键与同行文字键同尺寸：手机样式表给 .btn.icon 定了 48px 固定触控方框，比文字键大一圈，此处在本行内收回内容尺寸并跟随行高 */
+.app-subscription-list .app-subscription-actions .btn.icon { width:auto; min-width:0; min-height:0; height:auto; align-self:stretch; padding:var(--es-space-2); }
 .app-subscription-bottom .tag { font-size:var(--es-text-caption); white-space:nowrap; }
 </style>
