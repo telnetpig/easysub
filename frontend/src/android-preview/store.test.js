@@ -123,6 +123,13 @@ test('CSV exports follow the management page grouping order', async () => {
   assert.deepEqual(repNames, mine)
 })
 
+test('logs are capped at 100 and excluded from backups', async () => {
+  const s = createPreviewStore()
+  for (let i = 0; i < 105; i++) await s.request('patch', '/api/me', { monthly_budget: 600 + i })
+  assert.equal(s.state.logs.length, 100)
+  assert.ok(!('logs' in s.backup()))
+})
+
 test('CSV round-trip preserves the subscription icon', async () => {
   const a = createPreviewStore()
   const csvText = await a.request('get', '/api/subscriptions/export.csv')

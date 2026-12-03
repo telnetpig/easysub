@@ -97,7 +97,7 @@ export function createPreviewStore(fixedDay = null) {
     const service = seed.catalog.find(s => s.name === sub.name || sub.name.startsWith(s.name))
     if (service && cachedIcons.includes(service.slug)) sub.icon = `/preview-icons/${service.slug}.png`
   }
-  function log(action, detail) { state.logs.push({ id: next++, action, detail, user: '本地用户', level: 'info', created_at: new Date().toISOString() }) }
+  function log(action, detail) { state.logs.push({ id: next++, action, detail, user: '本地用户', level: 'info', created_at: new Date().toISOString() }); if (state.logs.length > 100) state.logs.splice(0, state.logs.length - 100) }
   function converted(s) {
     const from = state.rates[s.currency], to = state.rates[state.user.base_currency]
     return from && to ? round(s.amount / from * to) : null
@@ -199,7 +199,7 @@ export function createPreviewStore(fixedDay = null) {
     const unconverted = state.subscriptions.filter(s => s.is_active && !s.archived && !s.deleted_at && s.billing_type === 'recurring' && converted(s) == null).length
     return { base_currency: state.user.base_currency, monthly_total: unconverted ? null : round(total), unconverted_count: unconverted, breakdown: [...map].map(([category, value]) => ({ category, monthly: round(value), percent: total ? round(value / total * 100) : 0 })).sort((a, b) => b.monthly - a.monthly) }
   }
-  const backup = () => copy({ app: 'EasySub', export_version: 2, exported_at: new Date().toISOString(), user: { ...state.user, notify_config: state.config }, ...Object.fromEntries(['subscriptions', 'categories', 'payment_methods', 'currencies', 'bundles', 'rates', 'rates_updated_at', 'logs', 'notifications', 'payments'].map(k => [k, state[k]])) })
+  const backup = () => copy({ app: 'EasySub', export_version: 2, exported_at: new Date().toISOString(), user: { ...state.user, notify_config: state.config }, ...Object.fromEntries(['subscriptions', 'categories', 'payment_methods', 'currencies', 'bundles', 'rates', 'rates_updated_at', 'notifications', 'payments'].map(k => [k, state[k]])) })
   function restore(data, replace = false) {
     const today = currentDay()
     if (!data || !Array.isArray(data.subscriptions)) throw codedError('BACKUP_NO_SUBSCRIPTIONS')
@@ -244,7 +244,7 @@ export function createPreviewStore(fixedDay = null) {
     if (data.rates) candidate.rates = { ...candidate.rates, ...copy(data.rates) }
     candidate.rates_updated_at = data.rates_updated_at || candidate.rates_updated_at
     if (replace) {
-      candidate.logs = copy(data.logs || []).map(l => ({ ...l, id: next++ }))
+      candidate.logs = copy(data.logs || []).map(l => ({ ...l, id: next++ })).slice(-100)
       candidate.notifications = copy(data.notifications || []).filter(l => subscriptionIds.has(l.subscription_id)).map(l => ({ ...l, id: next++, subscription_id: subscriptionIds.get(l.subscription_id) }))
     }
     state = candidate; log('backup.import', '恢复预览数据（未写入正式应用）')
