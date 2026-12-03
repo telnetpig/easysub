@@ -96,7 +96,8 @@ export async function desktop(req, env, url) {
   const { store, byNumber } = await readDesktop(env.DB, env.ADMIN_USERNAME)
   const params = Object.fromEntries(url.searchParams)
   if (params.active !== undefined) params.active = params.active === 'true'
-  const body = method === 'get' ? {} : await req.json()
+  // 无身子的写请求（如回收站恢复）按空对象处理：req.json() 对空 body 会抛错，整个请求会被打成 500
+  const body = method === 'get' ? {} : await req.json().catch(() => ({}))
   if (method === 'put' && body._version != null && body._version !== byNumber.get(Number(path.split('/').pop()))?.version)
     throw new Failure(409, '此订阅已更新，请刷新后重新编辑')
   if (method === 'delete' && !await passwordOK(env,body.password)) throw new Failure(403, '密码错误')

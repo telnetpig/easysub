@@ -703,8 +703,8 @@ test('desktop recycle bin: soft delete, restore, permanent delete with password'
   assert.ok(trash.some((s) => s.id === sub.id && s.deleted_at), 'trash list holds the soft-deleted subscription')
   assert.ok((await (await detail(sub.id)).json()).deleted_at, 'detail still readable in trash mode')
 
-  // 恢复（POST，无需密码）：回到普通列表
-  const restore = await mf.dispatchFetch(base + '/api/subscriptions/' + sub.id + '/restore', { method: 'POST', headers, body: '{}' })
+  // 恢复（POST，无需密码）：回到普通列表。真实前端发的是无 body 的 POST，服务器必须按空对象处理（曾因此 500）
+  const restore = await mf.dispatchFetch(base + '/api/subscriptions/' + sub.id + '/restore', { method: 'POST', headers })
   assert.equal(restore.status, 200)
   assert.ok((await list()).some((s) => s.id === sub.id), 'restored subscription returns to the list')
   assert.equal((await (await detail(sub.id)).json()).deleted_at, null)
