@@ -63,7 +63,7 @@
       <button v-if="s.billing_type === 'recurring'" class="btn sm renew act act-renew" @click="emit('renew')">
         <span class="i" v-html="icon('renew')"></span>{{ t('sub.renew') }}</button>
       <button class="btn sm ghost act act-edit" @click="emit('edit')"><span class="i" v-html="icon('edit')"></span>{{ t('sub.edit') }}</button>
-      <button v-if="!s.archived" class="btn sm ghost act act-archive" @click="emit('archive')"><span class="i" v-html="icon('archive')"></span><span class="act-t">{{ t('sub.archive') }}</span></button>
+      <button v-if="!s.archived" class="btn sm ghost act act-archive" @click="emit('archive')"><span class="i" v-html="icon('archive')"></span>{{ t('sub.archive') }}</button>
       <button v-if="s.archived" class="btn sm ghost act act-edit" @click="emit('unarchive')"><span class="i" v-html="icon('archive')"></span>{{ t('sub.unarchive') }}</button>
       <button class="btn sm ghost danger icon" :aria-label="t('sub.delete')" :title="t('sub.delete')" @click="emit('del')">
         <span class="i" v-html="icon('trash')"></span></button>
@@ -175,15 +175,12 @@ function lifeAttrs(s, i) {
 
 .sc-acts { display: flex; gap: 8px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border); }
 .sc-acts .btn:not(.icon) { flex: 1; }
-/* 操作行定稿（EDDY 2026-12-03）：删除键锁死宽度不被同行挤压；文字键按 1 : 1.35 : 0.95 分宽，
-   图标绝对靠左、文字独立居中；归档文字再右移 4px 给图标留余量（取消归档是四字，与编辑同档分宽） */
+/* 操作行定稿（EDDY 2026-12-03）：删除键锁死宽度不被同行挤压；文字键按 1 : 1.35 : 0.95 分宽
+   （取消归档是四字，与编辑同档）；图标与文字整组居中、恒隔 7px，文字自然中间偏右 */
 .sub-card .sc-acts .btn.icon { flex: none; }
-.sub-card .sc-acts .btn.act { position: relative; }
-.sub-card .sc-acts .btn.act .i { position: absolute; left: 6px; top: 50%; transform: translateY(-50%); }
 .sub-card .sc-acts .btn.act-renew { flex: 1 1 0; }
 .sub-card .sc-acts .btn.act-edit { flex: 1.35 1 0; }
 .sub-card .sc-acts .btn.act-archive { flex: .95 1 0; }
-.sub-card .sc-acts .btn.act-archive .act-t { transform: translateX(4px); }
 .is-late .sc-acts { border-top-color: color-mix(in srgb, var(--late) 20%, var(--border)); }
 .is-late .renew { background: var(--late); color: #fff; }
 
