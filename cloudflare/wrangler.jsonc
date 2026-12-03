@@ -7,7 +7,7 @@
     "directory": "../frontend/dist-android-preview",
     "binding": "ASSETS",
     "html_handling": "none",
-    "run_worker_first": ["/", "/login", "/dashboard", "/subscriptions", "/calendar", "/reports", "/notifications", "/logs", "/settings", "/api/*"]
+    "run_worker_first": ["/", "/login", "/setup", "/dashboard", "/subscriptions", "/subscriptions/*", "/spending", "/calendar", "/reports", "/notifications", "/logs", "/settings", "/users", "/api/*"]
   },
   "d1_databases": [
   {
