@@ -162,6 +162,11 @@ test('spending detail includes archived subscriptions so their payment rows stay
   assert.ok(source.includes("api.get('/api/subscriptions', { params: { include_archived: true } })"), 'SpendingDetail must load subscriptions with include_archived so archived rows link to their detail page')
 })
 
+test('subscription card action row cannot overflow: text buttons may shrink below content width', () => {
+  const source = fs.readFileSync(new URL('../components/subscriptions/SubscriptionCard.vue', import.meta.url), 'utf8')
+  assert.ok(source.includes('.sc-acts .btn:not(.icon) { min-width: 0;'), 'card action text buttons must allow flex shrink so the archived row (with 取消归档) never pushes the delete button out of the card')
+})
+
 test('logout clears cache entries and the preview entry disables the cache', () => {
   const auth = fs.readFileSync(new URL('../stores/auth.js', import.meta.url), 'utf8')
   const logout = auth.slice(auth.indexOf('logout()'))

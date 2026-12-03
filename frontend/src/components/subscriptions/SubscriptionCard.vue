@@ -178,6 +178,11 @@ function lifeAttrs(s, i) {
 /* 操作行定稿（EDDY 2026-12-03）：删除键锁死宽度不被同行挤压；文字键按 1 : 1.35 : 0.95 分宽
    （取消归档是四字，与编辑同档）；图标与文字整组居中、恒隔 7px，文字自然中间偏右 */
 .sub-card .sc-acts .btn.icon { flex: none; }
+/* 归档行溢出修复（EDDY 2026-12-03）：取消归档为四字，三个文字键的最小内容宽之和
+   超过窄卡片可用宽时，删除键会被顶出卡片。文字键允许按比例压缩、内边距收至 8px、
+   文案不换行且超宽在键内裁切，图标不参与压缩 */
+.sub-card .sc-acts .btn:not(.icon) { min-width: 0; padding: 0 8px; overflow: hidden; white-space: nowrap; }
+.sub-card .sc-acts .btn .i { flex: none; }
 .sub-card .sc-acts .btn.act-renew { flex: 1 1 0; }
 .sub-card .sc-acts .btn.act-edit { flex: 1.35 1 0; }
 .sub-card .sc-acts .btn.act-archive { flex: .95 1 0; }
