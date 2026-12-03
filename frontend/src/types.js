@@ -10,7 +10,8 @@
  * @property {number|string} id 本地/网页层为数字编号，同步层为 UUID
  * @property {string} name 服务名称（必填）
  * @property {number} amount 续费金额（买断时为买断金额）；非负
- * @property {number} premium_amount 溢价金额，可负（负数=折价）；买断恒为 0
+ * @property {number} premium_amount 溢价金额，可负（负数=折价，仅限与订阅同币种时净额抵扣）；买断恒为 0
+ * @property {string} premium_currency 溢价金额的币种（与订阅币种解耦，如电话卡溢价付人民币、订阅本身美元计价）；缺省=订阅币种
  * @property {number|null} remaining_value 剩余价值快照（创建时定格）；null=官方正价（按 amount 计）；买断恒为 null
  * @property {string} currency 币种代码，如 'CNY'
  * @property {'recurring'|'one_time'} billing_type 周期订阅 / 买断
@@ -62,9 +63,12 @@
  * @property {number} amount 金额（原币）；refund 为负数，冲减支出
  * @property {string} currency 币种代码
  * @property {number|null} amount_in_base 付款时点的基准币金额快照（现金求和用它，不随汇率变动）
- * @property {'initial'|'one_time'|'renewal'|'backfill'|'refund'|'legacy'} type
- *   initial 新建周期订阅自动记的首付 | one_time 买断 | renewal 确认续费 | backfill 手工补计 |
+ * @property {'initial'|'premium'|'remaining'|'one_time'|'renewal'|'backfill'|'refund'|'legacy'} type
+ *   initial 新建周期订阅自动记的首期整笔（无溢价或折价净额，显示「全部金额」）| premium 溢价行（溢价>0 时与
+ *   remaining 成对出现）| remaining 剩余价值行 | one_time 买断 | renewal 确认续费 | backfill 手工补计 |
  *   refund 回款（退款/转卖，负数） | legacy 账本上线时播种的历史行（每老订阅至多两行）
+ * @property {string|null} group_id 绑定组标记：新建时拆出的 premium+remaining 两行共用同一值（如 'init-<订阅id>'），
+ *   列表里相邻成组、删一笔时询问另一笔；其余行为 null
  * @property {string|null} operation_id 幂等键（防重复记账）；手工行可为 null
  * @property {string|null} note 备注
  * @property {string} created_at 创建时间 ISO

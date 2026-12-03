@@ -160,7 +160,7 @@
               </div>
               <div style="flex:1">
                 <label :aria-hidden="true">&nbsp;</label>
-                <select v-model="form.currency" :aria-label="t('sub.currency')">
+                <select v-model="form.premium_currency" :aria-label="t('sub.currency')">
                   <option v-for="c in currencies" :key="c.code" :value="c.code">{{ androidPreview ? currencyName(c, locale) : c.code + ' ' + c.symbol }}</option>
                 </select>
               </div>
@@ -169,18 +169,6 @@
               <div style="flex:1">
                 <label for="sf-remaining">{{ t('sub.remaining') }}（<button type="button" class="est-link" @click.prevent="estimateRemaining">{{ t('sub.estimateRemaining') }}</button>）</label>
                 <input id="sf-remaining" v-model.number="form.remaining_value" type="number" step="0.01" :placeholder="form.amount" />
-              </div>
-              <div style="flex:1">
-                <label :aria-hidden="true">&nbsp;</label>
-                <select v-model="form.currency" :aria-label="t('sub.currency')">
-                  <option v-for="c in currencies" :key="c.code" :value="c.code">{{ androidPreview ? currencyName(c, locale) : c.code + ' ' + c.symbol }}</option>
-                </select>
-              </div>
-            </div>
-            <div class="row">
-              <div style="flex:1">
-                <label>{{ t('sub.firstCycle') }}</label>
-                <div class="num" style="padding:8px 0">{{ firstCycle.toFixed(2) }}</div>
               </div>
               <div style="flex:1">
                 <label :aria-hidden="true">&nbsp;</label>
@@ -273,6 +261,15 @@
          @update:categories="categories = $event" @pick-service="pickService"
          @ensure-icon-lib="ensureIconLib" @retry-icon-lib="retryIconLib" @notify="toast" />
 
+    <!-- 新建跨周期订阅的补计提醒（只提醒不自动记账）：文字与按钮均居中 -->
+    <BaseModal v-if="remind" style="width:420px" @close="remind = null" v-slot="{ titleId }">
+      <p :id="titleId" style="text-align:center;font-size:14.5px;line-height:1.6;margin:6px 0 18px">{{ t('sub.backfillRemind', { n: remind.n }) }}</p>
+      <div class="row" style="justify-content:center">
+        <button class="btn ghost" @click="remind = null">{{ t('sub.backfillSkip') }}</button>
+        <button class="btn" @click="goBackfill">{{ t('sub.backfillGo') }}</button>
+      </div>
+    </BaseModal>
+
     <div class="toast-wrap" role="status" aria-live="polite">
       <div v-for="tst in toasts" :key="tst.id" class="toast" :class="tst.type"
            :role="tst.type === 'err' ? 'alert' : null">{{ tst.msg }}</div>
@@ -281,9 +278,9 @@
 </template>
 
 <script setup>
-import { todayYMD } from '../billing-date.js'
-import { computed, inject, nextTick, reactive, ref } from 'vue'
-import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
+import { todayYMD, addCycle } from '../billing-date.js'
+import { computed, inject, nextTick, reactive, ref, watch } from 'vue'
+import { onBeforeRouteLeave, onBeforeRouteUpdate, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api from '../api'
 import { icon } from '../icons'
@@ -295,6 +292,7 @@ import { findCategoryByKey } from '../category-picker.js'
 import { paymentName, currencyName } from '../android-preview/display-names.js'
 
 const { t, locale } = useI18n()
+const router = useRouter()
 const emit = defineEmits(['saved'])
 const androidPreview = inject('preview', null)
 const showForm = ref(false)
@@ -379,7 +377,7 @@ const suggestions = ref([])
 
 function blank() {
   return {
-    id: null, name: '', plan: '', icon: '', amount: 0, premium_amount: 0, remaining_value: null, currency: 'CNY',
+    id: null, name: '', plan: '', icon: '', amount: 0, premium_amount: 0, premium_currency: 'CNY', remaining_value: null, currency: 'CNY',
     category_id: null, payment_method_id: null, bundle_id: null, billing_type: 'recurring',
     cycle: 'month', cycle_count: 1, start_date: todayYMD(),
     next_renewal_date: '', end_date: null, url: '', notes: '', remark: '', ipv4: '', ipv6: '',
@@ -389,13 +387,23 @@ function blank() {
   }
 }
 
-// 下次续费日期不再自动推导：由用户按原周期手动填写（开始日期是支付实际发生日期，收购场景下不是周期起点）
-const firstCycle = computed(() => {
-  const f = form.value
-  if (f.billing_type === 'one_time') return Number(f.amount) || 0
-  const remaining = f.remaining_value == null || f.remaining_value === '' ? Number(f.amount) || 0 : Number(f.remaining_value) || 0
-  return (Number(f.premium_amount) || 0) + remaining
-})
+// 溢价币种默认跟随订阅币种：订阅币种改动时，若溢价币种还停在旧币种（未被单独改过）就一起跟随
+watch(() => form.value.currency, (nw, old) => { if (form.value && form.value.premium_currency === old) form.value.premium_currency = nw })
+// 补计提醒（不自动记账）：新建周期订阅时，从开始日期按周期步进、落在下次续费日期之前的
+// 步进点 ≥1 个，说明期间已跨过续费日、可能有续费未记录，创建成功后弹一次提醒。
+const remind = ref(null)
+function missedRenewals(f) {
+  if (f.billing_type !== 'recurring' || !f.start_date || !f.next_renewal_date) return 0
+  let n = 0, d = f.start_date
+  const anchor = ['month', 'year'].includes(f.cycle) ? Number(f.start_date.slice(8)) : null
+  while (n < 1200) { const next = addCycle(d, f.cycle, f.cycle_count, anchor); if (next >= f.next_renewal_date) break; d = next; n++ }
+  return n
+}
+function goBackfill() {
+  const id = remind.value?.id
+  remind.value = null
+  if (id) router.push({ path: `/subscriptions/${id}`, query: { pay: '1' } })
+}
 function minusOneCycle(ymd, cycle, count) {
   const [y, m, d] = ymd.split('-').map(Number)
   if (cycle === 'day' || cycle === 'week') {
@@ -426,7 +434,7 @@ async function openNew() {
 async function openEdit(s) {
   await ensureLoaded()
   initialArchived = !!s.archived
-  form.value = { ...s, archived: !!s.archived, premium_amount: s.premium_amount ?? 0, remaining_value: s.remaining_value ?? null, next_renewal_date: s.next_renewal_date || '', family_members: [...(s.family_members || [])] }
+  form.value = { ...s, archived: !!s.archived, premium_amount: s.premium_amount ?? 0, premium_currency: s.premium_currency || s.currency, remaining_value: s.remaining_value ?? null, next_renewal_date: s.next_renewal_date || '', family_members: [...(s.family_members || [])] }
   formErr.value = ''; suggestions.value = []
   bundleMode.value = s.bundle_id ? 'join' : 'none'
   newBundleName.value = ''
@@ -524,11 +532,14 @@ async function save() {
     // 空日期串转 null，避免后端日期解析报错
     for (const k of ['trial_end', 'cancel_by']) if (!payload[k]) payload[k] = null
     for (const k of ['card_last4', 'card_expiry']) if (!payload[k]) payload[k] = null
+    let createdId = null
     if (payload.id) await api.put(`/api/subscriptions/${payload.id}`, payload)
-    else await api.post('/api/subscriptions', payload)
+    else createdId = (await api.post('/api/subscriptions', payload)).data?.id ?? null
     showForm.value = false
     toast(t('settings.saved'))
     emit('saved')
+    // 新建且跨过 ≥1 个续费日：提醒一次是否补计（只在新建时判，编辑不触发）
+    if (createdId) { const n = missedRenewals(payload); if (n >= 1) remind.value = { id: createdId, n } }
   } catch (e) {
     formErr.value = e.response?.data?.detail || 'Error'
     // 表单很长，把焦点送到错误提示上（同时滚动到可见处），读屏也会立即播报

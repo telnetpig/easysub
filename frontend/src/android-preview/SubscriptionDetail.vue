@@ -12,8 +12,8 @@
       <div v-else class="detail-actions"><button v-if="subscription.billing_type === 'recurring'" class="btn" @click="renewDlg?.open(subscription)">{{ t('sub.renew') }}</button><button class="btn ghost" @click="subForm?.openEdit(subscription)">{{ t('sub.edit') }}</button><button class="btn ghost" @click="toggleArchive">{{ subscription.archived ? t('sub.unarchive') : t('sub.archive') }}</button><button class="btn danger" @click="delDlg?.open(subscription)">{{ t('sub.delete') }}</button></div>
       <SubscriptionForm ref="subForm" />
       <SubscriptionRenewDialog ref="renewDlg" />
-      <section class="card"><h2>{{ t('sub.payHistory') }}</h2>
-        <ul v-if="payments.length" class="pay-list"><li v-for="p in payments" :key="p.id"><span class="num">{{ p.paid_date }}</span><span>{{ payType(p.type) }}</span><span class="num" :class="{ refund: p.amount < 0 }">{{ p.amount.toFixed(2) }} {{ p.currency }}</span><span v-if="p.note" class="muted">{{ p.note }}</span><button v-if="!subscription.deleted_at" class="btn ghost sm" @click="removePayment(p)">{{ t('sub.delete') }}</button></li></ul>
+      <section class="card" ref="paySection"><h2>{{ t('sub.payHistory') }}</h2>
+        <ul v-if="payments.length" class="pay-list"><template v-for="item in payItems" :key="item.pair ? 'pair-' + item.pair[0].group_id : item.row.id"><li v-if="item.row"><span class="num">{{ item.row.paid_date }}</span><span>{{ payType(item.row.type) }}</span><span class="num" :class="{ refund: item.row.amount < 0 }">{{ item.row.amount.toFixed(2) }} {{ item.row.currency }}</span><span v-if="item.row.currency !== baseCur && item.row.amount_in_base != null" class="num muted">≈ {{ Number(item.row.amount_in_base).toFixed(2) }} {{ baseCur }}</span><span v-if="item.row.note" class="muted">{{ item.row.note }}</span><button v-if="!subscription.deleted_at" class="btn ghost sm" @click="removePayment(item.row)">{{ t('sub.delete') }}</button></li><li v-else class="pay-pair"><div class="pair-rows"><div v-for="p in item.pair" :key="p.id" class="pay-line"><span class="num">{{ p.paid_date }}</span><span>{{ payType(p.type) }}</span><span class="num" :class="{ refund: p.amount < 0 }">{{ p.amount.toFixed(2) }} {{ p.currency }}</span><span v-if="p.currency !== baseCur && p.amount_in_base != null" class="num muted">≈ {{ Number(p.amount_in_base).toFixed(2) }} {{ baseCur }}</span><span v-if="p.note" class="muted">{{ p.note }}</span><button v-if="!subscription.deleted_at" class="btn ghost sm" @click="removePayment(p)">{{ t('sub.delete') }}</button></div></div><PairBrace /></li></template></ul>
         <p v-else class="muted">{{ t('reports.noData') }}</p>
         <form v-if="!subscription.deleted_at" class="pay-form" @submit.prevent="addPayment">
           <label>{{ t('sub.payDate') }}<input v-model="payForm.paid_date" type="date" required /></label>
@@ -27,11 +27,19 @@
       <SubscriptionDeleteDialog ref="delDlg" @done="onDeleted" />
       <SubscriptionPurgeDialog ref="purgeDlg" @done="onDeleted" />
       <SubscriptionArchiveDialog ref="archiveDlg" />
+      <BaseModal v-if="bindChoice" style="width:420px" @close="bindChoice = null" v-slot="{ titleId }">
+        <p :id="titleId" class="bind-ask">{{ t('sub.delBindAsk', { label: sibLabel(bindChoice.sib) }) }}</p>
+        <div class="bind-btns">
+          <button class="btn danger-o" @click="chooseBind(true)">{{ t('sub.delBoth') }}</button>
+          <button class="btn ghost" @click="chooseBind(false)">{{ t('sub.delOnlyThis') }}</button>
+          <button class="btn ghost" @click="bindChoice = null">{{ t('sub.cancel') }}</button>
+        </div>
+      </BaseModal>
     </template><p v-else role="status">{{ t('sub.notFound') }}</p>
   </div>
 </template>
 <script setup>
-import { computed, inject, reactive, ref } from 'vue'
+import { computed, inject, nextTick, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api from '../api'
@@ -41,6 +49,9 @@ import SubscriptionRenewDialog from '../components/SubscriptionRenewDialog.vue'
 import SubscriptionDeleteDialog from '../components/SubscriptionDeleteDialog.vue'
 import SubscriptionPurgeDialog from '../components/SubscriptionPurgeDialog.vue'
 import SubscriptionArchiveDialog from '../components/SubscriptionArchiveDialog.vue'
+import BaseModal from '../components/BaseModal.vue'
+import PairBrace from '../components/PairBrace.vue'
+import { pairUp, siblingOf, siblingLabel } from '../payment-pairs.js'
 import { urlHref } from '../url-href.js'
 import { todayYMD } from '../billing-date.js'
 import { detailBackTarget } from './ui-behavior.js'
@@ -71,9 +82,13 @@ function goBack() {
 }
 const subscription = computed(() => { revision.value; return preview.state.subscriptions.find(s => s.id === Number(route.params.id)) })
 const payments = computed(() => { revision.value; const id = Number(route.params.id); return (preview.state.payments || []).filter(p => p.subscription_id === id).sort((a, b) => b.paid_date.localeCompare(a.paid_date) || b.id - a.id) })
+const payItems = computed(() => pairUp(payments.value))
+const baseCur = computed(() => preview.state.user.base_currency || 'CNY')
+const sibLabel = p => siblingLabel(t, p)
+const paySection = ref(null)
 const payForm = reactive({ paid_date: '', amount: null, type: 'backfill', note: '' })
 const payErr = ref('')
-const payType = type => t('sub.pay' + ({ initial: 'Initial', renewal: 'Renewal', backfill: 'Backfill', one_time: 'OneTime', legacy: 'Legacy', refund: 'RefundShort' }[type] || 'Backfill'))
+const payType = type => t('sub.pay' + ({ initial: 'Initial', premium: 'Premium', remaining: 'Remaining', renewal: 'Renewal', backfill: 'Backfill', one_time: 'OneTime', legacy: 'Legacy', refund: 'RefundShort' }[type] || 'Backfill'))
 async function addPayment() {
   payErr.value = ''
   try {
@@ -81,11 +96,32 @@ async function addPayment() {
     payForm.amount = null; payForm.note = ''
   } catch (e) { payErr.value = e.response?.data?.detail || e.message || 'Error' }
 }
+// 删绑定行之一先弹三选一（与实际支出明细页同一套询问）；无绑定伙伴时保持原有 confirm 流程
+const bindChoice = ref(null)
 async function removePayment(p) {
+  const sib = siblingOf(payments.value, p)
+  if (sib) { bindChoice.value = { p, sib }; return }
   if (!confirm(t('sub.payDelete'))) return
   payErr.value = ''
   try { await api.delete(`/api/payments/${p.id}`) } catch (e) { payErr.value = e.response?.data?.detail || e.message || 'Error' }
 }
+async function chooseBind(both) {
+  const { p, sib } = bindChoice.value
+  bindChoice.value = null
+  payErr.value = ''
+  try {
+    await api.delete(`/api/payments/${p.id}`)
+    if (both) await api.delete(`/api/payments/${sib.id}`)
+  } catch (e) { payErr.value = e.response?.data?.detail || e.message || 'Error' }
+}
+onMounted(async () => {
+  // 补计提醒的「去补计」跳入：定位到付款表单并聚焦金额输入
+  if (route.query.pay) {
+    await nextTick()
+    paySection.value?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    paySection.value?.querySelector('.pay-form input[type="number"]')?.focus()
+  }
+})
 const progress = computed(() => { revision.value; return subscription.value ? billingProgress(subscription.value) : null })
 const fields = computed(() => {
   revision.value
@@ -119,4 +155,12 @@ const fields = computed(() => {
 .pay-form { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
 .pay-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; }
 .pay-form .err { color: var(--danger, #c0392b); }
+.pay-list li.pay-pair { display: flex; align-items: stretch; }
+.pair-rows { display: flex; flex-direction: column; flex: none; }
+.pay-line { display: flex; gap: 10px; align-items: center; padding: 7px 0; flex-wrap: wrap; width: max-content; max-width: 100%; }
+.pair-rows .pay-line:first-child { border-bottom: 1px dashed var(--border); }
+.bind-ask { font-size: 13px; line-height: 1.6; margin: 4px 0 14px; }
+.bind-btns { display: flex; flex-direction: column; gap: 8px; }
+.bind-btns .btn { width: 100%; }
+.btn.danger-o { background: none; border: 1px solid var(--late); color: var(--late); }
 </style>

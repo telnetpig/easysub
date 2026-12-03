@@ -50,12 +50,16 @@ function normalize(s, today, opts = {}) {
   out.amount = Number(out.amount); out.cycle_count = Number(out.cycle_count)
   out.premium_amount = Number(out.premium_amount ?? 0)
   if (!Number.isFinite(out.premium_amount)) throw codedError('PREMIUM_INVALID')
+  // 溢价币种与订阅币种解耦（电话卡案例：溢价付人民币、订阅美元计价）；缺省跟随订阅币种
+  out.premium_currency = typeof out.premium_currency === 'string' && out.premium_currency ? out.premium_currency : out.currency
   if (out.remaining_value != null) {
     out.remaining_value = Number(out.remaining_value)
     if (!Number.isFinite(out.remaining_value) || out.remaining_value < 0) throw codedError('REMAINING_VALUE_INVALID')
   }
-  if (out.billing_type === 'one_time') { out.premium_amount = 0; out.remaining_value = null }
-  else if (out.premium_amount + (out.remaining_value ?? out.amount) < 0) throw codedError('PREMIUM_REMAINING_NEGATIVE')
+  if (out.billing_type === 'one_time') { out.premium_amount = 0; out.remaining_value = null; out.premium_currency = out.currency }
+  else if (out.premium_currency === out.currency) { if (out.premium_amount + (out.remaining_value ?? out.amount) < 0) throw codedError('PREMIUM_REMAINING_NEGATIVE') }
+  // 跨币种溢价自成一笔流水，不能为负（负数行只有回款）；同币种折价靠与剩余价值净额抵扣（见上）
+  else if (out.premium_amount < 0) throw codedError('PREMIUM_INVALID')
   if (out.family_members == null) out.family_members = []
   if (!Array.isArray(out.family_members)) throw codedError('FAMILY_MEMBERS_FORMAT')
   out.archived = !!out.archived
@@ -110,9 +114,9 @@ export function createPreviewStore(fixedDay = null) {
   // 首期金额 = 溢价 + 剩余价值（剩余价值为空表示官方正价购买，取续费金额）；买断即金额本身
   const firstCycleAmount = s => s.billing_type === 'one_time' ? s.amount : round((Number(s.premium_amount) || 0) + (s.remaining_value ?? s.amount))
   /** @returns {import('../types.js').Payment} */
-  function addPayment(s, { paid_date, amount, currency, type, note = null, operation_id = null }) {
+  function addPayment(s, { paid_date, amount, currency, type, note = null, operation_id = null, group_id = null }) {
     if (type !== 'legacy' && s.end_date && paid_date > s.end_date) throw codedError('PAID_DATE_AFTER_END')
-    const row = { id: next++, subscription_id: s.id, name_snapshot: s.name, paid_date, amount: round(amount), currency, amount_in_base: convertAmount(amount, currency), type, operation_id, note, created_at: new Date().toISOString(), deleted_at: null }
+    const row = { id: next++, subscription_id: s.id, name_snapshot: s.name, paid_date, amount: round(amount), currency, amount_in_base: convertAmount(amount, currency), type, operation_id, note, group_id, created_at: new Date().toISOString(), deleted_at: null }
     state.payments.push(row)
     return row
   }
@@ -371,7 +375,13 @@ export function createPreviewStore(fixedDay = null) {
         if (params.trash === 'only') { autoPurgeTrash(); return state.subscriptions.filter(s => !!s.deleted_at).sort((a, b) => (b.deleted_at || '').localeCompare(a.deleted_at || '')).map(out) }
         return state.subscriptions.filter(s => !s.deleted_at && (params.archived === 'only' ? !!s.archived : (params.include_archived === true || params.include_archived === 'true') ? true : !s.archived) && (params.active == null || s.is_active === params.active) && (!params.billing_type || s.billing_type === params.billing_type)).sort((a, b) => a.sort - b.sort || (a.next_renewal_date || '9999').localeCompare(b.next_renewal_date || '9999')).map(out)
       }
-      if (!id && method === 'post') { const item = normalize({ ...body, id: next++ }, today, { allowMissingRenewal: body.__allow_missing_renewal === true }); item.ledger_seeded = true; state.subscriptions.push(item); addPayment(item, { paid_date: item.start_date, amount: firstCycleAmount(item), currency: item.currency, type: item.billing_type === 'one_time' ? 'one_time' : 'initial' }); log('subscription.create', `新增「${item.name}」`); return out(item) }
+      if (!id && method === 'post') { const item = normalize({ ...body, id: next++ }, today, { allowMissingRenewal: body.__allow_missing_renewal === true }); item.ledger_seeded = true; state.subscriptions.push(item)
+        if (item.billing_type === 'one_time') addPayment(item, { paid_date: item.start_date, amount: item.amount, currency: item.currency, type: 'one_time' })
+        // 溢价 > 0：首期拆两笔绑定行（溢价自带币种 + 剩余价值订阅币种），各记各的入账快照
+        else if (item.premium_amount > 0) { const g = `init-${item.id}`; addPayment(item, { paid_date: item.start_date, amount: item.premium_amount, currency: item.premium_currency, type: 'premium', group_id: g }); addPayment(item, { paid_date: item.start_date, amount: item.remaining_value ?? item.amount, currency: item.currency, type: 'remaining', group_id: g }) }
+        // 无溢价（或同币种折价净额）：一笔「全部金额」
+        else addPayment(item, { paid_date: item.start_date, amount: firstCycleAmount(item), currency: item.currency, type: 'initial' })
+        log('subscription.create', `新增「${item.name}」`); return out(item) }
       if (!s) throw codedError('SUBSCRIPTION_NOT_FOUND')
       if (subMatch[2] === '/restore') {
         if (s.deleted_at) { s.deleted_at = null; for (const p of state.payments) if (p.subscription_id === id) p.deleted_at = null; log('subscription.restore', `恢复「${s.name}」`) }

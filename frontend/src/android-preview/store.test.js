@@ -207,18 +207,42 @@ test('missing baseline does not report a false zero; manual rate can be set on e
   assert.ok((await s.request('get', '/api/reports/insights')).monthly_total > 0)
 })
 
-test('ledger: create writes initial row with premium + remaining, renew appends renewal row', async () => {
+test('ledger: create with premium splits into bound premium + remaining rows, renew appends renewal row', async () => {
   const store = createPreviewStore('2026-07-01')
   const s = await store.request('post', '/api/subscriptions', { name: 'Acquired VPS', amount: 300, premium_amount: 50, remaining_value: 200, start_date: '2026-07-01', next_renewal_date: '2027-02-01', cycle: 'year', cycle_count: 3 })
   let rows = await store.request('get', '/api/payments', {}, { subscription_id: s.id })
-  assert.equal(rows.length, 1)
-  assert.equal(rows[0].type, 'initial')
-  assert.equal(rows[0].amount, 250)
-  assert.equal(rows[0].paid_date, '2026-07-01')
+  assert.equal(rows.length, 2)
+  const premium = rows.find(r => r.type === 'premium'), remaining = rows.find(r => r.type === 'remaining')
+  assert.equal(premium.amount, 50)
+  assert.equal(remaining.amount, 200)
+  assert.equal(premium.paid_date, '2026-07-01')
+  assert.ok(premium.group_id && premium.group_id === remaining.group_id, 'split rows share one group_id')
   await store.request('post', `/api/subscriptions/${s.id}/renew`, { mode: 'due' })
   rows = await store.request('get', '/api/payments', {}, { subscription_id: s.id })
-  assert.equal(rows.length, 2)
+  assert.equal(rows.length, 3)
   assert.equal(rows.find(r => r.type === 'renewal').amount, 300)
+})
+
+test('ledger: cross-currency premium (SIM card case) writes premium in its own currency, remaining in plan currency', async () => {
+  const store = createPreviewStore('2026-12-04')
+  const s = await store.request('post', '/api/subscriptions', { name: 'SIM', amount: 1, currency: 'USD', premium_amount: 750, premium_currency: 'CNY', remaining_value: 1, start_date: '2024-06-10', next_renewal_date: '2027-09-30', cycle: 'year' })
+  const rows = await store.request('get', '/api/payments', {}, { subscription_id: s.id })
+  assert.equal(rows.length, 2)
+  const premium = rows.find(r => r.type === 'premium'), remaining = rows.find(r => r.type === 'remaining')
+  assert.equal(premium.amount, 750); assert.equal(premium.currency, 'CNY'); assert.equal(premium.amount_in_base, 750)
+  assert.equal(remaining.amount, 1); assert.equal(remaining.currency, 'USD'); assert.equal(remaining.amount_in_base, 7.2)
+  assert.equal(premium.amount_in_base + remaining.amount_in_base, 757.2, 'cash spend sums both snapshots')
+})
+
+test('ledger: no premium writes a single initial row; same-currency discount nets into it; cross-currency negative premium rejected', async () => {
+  const store = createPreviewStore('2026-07-01')
+  const a = await store.request('post', '/api/subscriptions', { name: 'Plain', amount: 100, start_date: '2026-07-01', next_renewal_date: '2026-08-01' })
+  let rows = await store.request('get', '/api/payments', {}, { subscription_id: a.id })
+  assert.equal(rows.length, 1); assert.equal(rows[0].type, 'initial'); assert.equal(rows[0].amount, 100); assert.equal(rows[0].group_id, null)
+  const b = await store.request('post', '/api/subscriptions', { name: 'Discounted', amount: 100, premium_amount: -20, remaining_value: 100, start_date: '2026-07-01', next_renewal_date: '2026-08-01' })
+  rows = await store.request('get', '/api/payments', {}, { subscription_id: b.id })
+  assert.equal(rows.length, 1); assert.equal(rows[0].type, 'initial'); assert.equal(rows[0].amount, 80)
+  await assert.rejects(() => store.request('post', '/api/subscriptions', { name: 'Bad', amount: 1, currency: 'USD', premium_amount: -5, premium_currency: 'CNY', start_date: '2026-07-01', next_renewal_date: '2027-07-01', cycle: 'year' }), /PREMIUM_INVALID/)
 })
 
 test('ledger: dashboard month/year spend is cash basis, refund nets out, inactive subs still count', async () => {

@@ -7,29 +7,27 @@
         <div v-for="g in groups" :key="g.month" class="spend-group">
           <div class="spend-group-head"><span>{{ g.month }}</span><span class="num">{{ t('spend.subtotal') }} {{ g.subtotal.toFixed(2) }} {{ base }}</span></div>
           <ul class="pay-list">
-            <li v-for="p in g.rows" :key="p.id">
-              <component :is="exists(p) ? 'router-link' : 'div'" :to="exists(p) ? `/subscriptions/${p.subscription_id}` : undefined" class="pay-row">
-                <span class="num">{{ p.paid_date }}</span>
-                <span class="pay-name">{{ p.name_snapshot || subName(p) }}</span>
-                <span class="pay-type">{{ payType(p.type) }}</span>
-                <span class="num" :class="{ refund: p.amount < 0 }">{{ Number(p.amount).toFixed(2) }} {{ p.currency }}</span>
-                <span v-if="p.currency !== base" class="num muted">≈ {{ baseAmt(p).toFixed(2) }} {{ base }}</span>
-                <button class="pay-del" :title="t('sub.delete')" :aria-label="t('sub.delete')" @click.prevent.stop="askDelete(p)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>
-              </component>
+            <li v-for="item in g.items" :key="item.pair ? 'pair-' + item.pair[0].group_id : item.row.id" :class="{ 'pay-pair': item.pair }">
+              <template v-if="item.pair">
+                <div class="pair-rows">
+                  <SpendPayRow v-for="p in item.pair" :key="p.id" class="pair-row" :p="p" :exists="exists(p)" :name="subName(p)" :type-label="payType(p.type)" :base="base" :base-amt="baseAmt(p)" :del-label="t('sub.delete')" @del="askDelete" />
+                </div>
+                <PairBrace />
+              </template>
+              <SpendPayRow v-else :p="item.row" :exists="exists(item.row)" :name="subName(item.row)" :type-label="payType(item.row.type)" :base="base" :base-amt="baseAmt(item.row)" :del-label="t('sub.delete')" @del="askDelete" />
             </li>
           </ul>
         </div>
       </template>
       <ul v-else-if="loaded" class="pay-list">
-        <li v-for="p in visible" :key="p.id">
-          <component :is="exists(p) ? 'router-link' : 'div'" :to="exists(p) ? `/subscriptions/${p.subscription_id}` : undefined" class="pay-row">
-            <span class="num">{{ p.paid_date }}</span>
-            <span class="pay-name">{{ p.name_snapshot || subName(p) }}</span>
-            <span class="pay-type">{{ payType(p.type) }}</span>
-            <span class="num" :class="{ refund: p.amount < 0 }">{{ Number(p.amount).toFixed(2) }} {{ p.currency }}</span>
-            <span v-if="p.currency !== base" class="num muted">≈ {{ baseAmt(p).toFixed(2) }} {{ base }}</span>
-            <button class="pay-del" :title="t('sub.delete')" :aria-label="t('sub.delete')" @click.prevent.stop="askDelete(p)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>
-          </component>
+        <li v-for="item in visibleItems" :key="item.pair ? 'pair-' + item.pair[0].group_id : item.row.id" :class="{ 'pay-pair': item.pair }">
+          <template v-if="item.pair">
+            <div class="pair-rows">
+              <SpendPayRow v-for="p in item.pair" :key="p.id" class="pair-row" :p="p" :exists="exists(p)" :name="subName(p)" :type-label="payType(p.type)" :base="base" :base-amt="baseAmt(p)" :del-label="t('sub.delete')" @del="askDelete" />
+            </div>
+            <PairBrace />
+          </template>
+          <SpendPayRow v-else :p="item.row" :exists="exists(item.row)" :name="subName(item.row)" :type-label="payType(item.row.type)" :base="base" :base-amt="baseAmt(item.row)" :del-label="t('sub.delete')" @del="askDelete" />
         </li>
       </ul>
       <p v-if="loaded && !totalRows" class="muted">{{ t('reports.noData') }}</p>
@@ -37,11 +35,23 @@
     <BaseModal v-if="delTarget" style="width:420px" @close="closeDelete" v-slot="{ titleId }">
       <h3 :id="titleId">{{ t('spend.delTitle') }}</h3>
       <p style="font-size:14px;line-height:1.6">{{ t('spend.delTip', { name: delTarget.name_snapshot || subName(delTarget), date: delTarget.paid_date, amount: Number(delTarget.amount).toFixed(2) + ' ' + delTarget.currency }) }}</p>
+      <template v-if="delSibling">
+        <p style="font-size:14px;line-height:1.6">{{ t('sub.delBindAsk', { label: sibLabel(delSibling) }) }}</p>
+        <label class="bind-check"><input type="checkbox" v-model="delBindToo" /> {{ t('sub.delBindCheck', { label: sibLabel(delSibling) }) }}</label>
+      </template>
       <input v-model="pwd" type="password" autocomplete="current-password" :aria-label="t('sub.pwdPh')" :placeholder="t('sub.pwdPh')" @keyup.enter="confirmDelete" />
       <p v-if="err" class="del-err" role="alert">{{ err }}</p>
       <div class="row" style="justify-content:flex-end;margin-top:16px">
         <button class="btn ghost" @click="closeDelete">{{ t('sub.cancel') }}</button>
         <button class="btn danger" :disabled="deleting || !pwd" @click="confirmDelete">{{ t('sub.delete') }}</button>
+      </div>
+    </BaseModal>
+    <BaseModal v-if="bindChoice" style="width:420px" @close="bindChoice = null" v-slot="{ titleId }">
+      <p :id="titleId" class="bind-ask">{{ t('sub.delBindAsk', { label: sibLabel(bindChoice.sib) }) }}</p>
+      <div class="bind-btns">
+        <button class="btn danger-o" @click="chooseBind(true)">{{ t('sub.delBoth') }}</button>
+        <button class="btn ghost" @click="chooseBind(false)">{{ t('sub.delOnlyThis') }}</button>
+        <button class="btn ghost" @click="bindChoice = null">{{ t('sub.cancel') }}</button>
       </div>
     </BaseModal>
   </div>
@@ -52,6 +62,9 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api from '../api'
 import BaseModal from '../components/BaseModal.vue'
+import SpendPayRow from '../components/SpendPayRow.vue'
+import PairBrace from '../components/PairBrace.vue'
+import { pairUp, siblingOf, siblingLabel } from '../payment-pairs.js'
 const route = useRoute(), { t } = useI18n()
 const androidPreview = inject('preview', null)
 const previewRevision = inject('previewRevision', null)
@@ -59,7 +72,8 @@ const month = computed(() => /^\d{4}-\d{2}$/.test(route.query.month || '') ? rou
 const year = computed(() => month.value ? month.value.slice(0, 4) : (/^\d{4}$/.test(route.query.year || '') ? route.query.year : String(new Date().getFullYear())))
 const period = computed(() => month.value || year.value)
 const rows = ref(null), subs = ref([]), base = ref('CNY'), loaded = ref(false)
-const payType = type => t('sub.pay' + ({ initial: 'Initial', renewal: 'Renewal', backfill: 'Backfill', one_time: 'OneTime', legacy: 'Legacy', refund: 'RefundShort' }[type] || 'Backfill'))
+const payType = type => t('sub.pay' + ({ initial: 'Initial', premium: 'Premium', remaining: 'Remaining', renewal: 'Renewal', backfill: 'Backfill', one_time: 'OneTime', legacy: 'Legacy', refund: 'RefundShort' }[type] || 'Backfill'))
+const sibLabel = p => siblingLabel(t, p)
 const exists = p => p.subscription_id != null && subs.value.some(s => s.id === p.subscription_id)
 const subName = p => subs.value.find(s => s.id === p.subscription_id)?.name || '—'
 const filtered = computed(() => (rows.value || []).filter(p => month.value ? p.paid_date.startsWith(month.value) : p.paid_date.startsWith(year.value)))
@@ -78,6 +92,7 @@ const visible = computed(() => {
 })
 const total = computed(() => visible.value.reduce((a, p) => a + baseAmt(p), 0))
 const totalRows = computed(() => visible.value.length)
+const visibleItems = computed(() => pairUp(visible.value))
 const groups = computed(() => {
   if (month.value) return null
   const byMonth = new Map()
@@ -86,20 +101,31 @@ const groups = computed(() => {
     if (!byMonth.has(key)) byMonth.set(key, [])
     byMonth.get(key).push(p)
   }
-  return [...byMonth.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([m, rs]) => ({ month: m, rows: rs, subtotal: rs.reduce((a, p) => a + baseAmt(p), 0) }))
+  return [...byMonth.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([m, rs]) => ({ month: m, items: pairUp(rs), subtotal: rs.reduce((a, p) => a + baseAmt(p), 0) }))
 })
 async function loadPayments() {
   try { rows.value = (await api.get('/api/payments', { params: { year: year.value } })).data } catch { rows.value = [] }
 }
 // 单条付款删除：桌面版密码确认后调 DELETE /api/payments/<id>，删完刷新列表与合计；
 // 预览版无密码，改为暂存删除（行立即消失、5 秒可撤销），提示条文案带金额便于辨认是哪一笔
-const delTarget = ref(null), pwd = ref(''), err = ref(''), deleting = ref(false)
+const delTarget = ref(null), pwd = ref(''), err = ref(''), deleting = ref(false), delBindToo = ref(true)
+const delSibling = computed(() => delTarget.value ? siblingOf(rows.value || [], delTarget.value) : null)
+// 手机端删绑定行之一：先弹三选一，选完再走暂存删除（两笔一起暂存时各自一条撤销提示）
+const bindChoice = ref(null)
+const stageRow = p => ({ id: p.id, name: `${p.name_snapshot || subName(p)} ${Number(p.amount).toFixed(2)} ${p.currency}` })
 function askDelete(p) {
   if (androidPreview) {
-    androidPreview.paymentDeletions.stage([{ id: p.id, name: `${p.name_snapshot || subName(p)} ${Number(p.amount).toFixed(2)} ${p.currency}` }])
+    const sib = siblingOf(visible.value, p)
+    if (sib) { bindChoice.value = { p, sib }; return }
+    androidPreview.paymentDeletions.stage([stageRow(p)])
     return
   }
-  delTarget.value = p; pwd.value = ''; err.value = ''
+  delTarget.value = p; pwd.value = ''; err.value = ''; delBindToo.value = true
+}
+function chooseBind(both) {
+  const { p, sib } = bindChoice.value
+  bindChoice.value = null
+  androidPreview.paymentDeletions.stage(both ? [stageRow(p), stageRow(sib)] : [stageRow(p)])
 }
 function closeDelete() { delTarget.value = null }
 async function confirmDelete() {
@@ -108,6 +134,7 @@ async function confirmDelete() {
   err.value = ''
   try {
     await api.delete(`/api/payments/${delTarget.value.id}`, { data: { password: pwd.value } })
+    if (delSibling.value && delBindToo.value) await api.delete(`/api/payments/${delSibling.value.id}`, { data: { password: pwd.value } })
     delTarget.value = null
     await loadPayments()
   } catch (e) {
@@ -137,4 +164,13 @@ a.pay-row:hover .pay-name { text-decoration: underline; }
 .pay-del { margin-left: auto; background: none; border: 0; color: var(--text-faint); cursor: pointer; padding: 2px 4px; display: inline-flex; align-items: center; }
 .pay-del:hover { color: var(--late); }
 .del-err { color: var(--late); font-size: 13px; }
+.pay-pair { display: flex; align-items: stretch; }
+.pair-rows { display: flex; flex-direction: column; }
+.pair-row { width: max-content; max-width: 100%; }
+.pair-rows .pair-row:first-child { border-bottom: 1px dashed var(--border); }
+.bind-check { display: flex; align-items: center; gap: 8px; font-size: 14px; background: var(--surface-2, rgba(127,127,127,.08)); border-radius: 8px; padding: 9px 11px; margin: 10px 0 12px; cursor: pointer; }
+.bind-ask { font-size: 13px; line-height: 1.6; margin: 4px 0 14px; }
+.bind-btns { display: flex; flex-direction: column; gap: 8px; }
+.bind-btns .btn { width: 100%; }
+.btn.danger-o { background: none; border: 1px solid var(--late); color: var(--late); }
 </style>

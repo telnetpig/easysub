@@ -14,8 +14,8 @@
       <SubscriptionDeleteDialog ref="delDlg" @done="onDeleted" />
       <SubscriptionPurgeDialog ref="purgeDlg" @done="onDeleted" />
       <SubscriptionArchiveDialog ref="archiveDlg" />
-      <section v-if="payments" class="card"><h2>{{ t('sub.payHistory') }}</h2>
-        <ul v-if="payments.length" class="pay-list"><li v-for="p in payments" :key="p.id"><span class="num">{{ p.paid_date }}</span><span>{{ payType(p.type) }}</span><span class="num">{{ Number(p.amount).toFixed(2) }} {{ p.currency }}</span><span v-if="p.note" class="muted">{{ p.note }}</span><button v-if="!s.deleted_at" class="btn ghost sm" @click="askDeletePay(p)">{{ t('sub.delete') }}</button></li></ul>
+      <section v-if="payments" class="card" ref="paySection"><h2>{{ t('sub.payHistory') }}</h2>
+        <ul v-if="payments.length" class="pay-list"><template v-for="item in payItems" :key="item.pair ? 'pair-' + item.pair[0].group_id : item.row.id"><li v-if="item.row"><span class="num">{{ item.row.paid_date }}</span><span>{{ payType(item.row.type) }}</span><span class="num">{{ Number(item.row.amount).toFixed(2) }} {{ item.row.currency }}</span><span v-if="item.row.currency !== base && item.row.amount_in_base != null" class="num muted">≈ {{ Number(item.row.amount_in_base).toFixed(2) }} {{ base }}</span><span v-if="item.row.note" class="muted">{{ item.row.note }}</span><button v-if="!s.deleted_at" class="btn ghost sm" @click="askDeletePay(item.row)">{{ t('sub.delete') }}</button></li><li v-else class="pay-pair"><div class="pair-rows"><div v-for="p in item.pair" :key="p.id" class="pay-line"><span class="num">{{ p.paid_date }}</span><span>{{ payType(p.type) }}</span><span class="num">{{ Number(p.amount).toFixed(2) }} {{ p.currency }}</span><span v-if="p.currency !== base && p.amount_in_base != null" class="num muted">≈ {{ Number(p.amount_in_base).toFixed(2) }} {{ base }}</span><span v-if="p.note" class="muted">{{ p.note }}</span><button v-if="!s.deleted_at" class="btn ghost sm" @click="askDeletePay(p)">{{ t('sub.delete') }}</button></div></div><PairBrace /></li></template></ul>
         <p v-else class="muted">{{ t('reports.noData') }}</p>
         <form v-if="!s.deleted_at" class="pay-form" @submit.prevent="addPayment">
           <label>{{ t('sub.payDate') }}<input v-model="payForm.paid_date" type="date" required /></label>
@@ -30,6 +30,10 @@
     <BaseModal v-if="delPayTarget" style="width:420px" @close="closeDeletePay" v-slot="{ titleId }">
       <h3 :id="titleId">{{ t('spend.delTitle') }}</h3>
       <p style="font-size:14px;line-height:1.6">{{ t('spend.delTip', { name: delPayTarget.name_snapshot || (s && s.name) || '', date: delPayTarget.paid_date, amount: Number(delPayTarget.amount).toFixed(2) + ' ' + delPayTarget.currency }) }}</p>
+      <template v-if="delPaySibling">
+        <p style="font-size:14px;line-height:1.6">{{ t('sub.delBindAsk', { label: sibLabel(delPaySibling) }) }}</p>
+        <label class="bind-check"><input type="checkbox" v-model="delPayBindToo" /> {{ t('sub.delBindCheck', { label: sibLabel(delPaySibling) }) }}</label>
+      </template>
       <input v-model="payPwd" type="password" autocomplete="current-password" :aria-label="t('sub.pwdPh')" :placeholder="t('sub.pwdPh')" @keyup.enter="confirmDeletePay" />
       <p v-if="payDelErr" class="del-err" role="alert">{{ payDelErr }}</p>
       <div class="row" style="justify-content:flex-end;margin-top:16px">
@@ -41,7 +45,7 @@
   </div>
 </template>
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api from '../api'
@@ -53,11 +57,16 @@ import SubscriptionRenewDialog from '../components/SubscriptionRenewDialog.vue'
 import SubscriptionDeleteDialog from '../components/SubscriptionDeleteDialog.vue'
 import SubscriptionPurgeDialog from '../components/SubscriptionPurgeDialog.vue'
 import SubscriptionArchiveDialog from '../components/SubscriptionArchiveDialog.vue'
+import PairBrace from '../components/PairBrace.vue'
+import { pairUp, siblingOf, siblingLabel } from '../payment-pairs.js'
 import { urlHref } from '../url-href.js'
 import { todayYMD } from '../billing-date.js'
 const route = useRoute(), router = useRouter(), { t, locale } = useI18n()
 const subForm = ref(null), renewDlg = ref(null), delDlg = ref(null), purgeDlg = ref(null), archiveDlg = ref(null)
-const payType = type => t('sub.pay' + ({ initial: 'Initial', renewal: 'Renewal', backfill: 'Backfill', one_time: 'OneTime', legacy: 'Legacy', refund: 'RefundShort' }[type] || 'Backfill'))
+const payType = type => t('sub.pay' + ({ initial: 'Initial', premium: 'Premium', remaining: 'Remaining', renewal: 'Renewal', backfill: 'Backfill', one_time: 'OneTime', legacy: 'Legacy', refund: 'RefundShort' }[type] || 'Backfill'))
+const sibLabel = p => siblingLabel(t, p)
+const base = ref('CNY'), paySection = ref(null)
+const payItems = computed(() => pairUp(payments.value || []))
 function onDeleted() { router.push('/subscriptions') }
 // 回收站只读模式：剩余天数与恢复（恢复免验证，成功后本页回到普通模式）
 const trashLeft = computed(() => s.value?.deleted_at ? Math.max(0, 30 - Math.floor((Date.parse(todayYMD()) - Date.parse(s.value.deleted_at)) / 86400000)) : 0)
@@ -76,8 +85,9 @@ async function addPayment() {
   } catch (e) { payErr.value = e.response?.data?.detail || e.message || 'Error' }
 }
 // 单条付款删除：与实际支出明细页一致，密码确认后 DELETE（密码随请求体提交校验）
-const delPayTarget = ref(null), payPwd = ref(''), payDelErr = ref(''), payDeleting = ref(false)
-function askDeletePay(p) { delPayTarget.value = p; payPwd.value = ''; payDelErr.value = '' }
+const delPayTarget = ref(null), payPwd = ref(''), payDelErr = ref(''), payDeleting = ref(false), delPayBindToo = ref(true)
+const delPaySibling = computed(() => delPayTarget.value ? siblingOf(payments.value || [], delPayTarget.value) : null)
+function askDeletePay(p) { delPayTarget.value = p; payPwd.value = ''; payDelErr.value = ''; delPayBindToo.value = true }
 function closeDeletePay() { delPayTarget.value = null }
 async function confirmDeletePay() {
   if (!delPayTarget.value || payDeleting.value || !payPwd.value) return
@@ -85,6 +95,7 @@ async function confirmDeletePay() {
   payDelErr.value = ''
   try {
     await api.delete(`/api/payments/${delPayTarget.value.id}`, { data: { password: payPwd.value } })
+    if (delPaySibling.value && delPayBindToo.value) await api.delete(`/api/payments/${delPaySibling.value.id}`, { data: { password: payPwd.value } })
     delPayTarget.value = null
     reload()
   } catch (e) {
@@ -121,13 +132,22 @@ async function toggleArchive() {
   reload()
 }
 async function reload() {
+  try { base.value = (await api.get('/api/auth/me')).data.base_currency || 'CNY' } catch { /* keep default */ }
   try { s.value = (await api.get(`/api/subscriptions/${route.params.id}`)).data } catch { s.value = null }
   loading.value = false
   try { payments.value = (await api.get('/api/payments', { params: { subscription_id: route.params.id } })).data } catch { payments.value = null }
   try { payMethods.value = (await api.get('/api/payment-methods')).data } catch { payMethods.value = [] }
   try { bundles.value = (await api.get('/api/bundles')).data } catch { bundles.value = [] }
 }
-onMounted(reload)
+onMounted(async () => {
+  await reload()
+  // 补计提醒的「去补计」跳入：定位到付款表单并聚焦金额输入
+  if (route.query.pay) {
+    await nextTick()
+    paySection.value?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    paySection.value?.querySelector('.pay-form input[type="number"]')?.focus()
+  }
+})
 </script>
 <style>
 .detail-summary { display: flex; gap: 16px; align-items: center; }
@@ -146,4 +166,9 @@ onMounted(reload)
 .pay-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; }
 .pay-form .err { color: var(--danger, #c0392b); }
 .del-err { color: var(--late); font-size: 13px; }
+.pay-list li.pay-pair { display: flex; align-items: stretch; }
+.pair-rows { display: flex; flex-direction: column; flex: none; }
+.pay-line { display: flex; gap: 10px; align-items: center; padding: 7px 0; flex-wrap: wrap; width: max-content; max-width: 100%; }
+.pair-rows .pay-line:first-child { border-bottom: 1px dashed var(--border); }
+.bind-check { display: flex; align-items: center; gap: 8px; font-size: 14px; background: var(--surface-2, rgba(127,127,127,.08)); border-radius: 8px; padding: 9px 11px; margin: 10px 0 12px; cursor: pointer; }
 </style>

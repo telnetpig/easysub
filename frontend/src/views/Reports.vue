@@ -325,7 +325,7 @@ const expired = ref([])
 const payments = ref([])
 const cats = ref([])
 
-const payTypeKeys = { initial: 'payInitial', renewal: 'payRenewal', backfill: 'payBackfill', one_time: 'payOneTime', legacy: 'payLegacy', refund: 'payRefundShort' }
+const payTypeKeys = { initial: 'payInitial', premium: 'payPremium', remaining: 'payRemaining', renewal: 'payRenewal', backfill: 'payBackfill', one_time: 'payOneTime', legacy: 'payLegacy', refund: 'payRefundShort' }
 function payLabel(p) {
   if (p.type && payTypeKeys[p.type]) return t('sub.' + payTypeKeys[p.type])
   return p.billing_type === 'recurring' ? t('sub.recurring') : t('sub.oneTime')
