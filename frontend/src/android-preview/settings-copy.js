@@ -99,17 +99,25 @@ export const settingsCopy = {
     "en": "Set a currency and manual rate",
     "ru": "Задать валюту и курс"
   },
-  "完整加密导出": {
-    "en": "Encrypted full backup",
-    "ru": "Полная зашифрованная копия"
+  "备份导出": {
+    "en": "Backup export",
+    "ru": "Экспорт резервной копии"
+  },
+  "导出明文 JSON": {
+    "en": "Export plain JSON",
+    "ru": "Экспорт обычного JSON"
+  },
+  "已生成明文备份": {
+    "en": "Plain backup exported",
+    "ru": "Обычная копия экспортирована"
   },
   "手机通过普通 HTTP 局域网访问时，浏览器禁用加密 API。请在电脑 localhost 地址体验加密备份，不会降级导出明文密钥。": {
     "en": "Encryption is unavailable over local-network HTTP. Use localhost on your computer. Credentials are never exported as plain text.",
     "ru": "Шифрование недоступно через HTTP локальной сети. Используйте localhost на компьютере. Ключи не экспортируются открытым текстом."
   },
-  "包括全部字段、通知配置、图片数据、偏好、汇率和日志。当前格式仅用于预览，网页版还不能解密此格式。": {
-    "en": "Includes fields, notification settings, images, preferences, rates and logs. This preview format is not yet supported by the website.",
-    "ru": "Включает поля, уведомления, изображения, настройки, курсы и журналы. Формат макета пока не поддерживается сайтом."
+  "包括订阅全部字段、分类、付款记录、通知配置、偏好与汇率（不含日志）。明文与加密格式均与网页版互通，可互相导入。": {
+    "en": "Includes all subscription fields, categories, payment records, notification settings, preferences and exchange rates (logs not included). Both the plain and encrypted formats are interchangeable with the web version.",
+    "ru": "Включает все поля подписок, категории, записи платежей, настройки уведомлений, предпочтения и курсы валют (без журналов). Обычный и зашифрованный форматы совместимы с веб-версией и взаимно импортируются."
   },
   "设置密码": {
     "en": "Set password",
