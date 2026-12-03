@@ -82,6 +82,13 @@ const missingRates = computed(() => {
   revision.value
   return [...new Set([preview.state.user.base_currency, ...preview.state.subscriptions.filter(s => s.is_active).map(s => s.currency)])].filter(c => !(preview.state.rates[c] > 0))
 })
+let ratesAutoTried = false
+watch(missingRates, async missing => {
+  if (!missing.length) { ratesAutoTried = false; return }
+  if (ratesAutoTried) return
+  ratesAutoTried = true
+  try { await preview.request('post', '/api/currencies/rates/refresh') } catch { /* 无网等情况保留原手动补汇率提示 */ }
+}, { immediate: true })
 const { t, locale } = useI18n()
 const tabs = [
   { path: '/dashboard', icon: 'dashboard', label: 'sync.navHome' },

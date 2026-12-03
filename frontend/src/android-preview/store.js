@@ -272,6 +272,15 @@ export function createPreviewStore(fixedDay = null) {
     if (path === '/api/logs') return copy(state.logs.filter(l => !params.after || l.id > params.after)).slice(-(params.limit || 100))
     if (path === '/api/archive-notice') return { items: archiveNotice(), dismissed_at: state.user.archive_notice_dismissed_at || null }
     if (path === '/api/currencies/rate-table') return { base: state.user.base_currency, updated_at: state.rates_updated_at, items: state.currencies.filter(c => c.code !== state.user.base_currency).map(c => ({ ...c, per_unit_in_base: state.rates[c.code] && state.rates[state.user.base_currency] ? round(state.rates[state.user.base_currency] / state.rates[c.code]) : '未缓存' })) }
+    if (path === '/api/currencies/rates/refresh' && method === 'post') {
+      let x
+      try { const r = await fetch('https://open.er-api.com/v6/latest/CNY', { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error('rates http ' + r.status); x = await r.json() } catch { throw codedError('RATES_REFRESH_FAILED') }
+      if (x.result !== 'success' || x.rates?.CNY !== 1) throw codedError('RATES_REFRESH_FAILED')
+      Object.assign(state.rates, x.rates)
+      state.rates_updated_at = x.time_last_update_unix ? new Date(x.time_last_update_unix * 1000).toISOString() : new Date().toISOString()
+      log('rates.refresh', '联网刷新汇率')
+      return { ok: true, updated_at: state.rates_updated_at }
+    }
     if (path.startsWith('/api/currencies/rates/')) throw codedError('PREVIEW_RATES_UNSUPPORTED')
     if (path === '/api/subscriptions/reorder') { body.ordered_ids.forEach((id, sort) => { const s = state.subscriptions.find(s => s.id === id); if (s) s.sort = sort }); return { ok: true } }
     if (path === '/api/subscriptions/export.csv') return csv([['name', 'plan', 'category', 'amount', 'currency', 'billing_type', 'cycle', 'cycle_count', 'start_date', 'next_renewal_date', 'remark', 'url', 'remind_days_before', 'billing_anchor_day', 'icon'], ...displayOrdered(state.subscriptions.filter(s => !s.deleted_at)).map(s => [s.name, s.plan, catName(s), s.amount, s.currency, s.billing_type, s.cycle, s.cycle_count, s.start_date, s.next_renewal_date, s.remark, s.url, s.remind_days_before, s.billing_anchor_day, s.icon])])

@@ -103,6 +103,10 @@ export const settingsCopy = {
     "en": "Backup export",
     "ru": "Экспорт резервной копии"
   },
+  "汇率已刷新": {
+    "en": "Rates refreshed",
+    "ru": "Курсы обновлены"
+  },
   "导出明文 JSON": {
     "en": "Export plain JSON",
     "ru": "Экспорт обычного JSON"

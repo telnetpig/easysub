@@ -123,6 +123,21 @@ test('CSV exports follow the management page grouping order', async () => {
   assert.deepEqual(repNames, mine)
 })
 
+test('rates refresh merges the live table; failures raise a coded error', async () => {
+  const original = globalThis.fetch
+  globalThis.fetch = async () => ({ ok: true, json: async () => ({ result: 'success', time_last_update_unix: 1764800000, rates: { CNY: 1, JPY: 20.9, USD: 0.139 } }) })
+  try {
+    const s = createPreviewStore()
+    assert.equal(s.state.rates.JPY, undefined)
+    const r = await s.request('post', '/api/currencies/rates/refresh')
+    assert.equal(r.ok, true)
+    assert.equal(s.state.rates.JPY, 20.9)
+    assert.ok(s.state.rates_updated_at)
+  } finally { globalThis.fetch = original }
+  globalThis.fetch = async () => { throw new Error('offline') }
+  try { await assert.rejects(createPreviewStore().request('post', '/api/currencies/rates/refresh'), e => e.code === 'RATES_REFRESH_FAILED') } finally { globalThis.fetch = original }
+})
+
 test('logs are capped at 100 and excluded from backups', async () => {
   const s = createPreviewStore()
   for (let i = 0; i < 105; i++) await s.request('patch', '/api/me', { monthly_budget: 600 + i })
