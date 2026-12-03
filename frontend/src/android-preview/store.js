@@ -225,15 +225,27 @@ export function createPreviewStore(fixedDay = null) {
     for (const source of data.subscriptions) {
       const s = normalize(source, today)
       for (const [field, key] of [['category_id', 'categories'], ['payment_method_id', 'payment_methods'], ['bundle_id', 'bundles']]) s[field] = maps[key].get(source[field]) ?? null
-      if (!replace && candidate.subscriptions.some(e => e.name === s.name && e.amount === s.amount && e.currency === s.currency && e.next_renewal_date === s.next_renewal_date)) { skipped++; continue }
+      const match = replace ? null : candidate.subscriptions.find(e => e.name === s.name && e.amount === s.amount && e.currency === s.currency && e.next_renewal_date === s.next_renewal_date)
+      if (match) { subscriptionIds.set(source.id, match.id); skipped++; continue }
       const id = next++
       subscriptionIds.set(source.id, id)
       candidate.subscriptions.push({ ...s, id })
     }
     candidate.payments = replace ? [] : candidate.payments || []
+    // 流水判重（两层）：有 operation_id 的按它判；没有的（多数界面新建流水）按
+    // 「订阅+日期+金额+币种+类型」指纹判。本地已有的跳过，避免追加恢复把同一笔款
+    // 重复计入；本地真缺的（如别处补计的一笔）照常导入，并挂到映射后的订阅
+    // （新导入的订阅，或判重命中的现有订阅）
+    const existingOps = new Set(candidate.payments.map(p => p.operation_id).filter(Boolean))
+    const printOf = (subId, p) => `${subId ?? 'null'}|${p.paid_date}|${p.amount}|${p.currency}|${p.type}`
+    const existingPrints = new Set(candidate.payments.map(p => printOf(p.subscription_id, p)))
     for (const p of data.payments || []) {
-      const subId = subscriptionIds.get(p.subscription_id)
-      candidate.payments.push({ ...copy(p), id: next++, subscription_id: subId ?? p.subscription_id ?? null })
+      const subId = subscriptionIds.get(p.subscription_id) ?? p.subscription_id ?? null
+      if (p.operation_id && existingOps.has(p.operation_id)) continue
+      if (existingPrints.has(printOf(subId, p))) continue
+      if (p.operation_id) existingOps.add(p.operation_id)
+      existingPrints.add(printOf(subId, p))
+      candidate.payments.push({ ...copy(p), id: next++, subscription_id: subId })
     }
     for (const s of candidate.subscriptions) if (candidate.payments.some(p => p.subscription_id === s.id)) s.ledger_seeded = true
     if (replace && data.user) {
@@ -283,16 +295,24 @@ export function createPreviewStore(fixedDay = null) {
     }
     if (path.startsWith('/api/currencies/rates/')) throw codedError('PREVIEW_RATES_UNSUPPORTED')
     if (path === '/api/subscriptions/reorder') { body.ordered_ids.forEach((id, sort) => { const s = state.subscriptions.find(s => s.id === id); if (s) s.sort = sort }); return { ok: true } }
-    if (path === '/api/subscriptions/export.csv') return csv([['name', 'plan', 'category', 'amount', 'currency', 'billing_type', 'cycle', 'cycle_count', 'start_date', 'next_renewal_date', 'remark', 'url', 'remind_days_before', 'billing_anchor_day', 'icon'], ...displayOrdered(state.subscriptions.filter(s => !s.deleted_at)).map(s => [s.name, s.plan, catName(s), s.amount, s.currency, s.billing_type, s.cycle, s.cycle_count, s.start_date, s.next_renewal_date, s.remark, s.url, s.remind_days_before, s.billing_anchor_day, s.icon])])
+    if (path === '/api/subscriptions/export.csv') return csv([['name', 'plan', 'category', 'amount', 'currency', 'billing_type', 'cycle', 'cycle_count', 'start_date', 'next_renewal_date', 'remark', 'url', 'remind_days_before', 'billing_anchor_day', 'icon'], ...displayOrdered(state.subscriptions.filter(s => !s.deleted_at)).map(s => [s.name, s.plan, s.category_id == null ? '' : catName(s), s.amount, s.currency, s.billing_type, s.cycle, s.cycle_count, s.start_date, s.next_renewal_date, s.remark, s.url, s.remind_days_before, s.billing_anchor_day, s.icon])])
     if (path === '/api/subscriptions/import-csv') {
       const before = copy(state)
       try {
         const rows = parseCsv(body.content)
+        let imported = 0, skipped = 0
         for (const row of rows) {
-          const cat = row.category ? await request('post', '/api/categories', { name: row.category }) : null
-          await request('post', '/api/subscriptions', { ...row, category_id: cat?.id || null, amount: Number(row.amount || 0), cycle_count: Number(row.cycle_count || 1), start_date: row.start_date || today, next_renewal_date: row.next_renewal_date || null, __allow_missing_renewal: !row.next_renewal_date })
+          // 旧版导出把无分类写成显示名「未分类 / Uncategorized」，导入时按空处理，避免建出假分类
+          const categoryName = row.category && row.category !== '未分类 / Uncategorized' ? row.category : ''
+          const amount = round(Number(row.amount || 0))
+          const renewal = row.next_renewal_date || null
+          // 四项相同（名称+金额+币种+下次续费日期）判重：与 JSON 追加恢复同一口径，回收站中的不算
+          if (state.subscriptions.some(s => !s.deleted_at && s.name === row.name && s.amount === amount && s.currency === row.currency && (s.next_renewal_date || null) === renewal)) { skipped++; continue }
+          const cat = categoryName ? await request('post', '/api/categories', { name: categoryName }) : null
+          await request('post', '/api/subscriptions', { ...row, category: categoryName, category_id: cat?.id || null, amount, cycle_count: Number(row.cycle_count || 1), start_date: row.start_date || today, next_renewal_date: renewal, __allow_missing_renewal: !row.next_renewal_date })
+          imported++
         }
-        return { ok: true, imported: rows.length }
+        return { ok: true, imported, skipped }
       } catch (e) { state = before; throw e }
     }
     const payMatch = path.match(/^\/api\/payments(?:\/(\d+))?$/)

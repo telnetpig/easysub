@@ -316,7 +316,7 @@ async function importCsv(e) {
   try {
     const content = await file.text()
     const { data } = await api.post('/api/subscriptions/import-csv', { content })
-    toast(t('sub.csvImported', { n: data.imported }))
+    toast(data.skipped ? t('sub.csvImportedSkipped', { n: data.imported, m: data.skipped }) : t('sub.csvImported', { n: data.imported }))
     load()
   } catch (err) { toast(err.response?.data?.detail || 'Error', 'err') } finally { e.target.value = '' }
 }

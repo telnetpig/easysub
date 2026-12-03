@@ -150,9 +150,47 @@ test('CSV round-trip preserves the subscription icon', async () => {
   const csvText = await a.request('get', '/api/subscriptions/export.csv')
   assert.match(csvText.split('\r\n')[0], /,icon$/)
   const b = createPreviewStore()
+  // b 里已有一条四项相同的 Netflix（种子），先删掉（进回收站不拦导入），否则会被判重跳过
+  const seedNetflix = (await b.request('get', '/api/subscriptions', {}, { include_archived: 'true' })).find(x => x.name === 'Netflix')
+  await b.request('delete', `/api/subscriptions/${seedNetflix.id}`)
   await b.request('post', '/api/subscriptions/import-csv', { content: csvText })
   const imported = (await b.request('get', '/api/subscriptions')).filter(x => x.id >= 1000)
   assert.equal(imported.find(x => x.name === 'Netflix')?.icon, '/preview-icons/netflix_com.png')
+})
+
+test('CSV import dedupes identical subscriptions and keeps uncategorized uncategorized', async () => {
+  const s = createPreviewStore()
+  const csvText = await s.request('get', '/api/subscriptions/export.csv')
+  const subsBefore = s.state.subscriptions.length, paysBefore = s.state.payments.length
+  const r = await s.request('post', '/api/subscriptions/import-csv', { content: csvText })
+  assert.equal(r.imported, 0)
+  assert.ok(r.skipped > 0)
+  assert.equal(s.state.subscriptions.length, subsBefore)
+  assert.equal(s.state.payments.length, paysBefore)
+  // 旧格式 CSV：分类列写着显示名「未分类 / Uncategorized」，导入后仍是无分类、不建假分类
+  const r2 = await s.request('post', '/api/subscriptions/import-csv', { content: 'name,amount,currency,next_renewal_date,category\n旧格式测试,9,CNY,2027-05-01,未分类 / Uncategorized' })
+  assert.equal(r2.imported, 1)
+  assert.equal(s.state.subscriptions.find(x => x.name === '旧格式测试').category_id, null)
+  assert.ok(!s.state.categories.some(c => c.name === '未分类 / Uncategorized'))
+})
+
+test('append restore dedupes payments but tops up a genuinely missing one', async () => {
+  const s = createPreviewStore()
+  const a = await s.request('post', '/api/subscriptions', { name: '判重测试', amount: 5, currency: 'CNY', billing_type: 'recurring', cycle: 'month', cycle_count: 1, start_date: '2026-12-01', next_renewal_date: '2027-01-01' })
+  const bak = JSON.parse(JSON.stringify(s.backup()))
+  const subsBefore = s.state.subscriptions.length, paysBefore = s.state.payments.length
+  const r = s.restore(bak, false)
+  assert.equal(r.imported, 0)
+  assert.equal(s.state.subscriptions.length, subsBefore)
+  assert.equal(s.state.payments.length, paysBefore)
+  // 备份里多出一笔本地没有的补计流水（订阅四项未变）：应补进并挂到现有订阅
+  const bak2 = JSON.parse(JSON.stringify(bak))
+  bak2.payments.push({ id: 999999, subscription_id: a.id, name_snapshot: '判重测试', paid_date: '2026-12-15', amount: 5, currency: 'CNY', amount_in_base: 5, type: 'backfill', operation_id: null, note: null, created_at: '2026-12-15T00:00:00.000Z', deleted_at: null })
+  s.restore(bak2, false)
+  const landed = s.state.payments.filter(p => p.type === 'backfill' && p.paid_date === '2026-12-15')
+  assert.equal(landed.length, 1)
+  assert.equal(landed[0].subscription_id, a.id)
+  assert.equal(s.state.payments.length, paysBefore + 1)
 })
 
 test('legacy nullable family members restore without rejecting valid website backup', () => {
