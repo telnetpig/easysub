@@ -125,7 +125,7 @@
               <span class="lr-rank num">{{ i + 1 }}</span>
               <SubIcon :icon="s.icon" :name="s.name" :size="32" />
               <div class="lr-main">
-                <div class="lr-name">{{ s.name }}<span v-if="s.plan" class="lr-plan"> · {{ s.plan }}</span></div>
+                <div class="lr-name">{{ s.name }}<span v-if="s.plan" class="lr-plan">-{{ s.plan }}</span></div>
                 <div class="lr-sub">{{ catName(s.category_id) }}</div>
                 <div v-if="s.remark" class="lr-remark">{{ s.remark }}</div>
               </div>
@@ -221,7 +221,7 @@
                         <RouterLink v-for="s in catRows('recurring', r.category)" :key="s.id" class="lr-row row-link" :to="'/subscriptions/' + s.id">
                           <SubIcon :icon="s.icon" :name="s.name" :size="32" />
                           <div class="lr-main">
-                            <div class="lr-name">{{ s.name }}<span v-if="s.plan" class="lr-plan"> · {{ s.plan }}</span></div>
+                            <div class="lr-name">{{ s.name }}<span v-if="s.plan" class="lr-plan">-{{ s.plan }}</span></div>
                             <div v-if="s.remark" class="lr-remark">{{ s.remark }}</div>
                           </div>
                           <div class="lr-amt num">{{ cur }} {{ (s.amount_in_base || 0).toFixed(2) }}</div>
@@ -255,7 +255,7 @@
                         <RouterLink v-for="s in catRows('onetime', r.category)" :key="s.id" class="lr-row row-link" :to="'/subscriptions/' + s.id">
                           <SubIcon :icon="s.icon" :name="s.name" :size="32" />
                           <div class="lr-main">
-                            <div class="lr-name">{{ s.name }}<span v-if="s.plan" class="lr-plan"> · {{ s.plan }}</span></div>
+                            <div class="lr-name">{{ s.name }}<span v-if="s.plan" class="lr-plan">-{{ s.plan }}</span></div>
                             <div v-if="s.remark" class="lr-remark">{{ s.remark }}</div>
                           </div>
                           <div class="lr-side">

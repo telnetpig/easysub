@@ -55,6 +55,11 @@ test('reports: expired mirrors upcoming (plan-only second line); one-time and dr
   assert.equal(reports.split('{{ s.plan || catName(s.category_id) }}').length - 1, 2)
 })
 
+test('reports: ranking and category-detail rows keep inline layout but with hyphen -套餐', () => {
+  assert.equal(reports.split('class="lr-plan">-{{ s.plan }}</span>').length - 1, 3)
+  assert.ok(!reports.includes('class="lr-plan"> · '))
+})
+
 test('dashboard: upcoming, category overview and recent all suffix -plan', () => {
   assert.equal(dashboard.split('class="muted">-{{ s.plan }}</span>').length - 1, 3)
 })
