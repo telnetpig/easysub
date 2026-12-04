@@ -294,6 +294,24 @@ test('ledger: editing first-pay fields regenerates pristine initial rows; hand-t
   assert.equal(rows.length, 1); assert.equal(rows[0].type, 'remaining'); assert.equal(rows[0].amount, 1)
 })
 
+test('ledger: diverged rows (fields edited to CNY, rows left in USD) heal on the next first-pay edit — currency is not pristine evidence', async () => {
+  const store = createPreviewStore('2026-07-01')
+  const s = await store.request('post', '/api/subscriptions', { name: 'Diverged', amount: 1, currency: 'USD', premium_amount: 600, premium_currency: 'USD', remaining_value: 500, start_date: '2022-09-10', next_renewal_date: '2026-12-10', cycle: 'year' })
+  // 模拟修复前留下的分叉状态：订阅字段已是 CNY，首付流水还停在 USD（直接改 state 构造存量分叉）
+  const rec = store.state.subscriptions.find(x => x.id === s.id)
+  rec.currency = 'CNY'; rec.premium_currency = 'CNY'
+  let rows = await store.request('get', '/api/payments', {}, { subscription_id: s.id })
+  assert.equal(rows.find(r => r.type === 'premium').currency, 'USD')
+  // 再编辑任一首付字段：金额/类型/日期对得上即认作原始行，按现行字段币种整体重新生成
+  await store.request('put', `/api/subscriptions/${s.id}`, { premium_amount: 601 })
+  rows = await store.request('get', '/api/payments', {}, { subscription_id: s.id })
+  assert.equal(rows.length, 2)
+  assert.equal(rows.find(r => r.type === 'premium').amount, 601)
+  assert.equal(rows.find(r => r.type === 'premium').currency, 'CNY')
+  assert.equal(rows.find(r => r.type === 'remaining').amount, 500)
+  assert.equal(rows.find(r => r.type === 'remaining').currency, 'CNY')
+})
+
 test('ledger: dashboard month/year spend is cash basis, refund nets out, inactive subs still count', async () => {
   const store = createPreviewStore('2026-07-15')
   const base = await store.request('get', '/api/dashboard')

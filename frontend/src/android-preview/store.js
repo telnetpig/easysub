@@ -132,7 +132,9 @@ export function createPreviewStore(fixedDay = null) {
     for (const spec of initialPaymentSpecs(item)) addPayment(item, { paid_date: item.start_date, ...spec })
   }
   // 编辑同步首付流水：首付相关字段变了、且现有首付流水仍是新建时生成的原样（没被手动删改过）时，按新值
-  // 重新生成——纠正误填的币种/金额时账面自动跟上；用户手动删过、补过的流水一律不碰（流水为源不变）
+  // 重新生成——纠正误填的币种/金额时账面自动跟上；用户手动删过、补过的流水一律不碰（流水为源不变）。
+  // 原样比对不比币种：币种填错正是靠编辑纠正的情形，流水币种与字段不一致不能当作「手动改过」的证据
+  // （v1 比币种把已分叉的记录永久锁死，EDDY 两次踩中，2026-12-05 改）；金额/类型/日期/绑定组才是原样证据
   const FIRST_PAY_FIELDS = ['amount', 'currency', 'premium_amount', 'premium_currency', 'remaining_value', 'start_date', 'billing_type']
   function syncInitialPayments(before, after) {
     if (!FIRST_PAY_FIELDS.some(k => !Object.is(before[k], after[k]))) return
@@ -140,7 +142,7 @@ export function createPreviewStore(fixedDay = null) {
     const specs = initialPaymentSpecs(before)
     const rows = state.payments.filter(p => p.subscription_id === after.id && !p.deleted_at && ['initial', 'premium', 'remaining', 'one_time'].includes(p.type))
     if (!rows.length || rows.length !== specs.length) return
-    const pristine = specs.every(spec => rows.some(r => r.type === spec.type && r.amount === round(spec.amount) && r.currency === spec.currency && (r.group_id || null) === spec.group_id && r.paid_date === before.start_date))
+    const pristine = specs.every(spec => rows.some(r => r.type === spec.type && r.amount === round(spec.amount) && (r.group_id || null) === spec.group_id && r.paid_date === before.start_date))
     if (!pristine) return
     state.payments = state.payments.filter(p => !rows.includes(p))
     writeInitialPayments(after)
