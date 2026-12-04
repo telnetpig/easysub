@@ -58,8 +58,8 @@ function normalize(s, today, opts = {}) {
   }
   if (out.billing_type === 'one_time') { out.premium_amount = 0; out.remaining_value = null; out.premium_currency = out.currency }
   else if (out.premium_currency === out.currency) { if (out.premium_amount + (out.remaining_value ?? out.amount) < 0) throw codedError('PREMIUM_REMAINING_NEGATIVE') }
-  // 跨币种溢价自成一笔流水，不能为负（负数行只有回款）；同币种折价靠与剩余价值净额抵扣（见上）
-  else if (out.premium_amount < 0) throw codedError('PREMIUM_INVALID')
+  // 跨币种溢价可为负（折价买入：溢价按买入时点的账填、剩余价值按订阅币种计价，两行各记各的快照）。
+  // 不做基准币合计 ≥0 把关：溢价是历史时点的差额、折算用的是录入时汇率，跨年波动会误杀真实录入（EDDY 2026-12-05 拍板）
   if (out.family_members == null) out.family_members = []
   if (!Array.isArray(out.family_members)) throw codedError('FAMILY_MEMBERS_FORMAT')
   out.archived = !!out.archived
@@ -377,8 +377,9 @@ export function createPreviewStore(fixedDay = null) {
       }
       if (!id && method === 'post') { const item = normalize({ ...body, id: next++ }, today, { allowMissingRenewal: body.__allow_missing_renewal === true }); item.ledger_seeded = true; state.subscriptions.push(item)
         if (item.billing_type === 'one_time') addPayment(item, { paid_date: item.start_date, amount: item.amount, currency: item.currency, type: 'one_time' })
-        // 溢价 > 0：首期拆两笔绑定行（溢价自带币种 + 剩余价值订阅币种），各记各的入账快照
-        else if (item.premium_amount > 0) { const g = `init-${item.id}`; addPayment(item, { paid_date: item.start_date, amount: item.premium_amount, currency: item.premium_currency, type: 'premium', group_id: g }); addPayment(item, { paid_date: item.start_date, amount: item.remaining_value ?? item.amount, currency: item.currency, type: 'remaining', group_id: g }) }
+        // 溢价 ≠ 0 且（溢价为正 或 跨币种）：首期拆两笔绑定行（溢价自带币种 + 剩余价值订阅币种），各记各的入账快照；
+        // 跨币种负溢价 = 折价买入（如 40 元买下剩余价值 10 美元的域名），溢价行以负数入账、在支出合计里抵扣
+        else if (item.premium_amount > 0 || (item.premium_amount < 0 && item.premium_currency !== item.currency)) { const g = `init-${item.id}`; addPayment(item, { paid_date: item.start_date, amount: item.premium_amount, currency: item.premium_currency, type: 'premium', group_id: g }); addPayment(item, { paid_date: item.start_date, amount: item.remaining_value ?? item.amount, currency: item.currency, type: 'remaining', group_id: g }) }
         // 无溢价（或同币种折价净额）：一笔「全部金额」
         else addPayment(item, { paid_date: item.start_date, amount: firstCycleAmount(item), currency: item.currency, type: 'initial' })
         log('subscription.create', `新增「${item.name}」`); return out(item) }

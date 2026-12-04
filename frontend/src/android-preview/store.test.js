@@ -234,7 +234,7 @@ test('ledger: cross-currency premium (SIM card case) writes premium in its own c
   assert.equal(premium.amount_in_base + remaining.amount_in_base, 757.2, 'cash spend sums both snapshots')
 })
 
-test('ledger: no premium writes a single initial row; same-currency discount nets into it; cross-currency negative premium rejected', async () => {
+test('ledger: no premium writes a single initial row; same-currency discount nets into it; cross-currency negative premium splits into a pair', async () => {
   const store = createPreviewStore('2026-07-01')
   const a = await store.request('post', '/api/subscriptions', { name: 'Plain', amount: 100, start_date: '2026-07-01', next_renewal_date: '2026-08-01' })
   let rows = await store.request('get', '/api/payments', {}, { subscription_id: a.id })
@@ -242,7 +242,15 @@ test('ledger: no premium writes a single initial row; same-currency discount net
   const b = await store.request('post', '/api/subscriptions', { name: 'Discounted', amount: 100, premium_amount: -20, remaining_value: 100, start_date: '2026-07-01', next_renewal_date: '2026-08-01' })
   rows = await store.request('get', '/api/payments', {}, { subscription_id: b.id })
   assert.equal(rows.length, 1); assert.equal(rows[0].type, 'initial'); assert.equal(rows[0].amount, 80)
-  await assert.rejects(() => store.request('post', '/api/subscriptions', { name: 'Bad', amount: 1, currency: 'USD', premium_amount: -5, premium_currency: 'CNY', start_date: '2026-07-01', next_renewal_date: '2027-07-01', cycle: 'year' }), /PREMIUM_INVALID/)
+  // 跨币种负溢价 = 折价买入（EDDY 的域名案例：40 元买下剩余价值 10 美元的域名）：放行并拆两行绑定流水，
+  // 溢价行以负数按自有币种入账、剩余价值行按订阅币种入账，不做基准币合计把关（汇率跨年波动会误杀）
+  const c = await store.request('post', '/api/subscriptions', { name: 'DomainDeal', amount: 1, currency: 'USD', premium_amount: -30, premium_currency: 'CNY', remaining_value: 10, start_date: '2020-07-01', next_renewal_date: '2030-07-01', cycle: 'year' })
+  rows = await store.request('get', '/api/payments', {}, { subscription_id: c.id })
+  assert.equal(rows.length, 2)
+  const prem = rows.find(r => r.type === 'premium'), rem = rows.find(r => r.type === 'remaining')
+  assert.equal(prem.amount, -30); assert.equal(prem.currency, 'CNY')
+  assert.equal(rem.amount, 10); assert.equal(rem.currency, 'USD')
+  assert.ok(prem.group_id && prem.group_id === rem.group_id)
 })
 
 test('ledger: dashboard month/year spend is cash basis, refund nets out, inactive subs still count', async () => {
