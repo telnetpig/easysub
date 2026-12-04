@@ -1,6 +1,6 @@
 <template>
   <div>
-    <header class="page-head spend-head"><h1>{{ period }} {{ t('spend.title') }}</h1><div class="spend-switch"><label>{{ t('spend.year') }}<select :value="year" @change="switchYear($event.target.value)"><option v-for="y in yearOptions" :key="y" :value="y">{{ y }}</option></select></label><label v-if="month">{{ t('spend.month') }}<select :value="month.slice(5)" @change="switchMonth($event.target.value)"><option v-for="m in monthOptions" :key="m" :value="m">{{ m }}</option></select></label></div><router-link class="btn ghost" to="/dashboard">{{ t('nav.dashboard') }}</router-link></header>
+    <header class="page-head spend-head"><h1>{{ period }} {{ t('spend.title') }}</h1><div class="spend-switch"><label>{{ t('spend.year') }}<select :value="year" @change="switchYear($event.target.value)"><option v-for="y in yearOptions" :key="y" :value="y">{{ y }}</option></select></label><label>{{ t('spend.month') }}<select :value="month ? month.slice(5) : ''" @change="switchMonth($event.target.value)"><option value="">{{ t('spend.allMonths') }}</option><option v-for="m in monthOptions" :key="m" :value="m">{{ m }}</option></select></label></div><router-link class="btn ghost" to="/dashboard">{{ t('nav.dashboard') }}</router-link></header>
     <section class="card">
       <div class="spend-total"><span>{{ t('spend.total') }}</span><strong class="num">{{ total.toFixed(2) }} {{ base }}</strong></div>
       <template v-if="groups">
@@ -111,10 +111,14 @@ function switchYear(y) {
   if (!month.value) { router.replace({ path: '/spending', query: { year: y } }); return }
   const keep = `${y}-${month.value.slice(5)}`
   const has = (allRows.value || []).some(p => String(p.paid_date || '').startsWith(keep))
-  const monthsInYear = [...new Set((allRows.value || []).filter(p => String(p.paid_date || '').startsWith(y + '-')).map(p => p.paid_date.slice(0, 7)))].sort()
-  router.replace({ path: '/spending', query: { month: has ? keep : (monthsInYear[monthsInYear.length - 1] || keep) } })
+  // 原月份在新年份无流水 → 回到「全部」（整年视图），不硬留不存在的月份
+  if (has) router.replace({ path: '/spending', query: { month: keep } })
+  else router.replace({ path: '/spending', query: { year: y } })
 }
-function switchMonth(m) { router.replace({ path: '/spending', query: { month: `${year.value}-${m}` } }) }
+function switchMonth(m) {
+  if (!m) { router.replace({ path: '/spending', query: { year: year.value } }); return }
+  router.replace({ path: '/spending', query: { month: `${year.value}-${m}` } })
+}
 watch(year, () => { loadPayments() })
 async function loadPayments() {
   try { rows.value = (await api.get('/api/payments', { params: { year: year.value } })).data } catch { rows.value = [] }

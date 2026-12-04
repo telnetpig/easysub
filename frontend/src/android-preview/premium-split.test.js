@@ -63,6 +63,8 @@ test('spend detail: year/month switcher driven by years present in payments', ()
   const spend = read('../views/SpendingDetail.vue')
   assert.ok(spend.includes("t('spend.year')") && spend.includes('switchYear') && spend.includes('yearOptions'), 'year switch')
   assert.ok(spend.includes("t('spend.month')") && spend.includes('switchMonth') && spend.includes('monthOptions'), 'month switch')
+  assert.ok(spend.includes("t('spend.allMonths')"), 'month dropdown has an All option in both views')
+  assert.ok(!spend.includes('<label v-if="month">{{ t(\'spend.month\') }}'), 'month dropdown is not month-view-only')
 })
 
 test('i18n: backfill/refund type labels renamed in zh; spend switch labels in all locales', () => {
@@ -72,6 +74,7 @@ test('i18n: backfill/refund type labels renamed in zh; spend switch labels in al
   assert.ok(!i18n.includes("payBackfill: '补计金额'"), 'old backfill label gone')
   assert.ok(i18n.includes("year: '年份'") && i18n.includes("year: 'Year'") && i18n.includes("year: 'Год'"), 'spend year labels')
   assert.ok(i18n.includes("month: '月份'") && i18n.includes("month: 'Month'") && i18n.includes("month: 'Месяц'"), 'spend month labels')
+  assert.ok(i18n.includes("allMonths: '全部'") && i18n.includes("allMonths: 'All'") && i18n.includes("allMonths: 'Все'"), 'spend all-months labels')
 })
 
 test('i18n: renamed and new payment labels exist', () => {

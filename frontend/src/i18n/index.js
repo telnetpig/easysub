@@ -31,7 +31,7 @@ const zh = {
     done: '配置完成，正在跳转登录...'
   },
   nav: { more: '更多', dashboard: '仪表盘', subscriptions: '订阅管理', calendar: '日历', reports: '报表分析', notifications: '通知中心', notifyConfig: '通知配置', logs: '实时日志', settings: '设置', users: '用户管理', logout: '退出' },
-  spend: { title: '实际支出明细', total: '合计', subtotal: '小计', year: '年份', month: '月份', delTitle: '删除付款记录', delTip: '删除 {name} 在 {date} 的付款记录（{amount}）？删除后本月/年度实际支出将相应减少。' },
+  spend: { title: '实际支出明细', total: '合计', subtotal: '小计', year: '年份', month: '月份', allMonths: '全部', delTitle: '删除付款记录', delTip: '删除 {name} 在 {date} 的付款记录（{amount}）？删除后本月/年度实际支出将相应减少。' },
   notifyCfg: {
     title: '通知', save: '保存通知配置', test: '测试通知', saved: '已保存', testOk: '测试通知已发送',
     tgApiBase: 'TG API 反代（可选）', httpProxy: 'HTTP 代理（可选）',
@@ -277,7 +277,7 @@ const en = {
     done: 'Done, redirecting to login...'
   },
   nav: { more: 'More', dashboard: 'Dashboard', subscriptions: 'Subscriptions', calendar: 'Calendar', reports: 'Reports', notifications: 'Notifications', notifyConfig: 'Notify Channels', logs: 'Live Logs', settings: 'Settings', users: 'Users', logout: 'Logout' },
-  spend: { title: 'Actual spending details', total: 'Total', subtotal: 'Subtotal', year: 'Year', month: 'Month', delTitle: 'Delete payment record', delTip: 'Delete the payment for {name} on {date} ({amount})? Actual monthly/yearly spend will decrease accordingly.' },
+  spend: { title: 'Actual spending details', total: 'Total', subtotal: 'Subtotal', year: 'Year', month: 'Month', allMonths: 'All', delTitle: 'Delete payment record', delTip: 'Delete the payment for {name} on {date} ({amount})? Actual monthly/yearly spend will decrease accordingly.' },
   notifyCfg: {
     title: 'Notifications', save: 'Save config', test: 'Test', saved: 'Saved', testOk: 'Test notification sent',
     tgApiBase: 'TG API proxy (optional)', httpProxy: 'HTTP proxy (optional)',
@@ -522,7 +522,7 @@ const ru = {
     done: 'Готово, переход ко входу...'
   },
   nav: { more: 'Ещё', dashboard: 'Панель', subscriptions: 'Подписки', calendar: 'Календарь', reports: 'Отчёты', notifications: 'Уведомления', notifyConfig: 'Каналы', logs: 'Логи', settings: 'Настройки', users: 'Пользователи', logout: 'Выход' },
-  spend: { title: 'Детализация фактических расходов', total: 'Итого', subtotal: 'Подитог', year: 'Год', month: 'Месяц', delTitle: 'Удалить запись о платеже', delTip: 'Удалить платёж {name} от {date} ({amount})? Фактические расходы за месяц и год уменьшатся.' },
+  spend: { title: 'Детализация фактических расходов', total: 'Итого', subtotal: 'Подитог', year: 'Год', month: 'Месяц', allMonths: 'Все', delTitle: 'Удалить запись о платеже', delTip: 'Удалить платёж {name} от {date} ({amount})? Фактические расходы за месяц и год уменьшатся.' },
   notifyCfg: {
     title: 'Уведомления', save: 'Сохранить', test: 'Тест', saved: 'Сохранено', testOk: 'Тестовое уведомление отправлено',
     tgApiBase: 'TG API прокси (опц.)', httpProxy: 'HTTP прокси (опц.)',
