@@ -12,7 +12,6 @@
                 <div class="pair-rows">
                   <SpendPayRow v-for="p in item.pair" :key="p.id" class="pair-row" :p="p" :exists="exists(p)" :name="subName(p)" :type-label="payType(p.type)" :base="base" :base-amt="baseAmt(p)" :del-label="t('sub.delete')" @del="askDelete" />
                 </div>
-                <PairBrace />
               </template>
               <SpendPayRow v-else :p="item.row" :exists="exists(item.row)" :name="subName(item.row)" :type-label="payType(item.row.type)" :base="base" :base-amt="baseAmt(item.row)" :del-label="t('sub.delete')" @del="askDelete" />
             </li>
@@ -25,7 +24,6 @@
             <div class="pair-rows">
               <SpendPayRow v-for="p in item.pair" :key="p.id" class="pair-row" :p="p" :exists="exists(p)" :name="subName(p)" :type-label="payType(p.type)" :base="base" :base-amt="baseAmt(p)" :del-label="t('sub.delete')" @del="askDelete" />
             </div>
-            <PairBrace />
           </template>
           <SpendPayRow v-else :p="item.row" :exists="exists(item.row)" :name="subName(item.row)" :type-label="payType(item.row.type)" :base="base" :base-amt="baseAmt(item.row)" :del-label="t('sub.delete')" @del="askDelete" />
         </li>
@@ -63,7 +61,6 @@ import { useI18n } from 'vue-i18n'
 import api from '../api'
 import BaseModal from '../components/BaseModal.vue'
 import SpendPayRow from '../components/SpendPayRow.vue'
-import PairBrace from '../components/PairBrace.vue'
 import { pairUp, siblingOf, siblingLabel } from '../payment-pairs.js'
 const route = useRoute(), router = useRouter(), { t } = useI18n()
 const androidPreview = inject('preview', null)
@@ -185,9 +182,8 @@ a.pay-row:hover .pay-name { text-decoration: underline; }
 .pay-del { margin-left: auto; background: none; border: 0; color: var(--text-faint); cursor: pointer; padding: 2px 4px; display: inline-flex; align-items: center; }
 .pay-del:hover { color: var(--late); }
 .del-err { color: var(--late); font-size: 13px; }
-.pay-pair { display: flex; align-items: stretch; }
+.pay-pair { background: var(--surface-2, rgba(127,127,127,.07)); border: 1px solid var(--border); border-radius: 10px; padding: 0 10px; margin: 6px 0; }
 .pair-rows { display: flex; flex-direction: column; }
-.pair-row { width: max-content; max-width: 100%; }
 .pair-rows .pair-row:first-child { border-bottom: 1px dashed var(--border); }
 .bind-check { display: flex; align-items: center; gap: 8px; font-size: 14px; background: var(--surface-2, rgba(127,127,127,.08)); border-radius: 8px; padding: 9px 11px; margin: 10px 0 12px; cursor: pointer; }
 .bind-ask { font-size: 13px; line-height: 1.6; margin: 4px 0 14px; }

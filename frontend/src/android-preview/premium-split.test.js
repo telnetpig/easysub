@@ -38,12 +38,14 @@ test('form: premium has its own currency select, first-cycle row is gone, backfi
   assert.ok(form.includes('missedRenewals'), 'step-count helper')
 })
 
-test('lists: spend detail and both detail pages render pairs with brace and base-currency hints', () => {
+test('lists: spend detail and both detail pages render pairs as tinted groups (no brace) with base-currency hints', () => {
   const spend = read('../views/SpendingDetail.vue')
-  assert.ok(spend.includes('pairUp') && spend.includes('PairBrace') && spend.includes("t('sub.delBindAsk'"), 'spend detail pair + bind ask')
+  assert.ok(spend.includes('pairUp') && spend.includes('pay-pair') && spend.includes("t('sub.delBindAsk'"), 'spend detail pair + bind ask')
+  assert.ok(!spend.includes('PairBrace'), 'spend detail brace removed')
   for (const f of ['../views/SubscriptionDetail.vue', './SubscriptionDetail.vue']) {
     const src = read(f)
-    assert.ok(src.includes('PairBrace'), f + ' brace')
+    assert.ok(!src.includes('PairBrace'), f + ' brace removed')
+    assert.ok(src.includes('pay-pair'), f + ' tinted pair group')
     assert.ok(src.includes('≈'), f + ' base hint')
     assert.ok(src.includes("premium: 'Premium'"), f + ' premium type label')
   }

@@ -13,7 +13,7 @@
       <SubscriptionForm ref="subForm" />
       <SubscriptionRenewDialog ref="renewDlg" />
       <section class="card" ref="paySection"><h2>{{ t('sub.payHistory') }}</h2>
-        <ul v-if="payments.length" class="pay-list"><template v-for="item in payItems" :key="item.pair ? 'pair-' + item.pair[0].group_id : item.row.id"><li v-if="item.row"><span class="num">{{ item.row.paid_date }}</span><span>{{ payType(item.row.type) }}</span><span class="num" :class="{ refund: item.row.amount < 0 }">{{ item.row.amount.toFixed(2) }} {{ item.row.currency }}</span><span v-if="item.row.currency !== baseCur && item.row.amount_in_base != null" class="num muted">≈ {{ Number(item.row.amount_in_base).toFixed(2) }} {{ baseCur }}</span><span v-if="item.row.note" class="muted">{{ item.row.note }}</span><button v-if="!subscription.deleted_at" class="btn ghost sm" @click="removePayment(item.row)">{{ t('sub.delete') }}</button></li><li v-else class="pay-pair"><div class="pair-rows"><div v-for="p in item.pair" :key="p.id" class="pay-line"><span class="num">{{ p.paid_date }}</span><span>{{ payType(p.type) }}</span><span class="num" :class="{ refund: p.amount < 0 }">{{ p.amount.toFixed(2) }} {{ p.currency }}</span><span v-if="p.currency !== baseCur && p.amount_in_base != null" class="num muted">≈ {{ Number(p.amount_in_base).toFixed(2) }} {{ baseCur }}</span><span v-if="p.note" class="muted">{{ p.note }}</span><button v-if="!subscription.deleted_at" class="btn ghost sm" @click="removePayment(p)">{{ t('sub.delete') }}</button></div></div><PairBrace /></li></template></ul>
+        <ul v-if="payments.length" class="pay-list"><template v-for="item in payItems" :key="item.pair ? 'pair-' + item.pair[0].group_id : item.row.id"><li v-if="item.row"><span class="num">{{ item.row.paid_date }}</span><span>{{ payType(item.row.type) }}</span><span class="num" :class="{ refund: item.row.amount < 0 }">{{ item.row.amount.toFixed(2) }} {{ item.row.currency }}</span><span v-if="item.row.currency !== baseCur && item.row.amount_in_base != null" class="num muted">≈ {{ Number(item.row.amount_in_base).toFixed(2) }} {{ baseCur }}</span><span v-if="item.row.note" class="muted">{{ item.row.note }}</span><button v-if="!subscription.deleted_at" class="btn ghost sm" @click="removePayment(item.row)">{{ t('sub.delete') }}</button></li><li v-else class="pay-pair"><div class="pair-rows"><div v-for="p in item.pair" :key="p.id" class="pay-line"><span class="num">{{ p.paid_date }}</span><span>{{ payType(p.type) }}</span><span class="num" :class="{ refund: p.amount < 0 }">{{ p.amount.toFixed(2) }} {{ p.currency }}</span><span v-if="p.currency !== baseCur && p.amount_in_base != null" class="num muted">≈ {{ Number(p.amount_in_base).toFixed(2) }} {{ baseCur }}</span><span v-if="p.note" class="muted">{{ p.note }}</span><button v-if="!subscription.deleted_at" class="btn ghost sm" @click="removePayment(p)">{{ t('sub.delete') }}</button></div></div></li></template></ul>
         <p v-else class="muted">{{ t('reports.noData') }}</p>
         <form v-if="!subscription.deleted_at" class="pay-form" @submit.prevent="addPayment">
           <label>{{ t('sub.payDate') }}<input v-model="payForm.paid_date" type="date" required /></label>
@@ -51,7 +51,6 @@ import SubscriptionDeleteDialog from '../components/SubscriptionDeleteDialog.vue
 import SubscriptionPurgeDialog from '../components/SubscriptionPurgeDialog.vue'
 import SubscriptionArchiveDialog from '../components/SubscriptionArchiveDialog.vue'
 import BaseModal from '../components/BaseModal.vue'
-import PairBrace from '../components/PairBrace.vue'
 import { pairUp, siblingOf, siblingLabel } from '../payment-pairs.js'
 import { urlHref } from '../url-href.js'
 import { todayYMD } from '../billing-date.js'
@@ -158,9 +157,9 @@ const fields = computed(() => {
 .pay-form { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
 .pay-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; }
 .pay-form .err { color: var(--danger, #c0392b); }
-.pay-list li.pay-pair { display: flex; align-items: stretch; }
-.pair-rows { display: flex; flex-direction: column; flex: none; }
-.pay-line { display: flex; gap: 10px; align-items: center; padding: 7px 0; flex-wrap: wrap; width: max-content; max-width: 100%; }
+.pay-list li.pay-pair { display: block; background: var(--surface-2, rgba(127,127,127,.07)); border: 1px solid var(--border); border-radius: 10px; padding: 0 10px; margin: 6px 0; }
+.pair-rows { display: flex; flex-direction: column; }
+.pay-line { display: flex; gap: 10px; align-items: center; padding: 7px 0; flex-wrap: wrap; }
 .pair-rows .pay-line:first-child { border-bottom: 1px dashed var(--border); }
 .bind-ask { font-size: 13px; line-height: 1.6; margin: 4px 0 14px; }
 .bind-btns { display: flex; flex-direction: column; gap: 8px; }
