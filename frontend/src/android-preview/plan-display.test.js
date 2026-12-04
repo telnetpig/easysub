@@ -48,6 +48,13 @@ test('reports: recent payments split name/plan onto two lines; upcoming second l
   assert.ok(reports.includes('<div v-if="s.plan" class="lr-sub">{{ s.plan }}</div>'))
 })
 
+test('reports: expired mirrors upcoming (plan-only second line); one-time and drill split name/plan like recent payments', () => {
+  // 即将到期 + 已过期：第二行只留套餐，共两处
+  assert.equal(reports.split('<div v-if="s.plan" class="lr-sub">{{ s.plan }}</div>').length - 1, 2)
+  // 买断 + 钻取：名称单独一行，第二行套餐优先、分类回退，共两处
+  assert.equal(reports.split('{{ s.plan || catName(s.category_id) }}').length - 1, 2)
+})
+
 test('dashboard: upcoming, category overview and recent all suffix -plan', () => {
   assert.equal(dashboard.split('class="muted">-{{ s.plan }}</span>').length - 1, 3)
 })

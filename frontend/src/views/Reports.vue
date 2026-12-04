@@ -53,8 +53,8 @@
           <RouterLink v-for="s in drillRows" :key="s.id" class="lr-row row-link" :to="'/subscriptions/' + s.id">
             <SubIcon :icon="s.icon" :name="s.name" :size="32" />
             <div class="lr-main">
-              <div class="lr-name">{{ s.name }}<span v-if="s.plan" class="lr-plan"> · {{ s.plan }}</span></div>
-              <div class="lr-sub">{{ catName(s.category_id) }}<template v-if="drill === 'onetime' && s.currency !== cur"> · {{ Number(s.amount).toFixed(2) }} {{ s.currency }}</template></div>
+              <div class="lr-name">{{ s.name }}</div>
+              <div class="lr-sub">{{ s.plan || catName(s.category_id) }}<template v-if="drill === 'onetime' && s.currency !== cur"> · {{ Number(s.amount).toFixed(2) }} {{ s.currency }}</template></div>
               <div v-if="s.remark" class="lr-remark">{{ s.remark }}</div>
             </div>
             <div v-if="drill === 'onetime'" class="lr-side">
@@ -166,7 +166,7 @@
               <SubIcon :icon="s.icon" :name="s.name" :size="32" />
               <div class="lr-main">
                 <div class="lr-name">{{ s.name }}</div>
-                <div class="lr-sub">{{ s.plan ? s.plan + ' · ' : '' }}{{ catName(s.category_id) }}</div>
+                <div v-if="s.plan" class="lr-sub">{{ s.plan }}</div>
                 <div v-if="s.remark" class="lr-remark">{{ s.remark }}</div>
               </div>
               <div class="lr-side">
@@ -185,8 +185,8 @@
           <RouterLink v-for="s in oneTime" :key="s.id" class="lr-row row-link" :to="'/subscriptions/' + s.id">
             <SubIcon :icon="s.icon" :name="s.name" :size="32" />
             <div class="lr-main">
-              <div class="lr-name">{{ s.name }}<span v-if="s.plan" class="lr-plan"> · {{ s.plan }}</span></div>
-              <div class="lr-sub">{{ catName(s.category_id) }}</div>
+              <div class="lr-name">{{ s.name }}</div>
+              <div class="lr-sub">{{ s.plan || catName(s.category_id) }}</div>
               <div v-if="s.remark" class="lr-remark">{{ s.remark }}</div>
             </div>
             <div class="lr-side">
