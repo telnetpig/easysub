@@ -17,6 +17,7 @@
             <span class="lib-group-t">{{ g.label }}</span>
             <span class="lib-group-actions">
               <button v-if="categoryIdForGroup(g)" type="button" class="btn ghost sm" @click="pickCategory(g)">{{ t('sub.pickCategory') }}</button>
+              <button v-if="categoryIdForGroup(g)" type="button" class="btn ghost sm" @click="askEditGroupCategory(g)">{{ t('sub.editBtn') }}</button>
               <button v-if="workerWeb && categoryIdForGroup(g)" type="button" class="btn ghost sm del-cat-btn" @click="askDeleteGroupCategory(g)">{{ t('sub.deleteCategory') }}</button>
               <button type="button" class="btn ghost sm" @click="toggleGroup(g.key)">{{ groupShown(g) ? t('sub.foldServices') : t('sub.moreServices') }}</button>
             </span>
@@ -34,6 +35,7 @@
               <span class="lib-group-t">{{ c.icon }} {{ c.name }} <span v-if="form.category_id === c.id" class="cat-current">✓ {{ t('sub.current') }}</span></span>
               <span class="lib-group-actions">
                 <button type="button" class="btn ghost sm" @click="pickOwnCategory(c)">{{ t('sub.pickCategory') }}</button>
+                <button type="button" class="btn ghost sm" @click="askEditCategory(c)">{{ t('sub.editBtn') }}</button>
                 <button v-if="workerWeb" type="button" class="btn ghost sm del-cat-btn" @click="askDeleteCategory(c)">{{ t('sub.deleteCategory') }}</button>
               </span>
             </div>
@@ -54,6 +56,28 @@
         </div>
     </BaseModal>
 
+    <!-- 编辑分类（分组头与自有分类行共用，两端都有入口）：改名称 / 图标 / 颜色，保存走 PUT，不需密码 -->
+    <BaseModal v-if="editCatTarget" style="width:420px" @close="closeEditCategory" v-slot="{ titleId }">
+      <h3 :id="titleId" style="margin:0">{{ t('sub.editCategory') }}</h3>
+      <label class="cat-edit-label" for="cat-edit-name">{{ t('sub.name') }}</label>
+      <input id="cat-edit-name" v-model="editName" :aria-label="t('sub.name')" @keyup.enter="confirmEditCategory" />
+      <label class="cat-edit-label" for="cat-edit-icon">{{ t('sub.icon') }}</label>
+      <div class="cat-icon-row">
+        <input id="cat-edit-icon" v-model="editIcon" :aria-label="t('sub.icon')" :placeholder="t('sub.catIconHint')" maxlength="16" />
+        <span class="cat-icon-preview" aria-hidden="true">{{ editIcon }}</span>
+      </div>
+      <span class="cat-edit-label" id="cat-edit-color-label">{{ t('sub.catColor') }}</span>
+      <div class="cat-colors" role="radiogroup" :aria-labelledby="'cat-edit-color-label'">
+        <button v-for="col in editSwatches" :key="col" type="button" class="cat-swatch" :class="{ on: editColor === col }"
+                :style="{ background: col }" role="radio" :aria-checked="editColor === col" :aria-label="col" @click="editColor = col"></button>
+      </div>
+      <p v-if="editErr" class="err" role="alert">{{ editErr }}</p>
+      <div class="row" style="justify-content:flex-end;margin-top:16px">
+        <button type="button" class="btn ghost" @click="closeEditCategory">{{ t('common.cancel') }}</button>
+        <button type="button" class="btn" :disabled="savingCat || !editName.trim()" @click="confirmEditCategory">{{ t('common.save') }}</button>
+      </div>
+    </BaseModal>
+
     <!-- 删除分类二次确认（仅桌面网页版有删除入口）：桌面删除接口要求复验登录密码，与删订阅 / 删付款记录一致 -->
     <BaseModal v-if="delCatTarget" style="width:420px" @close="closeDeleteCategory" v-slot="{ titleId }">
       <h3 :id="titleId" style="margin:0">{{ t('sub.deleteCategory') }}</h3>
@@ -72,7 +96,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api from '../api'
 import BaseModal from './BaseModal.vue'
-import { findCategoryByKey, groupItemsVisible, createCategory, unmatchedCategories } from '../category-picker.js'
+import { findCategoryByKey, findCategoryByName, groupItemsVisible, createCategory, unmatchedCategories } from '../category-picker.js'
 
 const props = defineProps({
   form: { type: Object, required: true },
@@ -151,6 +175,46 @@ async function confirmDeleteCategory() {
   } finally { deletingCat.value = false }
 }
 
+// 编辑分类（分组头匹配到的分类与自有分类共用）：PUT 保存、原地替换本地列表项，弹窗保持打开；
+// 改名若改掉关键字，该分类会从分组头掉到自有分类行（unmatchedCategories 的既有口径，不额外处理）
+const CAT_COLORS = ['#6b7280', '#dc2626', '#ea580c', '#ca8a04', '#16a34a', '#0d9488', '#2563eb', '#7c3aed']
+const editCatTarget = ref(null)
+const editName = ref('')
+const editIcon = ref('')
+const editColor = ref('')
+const editErr = ref('')
+const savingCat = ref(false)
+// 当前颜色不在色板里（导入的老分类）时把它排在最前，保证已选状态可见、可保留
+const editSwatches = computed(() => editColor.value && !CAT_COLORS.includes(editColor.value) ? [editColor.value, ...CAT_COLORS] : CAT_COLORS)
+function askEditCategory(c) {
+  editCatTarget.value = c; editName.value = c.name || ''; editIcon.value = c.icon || ''
+  editColor.value = c.color || CAT_COLORS[0]; editErr.value = ''
+}
+function askEditGroupCategory(g) {
+  const cid = categoryIdForGroup(g)
+  const c = categories.value.find((x) => x.id === cid)
+  if (c) askEditCategory(c)
+}
+function closeEditCategory() { editCatTarget.value = null; editErr.value = '' }
+async function confirmEditCategory() {
+  if (!editCatTarget.value || savingCat.value) return
+  const name = editName.value.trim()
+  if (!name) { editErr.value = t('sub.catNameRequired'); return }
+  const dup = findCategoryByName(categories.value, name)
+  if (dup && dup.id !== editCatTarget.value.id) { editErr.value = t('sub.catNameDup'); return }
+  savingCat.value = true; editErr.value = ''
+  try {
+    const id = editCatTarget.value.id
+    const { data } = await api.put(`/api/categories/${id}`, { name, icon: editIcon.value.trim(), color: editColor.value })
+    const i = categories.value.findIndex((c) => c.id === id)
+    if (i >= 0) categories.value[i] = data
+    closeEditCategory()
+    toast(t('sub.catSaved'))
+  } catch (e) {
+    editErr.value = e.response?.data?.detail || e.message || 'Error' // 失败：留在编辑弹窗里可改后重试
+  } finally { savingCat.value = false }
+}
+
 // 吸底栏新建分类：默认栏 <-> 输入状态原地切换
 const catBarMode = ref('default')
 const newCatName = ref('')
@@ -195,6 +259,17 @@ defineExpose({ openBrowser })
 
 <style scoped>
 .ref-retry { background: none; border: 0; padding: 2px 0; font: inherit; font-size: 12.5px; color: var(--late); cursor: pointer; text-decoration: underline; }
+.err { color: var(--late); font-size: 13px; }
+
+/* ---------- 编辑分类 ---------- */
+.cat-edit-label { display: block; font-size: 13px; color: var(--text-soft); margin: 14px 0 5px; }
+.cat-icon-row { display: flex; align-items: center; gap: 10px; }
+.cat-icon-row input { flex: 1; }
+.cat-icon-preview { width: 42px; height: 42px; flex: none; border: 1px solid var(--border); border-radius: 9px;
+  background: var(--surface-2); display: flex; align-items: center; justify-content: center; font-size: 21px; }
+.cat-colors { display: flex; gap: 9px; flex-wrap: wrap; }
+.cat-swatch { width: 24px; height: 24px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; }
+.cat-swatch.on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--primary); }
 
 /* ---------- 服务库 ---------- */
 .browser .modal { width: 620px; }
