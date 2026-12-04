@@ -10,10 +10,10 @@
             <li v-for="item in g.items" :key="item.pair ? 'pair-' + item.pair[0].group_id : item.row.id" :class="{ 'pay-pair': item.pair }">
               <template v-if="item.pair">
                 <div class="pair-rows">
-                  <SpendPayRow v-for="p in item.pair" :key="p.id" class="pair-row" :p="p" :exists="exists(p)" :name="subName(p)" :type-label="payType(p.type)" :base="base" :base-amt="baseAmt(p)" :del-label="t('sub.delete')" @del="askDelete" />
+                  <SpendPayRow v-for="p in item.pair" :key="p.id" class="pair-row" :p="p" :exists="exists(p)" :name="dispName(p)" :type-label="payType(p.type)" :base="base" :base-amt="baseAmt(p)" :del-label="t('sub.delete')" @del="askDelete" />
                 </div>
               </template>
-              <SpendPayRow v-else :p="item.row" :exists="exists(item.row)" :name="subName(item.row)" :type-label="payType(item.row.type)" :base="base" :base-amt="baseAmt(item.row)" :del-label="t('sub.delete')" @del="askDelete" />
+              <SpendPayRow v-else :p="item.row" :exists="exists(item.row)" :name="dispName(item.row)" :type-label="payType(item.row.type)" :base="base" :base-amt="baseAmt(item.row)" :del-label="t('sub.delete')" @del="askDelete" />
             </li>
           </ul>
         </div>
@@ -22,17 +22,17 @@
         <li v-for="item in visibleItems" :key="item.pair ? 'pair-' + item.pair[0].group_id : item.row.id" :class="{ 'pay-pair': item.pair }">
           <template v-if="item.pair">
             <div class="pair-rows">
-              <SpendPayRow v-for="p in item.pair" :key="p.id" class="pair-row" :p="p" :exists="exists(p)" :name="subName(p)" :type-label="payType(p.type)" :base="base" :base-amt="baseAmt(p)" :del-label="t('sub.delete')" @del="askDelete" />
+              <SpendPayRow v-for="p in item.pair" :key="p.id" class="pair-row" :p="p" :exists="exists(p)" :name="dispName(p)" :type-label="payType(p.type)" :base="base" :base-amt="baseAmt(p)" :del-label="t('sub.delete')" @del="askDelete" />
             </div>
           </template>
-          <SpendPayRow v-else :p="item.row" :exists="exists(item.row)" :name="subName(item.row)" :type-label="payType(item.row.type)" :base="base" :base-amt="baseAmt(item.row)" :del-label="t('sub.delete')" @del="askDelete" />
+          <SpendPayRow v-else :p="item.row" :exists="exists(item.row)" :name="dispName(item.row)" :type-label="payType(item.row.type)" :base="base" :base-amt="baseAmt(item.row)" :del-label="t('sub.delete')" @del="askDelete" />
         </li>
       </ul>
       <p v-if="loaded && !totalRows" class="muted">{{ t('reports.noData') }}</p>
     </section>
     <BaseModal v-if="delTarget" style="width:420px" @close="closeDelete" v-slot="{ titleId }">
       <h3 :id="titleId">{{ t('spend.delTitle') }}</h3>
-      <p style="font-size:14px;line-height:1.6">{{ t('spend.delTip', { name: delTarget.name_snapshot || subName(delTarget), date: delTarget.paid_date, amount: Number(delTarget.amount).toFixed(2) + ' ' + delTarget.currency }) }}</p>
+      <p style="font-size:14px;line-height:1.6">{{ t('spend.delTip', { name: dispName(delTarget), date: delTarget.paid_date, amount: Number(delTarget.amount).toFixed(2) + ' ' + delTarget.currency }) }}</p>
       <template v-if="delSibling">
         <p style="font-size:14px;line-height:1.6">{{ t('sub.delBindAsk', { label: sibLabel(delSibling) }) }}</p>
         <label class="bind-check"><input type="checkbox" v-model="delBindToo" /> {{ t('sub.delBindCheck', { label: sibLabel(delSibling) }) }}</label>
@@ -73,6 +73,8 @@ const payType = type => t('sub.pay' + ({ initial: 'Initial', premium: 'Premium',
 const sibLabel = p => siblingLabel(t, p)
 const exists = p => p.subscription_id != null && subs.value.some(s => s.id === p.subscription_id)
 const subName = p => subs.value.find(s => s.id === p.subscription_id)?.name || '—'
+// 显示名：名称快照优先；套餐取快照、现行套餐兜底，同行拼「名称-套餐」区分同名商家的不同订阅（孤儿行只剩快照）
+const dispName = p => { const pl = p.plan_snapshot || subs.value.find(s => s.id === p.subscription_id)?.plan; const n = p.name_snapshot || subName(p); return pl ? `${n}-${pl}` : n }
 const filtered = computed(() => (rows.value || []).filter(p => month.value ? p.paid_date.startsWith(month.value) : p.paid_date.startsWith(year.value)))
 // 基准币金额：正式接口用 base_amount，预览 store 的行只有 amount_in_base，缺失时回退（有 base_amount 时行为不变）
 const baseAmt = p => Number(p.base_amount ?? p.amount_in_base) || 0
@@ -127,7 +129,7 @@ const delTarget = ref(null), pwd = ref(''), err = ref(''), deleting = ref(false)
 const delSibling = computed(() => delTarget.value ? siblingOf(rows.value || [], delTarget.value) : null)
 // 手机端删绑定行之一：先弹三选一，选完再走暂存删除（两笔一起暂存时各自一条撤销提示）
 const bindChoice = ref(null)
-const stageRow = p => ({ id: p.id, name: `${p.name_snapshot || subName(p)} ${Number(p.amount).toFixed(2)} ${p.currency}` })
+const stageRow = p => ({ id: p.id, name: `${dispName(p)} ${Number(p.amount).toFixed(2)} ${p.currency}` })
 function askDelete(p) {
   if (androidPreview) {
     const sib = siblingOf(visible.value, p)

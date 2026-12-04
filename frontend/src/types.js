@@ -59,6 +59,7 @@
  * @property {number|string} id 同 Subscription 的双形状约定
  * @property {number|string|null} subscription_id 所属订阅；订阅删除后付款默认保留为孤儿行，此时为 null
  * @property {string} name_snapshot 付款时的订阅名快照（孤儿行靠它显示，后改名不影响）
+ * @property {?string} plan_snapshot 付款时的套餐快照（同名商家靠它区分具体订阅，老行无此字段时回退现行套餐）
  * @property {string} paid_date 付款日期
  * @property {number} amount 金额（原币）；refund 为负数，冲减支出
  * @property {string} currency 币种代码

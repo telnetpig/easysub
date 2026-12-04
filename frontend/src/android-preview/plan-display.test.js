@@ -1,0 +1,58 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import { createPreviewStore } from './store.js'
+
+const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8')
+
+const form = read('../components/SubscriptionForm.vue')
+const mobileList = read('./MobileSubscriptionList.vue')
+const reports = read('../views/Reports.vue')
+const dashboard = read('../views/Dashboard.vue')
+const spending = read('../views/SpendingDetail.vue')
+const spendRow = read('../components/SpendPayRow.vue')
+const i18n = read('../i18n/index.js')
+
+test('store: payments snapshot the plan; recent-payments endpoint serves plan (snapshot first, live fallback)', async () => {
+  const store = createPreviewStore('2026-07-01')
+  const s = await store.request('post', '/api/subscriptions', { name: 'Gandi', plan: 'abc.com', amount: 1, currency: 'USD', start_date: '2026-07-01', next_renewal_date: '2027-07-01', cycle: 'year' })
+  const rows = await store.request('get', '/api/payments', {}, { subscription_id: s.id })
+  assert.equal(rows[0].plan_snapshot, 'abc.com')
+  const recent = await store.request('get', '/api/reports/recent-payments')
+  const item = recent.items.find(i => i.subscription_id === s.id)
+  assert.equal(item.plan, 'abc.com')
+  // 订阅改套餐后，老流水仍报快照里的套餐
+  await store.request('put', `/api/subscriptions/${s.id}`, { plan: 'xyz.com' })
+  const recent2 = await store.request('get', '/api/reports/recent-payments')
+  assert.equal(recent2.items.find(i => i.subscription_id === s.id).plan, 'abc.com')
+})
+
+test('form: plan required on create only; missing renewal + plan stack in that order', () => {
+  assert.ok(form.includes("if (!payload.id && !(payload.plan || '').trim()) missing.push(t('errors.PLAN_REQUIRED'))"))
+  assert.ok(form.includes("missing.push(t('errors.RENEWAL_DATE_REQUIRED'))"))
+  assert.ok(form.indexOf('RENEWAL_DATE_REQUIRED') < form.lastIndexOf('PLAN_REQUIRED'))
+  assert.ok(form.includes("missing.join('\\n')"))
+  assert.ok(form.includes('white-space: pre-line'))
+  assert.ok(i18n.includes("PLAN_REQUIRED: '请填写套餐'"))
+})
+
+test('mobile list: plan wins the second line over remark', () => {
+  assert.ok(mobileList.includes('s.plan || s.remark || s.next_renewal_date'))
+})
+
+test('reports: recent payments split name/plan onto two lines; upcoming second line is plan only', () => {
+  assert.ok(reports.includes('<div class="lr-name">{{ p.name }}</div>'))
+  assert.ok(reports.includes("{{ p.plan || p.category || catName(null) }} · {{ payLabel(p) }}"))
+  assert.ok(reports.includes('<div v-if="s.plan" class="lr-sub">{{ s.plan }}</div>'))
+})
+
+test('dashboard: upcoming, category overview and recent all suffix -plan', () => {
+  assert.equal(dashboard.split('class="muted">-{{ s.plan }}</span>').length - 1, 3)
+})
+
+test('spending detail: rows addressed by composed 名称-套餐 label', () => {
+  assert.ok(spending.includes('const dispName = p =>'))
+  assert.ok(spending.includes('`${n}-${pl}`'))
+  assert.ok(spending.includes('p.plan_snapshot'))
+  assert.ok(spendRow.includes('<span class="pay-name">{{ name }}</span>'))
+})

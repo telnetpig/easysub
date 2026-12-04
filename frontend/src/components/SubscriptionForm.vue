@@ -525,7 +525,11 @@ async function save() {
     // 本次保存会变更归档状态时先过确认框防误操作；取消则中止保存、留在表单里
     if (payload.id && payload.archived && !initialArchived && !await archiveDlg.value.ask({ sub: payload })) { saving.value = false; return }
     if (payload.id && !payload.archived && initialArchived && !await archiveDlg.value.ask({ sub: payload, mode: 'unarchive' })) { saving.value = false; return }
-    if (payload.billing_type === 'recurring' && !payload.next_renewal_date) { formErr.value = t('errors.RENEWAL_DATE_REQUIRED'); saving.value = false; return }
+    // 必填校验（可同时缺两项，分行显示、续费日在前套餐在后）：续费日新建编辑都卡；套餐仅新建必填（老订阅可无套餐）
+    const missing = []
+    if (payload.billing_type === 'recurring' && !payload.next_renewal_date) missing.push(t('errors.RENEWAL_DATE_REQUIRED'))
+    if (!payload.id && !(payload.plan || '').trim()) missing.push(t('errors.PLAN_REQUIRED'))
+    if (missing.length) { formErr.value = missing.join('\n'); saving.value = false; return }
     if (!payload.next_renewal_date) delete payload.next_renewal_date
     if (payload.remaining_value === '' || payload.remaining_value == null) payload.remaining_value = null
     if (payload.premium_amount === '' || payload.premium_amount == null) payload.premium_amount = 0
@@ -556,7 +560,7 @@ defineExpose({ openNew, openEdit })
 <style scoped>
 .i { display: inline-flex; width: 16px; height: 16px; flex-shrink: 0; }
 .i :deep(svg) { width: 100%; height: 100%; }
-.err { color: var(--late); font-size: 13px; }
+.err { color: var(--late); font-size: 13px; white-space: pre-line; }
 .ico { width: 18px; height: 18px; vertical-align: middle; border-radius: 4px; }
 .est-link { background: none; border: 0; padding: 0; font: inherit; color: var(--primary); cursor: pointer; text-decoration: underline; }
 .ref-retry { background: none; border: 0; padding: 2px 0; font: inherit; font-size: 12.5px; color: var(--late); cursor: pointer; text-decoration: underline; }

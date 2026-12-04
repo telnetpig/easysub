@@ -1,7 +1,7 @@
 <template>
   <component :is="exists ? 'router-link' : 'div'" :to="exists ? `/subscriptions/${p.subscription_id}` : undefined" class="pay-row">
     <span class="num">{{ p.paid_date }}</span>
-    <span class="pay-name">{{ p.name_snapshot || name }}</span>
+    <span class="pay-name">{{ name }}</span>
     <span class="pay-type">{{ typeLabel }}</span>
     <span class="num" :class="{ refund: p.amount < 0 }">{{ Number(p.amount).toFixed(2) }} {{ p.currency }}</span>
     <span v-if="p.currency !== base" class="num muted">≈ {{ baseAmt.toFixed(2) }} {{ base }}</span>

@@ -106,7 +106,7 @@
               <SubIcon :icon="s.icon" :name="s.name" :size="34" />
               <div class="due-main">
                 <div class="due-top">
-                  <span class="due-name">{{ s.name }}</span>
+                  <span class="due-name">{{ s.name }}<span v-if="s.plan" class="muted">-{{ s.plan }}</span></span>
                   <span class="due-amt num">{{ amtText(s) }}</span>
                 </div>
                 <div class="due-meta">
@@ -154,7 +154,7 @@
             <router-link v-for="s in g.items" :key="s.id" :to="`/subscriptions/${s.id}`" class="cc-item">
               <span class="dot" :class="statusOf(s)"></span>
               <SubIcon :icon="s.icon" :name="s.name" :size="22" />
-              <span class="cc-n">{{ s.name }}</span>
+              <span class="cc-n">{{ s.name }}<span v-if="s.plan" class="muted">-{{ s.plan }}</span></span>
               <span class="cc-d num" :class="statusOf(s)">{{ s.next_renewal_date ? dueShort(s) : t('dashboard.oneTimeShort') }}</span>
             </router-link>
           </div>
@@ -168,7 +168,7 @@
           <router-link v-for="s in data.recent" :key="s.id" :to="`/subscriptions/${s.id}`" custom v-slot="{ navigate }"><div class="rc" @click="navigate" style="cursor:pointer">
             <SubIcon :icon="s.icon" :name="s.name" :size="32" />
             <div class="rc-main">
-              <div class="rc-n">{{ s.name }}</div>
+              <div class="rc-n">{{ s.name }}<span v-if="s.plan" class="muted">-{{ s.plan }}</span></div>
               <div class="muted num rc-a">{{ money(s.amount_in_base) }}</div>
             </div>
           </div></router-link>

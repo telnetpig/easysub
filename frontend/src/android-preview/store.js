@@ -148,7 +148,7 @@ export function createPreviewStore(fixedDay = null) {
   /** @returns {import('../types.js').Payment} */
   function addPayment(s, { paid_date, amount, currency, type, note = null, operation_id = null, group_id = null }) {
     if (type !== 'legacy' && s.end_date && paid_date > s.end_date) throw codedError('PAID_DATE_AFTER_END')
-    const row = { id: next++, subscription_id: s.id, name_snapshot: s.name, paid_date, amount: round(amount), currency, amount_in_base: convertAmount(amount, currency), type, operation_id, note, group_id, created_at: new Date().toISOString(), deleted_at: null }
+    const row = { id: next++, subscription_id: s.id, name_snapshot: s.name, plan_snapshot: s.plan || null, paid_date, amount: round(amount), currency, amount_in_base: convertAmount(amount, currency), type, operation_id, note, group_id, created_at: new Date().toISOString(), deleted_at: null }
     state.payments.push(row)
     return row
   }
@@ -478,7 +478,7 @@ export function createPreviewStore(fixedDay = null) {
     if (path === '/api/reports/one-time') return state.subscriptions.filter(s => !s.archived && !s.deleted_at && s.billing_type === 'one_time').map(out)
     if (path === '/api/reports/upcoming') return upcoming.map(out)
     if (path === '/api/reports/expired') return state.subscriptions.filter(s => !s.archived && !s.deleted_at && s.billing_type === 'recurring' && s.next_renewal_date < today).map(out)
-    if (path === '/api/reports/recent-payments') return { base_currency: state.user.base_currency, items: state.payments.filter(p => !p.deleted_at).map(p => { const found = state.subscriptions.find(x => x.id === p.subscription_id); const s = found && !found.deleted_at ? found : null; return { id: p.id, subscription_id: s ? p.subscription_id : null, name: p.name_snapshot, category: s ? catName(s) : '—', date: p.paid_date, amount: p.amount, currency: p.currency, amount_in_base: p.amount_in_base, type: p.type, icon: s?.icon || null } }).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id) }
+    if (path === '/api/reports/recent-payments') return { base_currency: state.user.base_currency, items: state.payments.filter(p => !p.deleted_at).map(p => { const found = state.subscriptions.find(x => x.id === p.subscription_id); const s = found && !found.deleted_at ? found : null; return { id: p.id, subscription_id: s ? p.subscription_id : null, name: p.name_snapshot, plan: p.plan_snapshot || (s ? s.plan : null), category: s ? catName(s) : '—', date: p.paid_date, amount: p.amount, currency: p.currency, amount_in_base: p.amount_in_base, type: p.type, icon: s?.icon || null } }).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id) }
     if (path === '/api/reports/category-detail') {
       const group = type => [...new Set(active.filter(s => s.billing_type === type).map(catName))].map(category => {
         const items = active.filter(s => s.billing_type === type && catName(s) === category)

@@ -148,7 +148,7 @@
               <SubIcon :icon="s.icon" :name="s.name" :size="32" />
               <div class="lr-main">
                 <div class="lr-name">{{ s.name }}</div>
-                <div class="lr-sub">{{ s.plan ? s.plan + ' · ' : '' }}{{ catName(s.category_id) }}</div>
+                <div v-if="s.plan" class="lr-sub">{{ s.plan }}</div>
                 <div v-if="s.remark" class="lr-remark">{{ s.remark }}</div>
               </div>
               <div class="lr-side">
@@ -283,8 +283,8 @@
         <component :is="p.subscription_id ? RouterLink : 'div'" v-for="p in payments" :key="p.id + '-' + p.date" class="lr-row" :class="{ 'row-link': p.subscription_id }" :to="p.subscription_id ? '/subscriptions/' + p.subscription_id : undefined">
           <SubIcon :icon="p.icon" :name="p.name" :size="32" />
           <div class="lr-main">
-            <div class="lr-name">{{ p.name }}<span v-if="p.plan" class="lr-plan"> · {{ p.plan }}</span></div>
-            <div class="lr-sub">{{ p.category || catName(null) }} · {{ payLabel(p) }}</div>
+            <div class="lr-name">{{ p.name }}</div>
+            <div class="lr-sub">{{ p.plan || p.category || catName(null) }} · {{ payLabel(p) }}</div>
             <div v-if="p.remark" class="lr-remark">{{ p.remark }}</div>
           </div>
           <div class="lr-side">
