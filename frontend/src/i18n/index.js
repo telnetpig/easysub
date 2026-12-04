@@ -125,7 +125,7 @@ const zh = {
     premium: '溢价金额', remaining: '剩余价值', estimateRemaining: '基于续费日期-开始日期估算',
     startHint: '支付实际发生日期', nextHint: '手动填写',
     payHistory: '付款历史', payAdd: '补计付款', payRefund: '登记回款', payDate: '付款日期', payNote: '备注（选填）', payDelete: '删除这条付款记录？',
-    payInitial: '全部金额', payPremium: '溢价金额', payRemaining: '剩余价值', payRenewal: '续费金额', payBackfill: '补计支出', payOneTime: '买断金额', payLegacy: '历史金额', payRefundShort: '补计回款', delBindAsk: '是否同时删除与本金额绑定的「{label}」', delBindCheck: '同时删除绑定的（{label}）', delBoth: '两笔一起删', delOnlyThis: '只删这笔', backfillRemind: '可能有 {n} 笔续费未记录，是否补计？', backfillGo: '去补计', backfillSkip: '不用了', purgePayments: '本月/年度实际支出将相应减少', filterTrash: '回收站', noTrash: '回收站是空的', trashedOn: '已删除 · {date}', trashDaysLeft: '剩余 {n} 天', restore: '恢复', restoreOk: '已恢复', purge: '彻底删除', purgeWarn: '彻底删除后不可恢复', trashNote: '回收站 · 删除于 {date}，剩余 {n} 天后自动彻底删除', detailTitle: '订阅详情', notFound: '未找到该订阅',
+    payInitial: '全部金额', payPremium: '溢价金额', payRemaining: '剩余价值', payRenewal: '续费金额', payBackfill: '补计支出', payOneTime: '买断金额', payLegacy: '历史金额', payRefundShort: '补计回款', delBindAsk: '是否同时删除与本金额绑定的「{label}」', delBindCheck: '同时删除绑定的（{label}）', delBoth: '两笔一起删', delOnlyThis: '只删这笔', backfillRemind: '可能有 {n} 笔续费未记录，是否补计？', backfillGo: '去补计', backfillSkip: '不用了', purgePaymentsLabel: '连同付款流水删除', purgePaymentsHint: '勾选：付款流水一并进回收站，恢复时一起回来、彻底删除时一并清除，本月/年度实际支出将相应减少。不勾选：付款流水保留为孤儿行，继续计入实际支出。', filterTrash: '回收站', noTrash: '回收站是空的', trashedOn: '已删除 · {date}', trashDaysLeft: '剩余 {n} 天', restore: '恢复', restoreOk: '已恢复', purge: '彻底删除', purgeWarn: '彻底删除后不可恢复', trashNote: '回收站 · 删除于 {date}，剩余 {n} 天后自动彻底删除', detailTitle: '订阅详情', notFound: '未找到该订阅',
     category: '分类', payment: '付款方式', billingType: '计费类型', recurring: '周期订阅', oneTime: '一次性买断',
     cycle: '周期', cycleCount: '每', day: '天', week: '周', month: '月', year: '年',
     startDate: '开始日期', nextRenewal: '续费日期', endDate: '结束日期', url: '链接', notes: '备注',
@@ -168,7 +168,7 @@ const zh = {
     enable: '启用', disable: '停用', moveToCat: '移到分类…',
     bulkRenewMsg: '为选中的 {n} 个周期订阅选择续费方式（一次性买断项目会跳过）：',
     bulkDeleteTip: '将删除选中的 {n} 个订阅，无法撤销。请输入登录密码确认。',
-    bulkDone: '已完成 {n} 项', bulkPartial: '完成 {ok} 项，失败 {fail} 项'
+    bulkDone: '已完成 {n} 项', bulkPartial: '完成 {ok} 项，失败 {fail} 项', bulkRestore: '批量恢复', bulkPurge: '批量彻底删除', bulkPurgeTip: '将彻底删除以下 {n} 个订阅，无法撤销。请输入登录密码确认。'
   },
   calendar: { title: '续费日历', noEvents: '本月无续费', noEventsDay: '当天无续费', today: '今天', more: '还有 {n} 项' },
   reports: {
@@ -370,7 +370,7 @@ const en = {
     premium: 'Premium', remaining: 'Remaining value', estimateRemaining: 'Based on renewal date − start date',
     startHint: 'Date the payment actually occurred', nextHint: 'Enter manually',
     payHistory: 'Payment history', payAdd: 'Add past payment', payRefund: 'Record refund / resale', payDate: 'Payment date', payNote: 'Note (optional)', payDelete: 'Delete this payment record?',
-    payInitial: 'Initial', payPremium: 'Premium', payRemaining: 'Remaining', payRenewal: 'Renewal', payBackfill: 'Backfill', payOneTime: 'Buyout', payLegacy: 'Seeded', payRefundShort: 'Refund', delBindAsk: 'Also delete the linked "{label}"?', delBindCheck: 'Also delete the linked ({label})', delBoth: 'Delete both', delOnlyThis: 'Delete only this', backfillRemind: '{n} renewal(s) may not be recorded yet. Backfill?', backfillGo: 'Backfill', backfillSkip: 'Not now', purgePayments: 'Actual monthly and yearly spend will decrease accordingly', filterTrash: 'Recycle Bin', noTrash: 'The recycle bin is empty', trashedOn: 'Deleted · {date}', trashDaysLeft: '{n} days left', restore: 'Restore', restoreOk: 'Restored', purge: 'Delete permanently', purgeWarn: 'Permanently deleted items cannot be recovered', trashNote: 'Recycle bin · deleted on {date}, permanently deleted in {n} days', detailTitle: 'Subscription details', notFound: 'Subscription not found',
+    payInitial: 'Initial', payPremium: 'Premium', payRemaining: 'Remaining', payRenewal: 'Renewal', payBackfill: 'Backfill', payOneTime: 'Buyout', payLegacy: 'Seeded', payRefundShort: 'Refund', delBindAsk: 'Also delete the linked "{label}"?', delBindCheck: 'Also delete the linked ({label})', delBoth: 'Delete both', delOnlyThis: 'Delete only this', backfillRemind: '{n} renewal(s) may not be recorded yet. Backfill?', backfillGo: 'Backfill', backfillSkip: 'Not now', purgePaymentsLabel: 'Also delete payment records', purgePaymentsHint: 'Checked: payment records move to the recycle bin together, return on restore and are removed on permanent delete; actual monthly and yearly spend decreases accordingly. Unchecked: payment records stay as orphan rows and keep counting toward actual spend.', filterTrash: 'Recycle Bin', noTrash: 'The recycle bin is empty', trashedOn: 'Deleted · {date}', trashDaysLeft: '{n} days left', restore: 'Restore', restoreOk: 'Restored', purge: 'Delete permanently', purgeWarn: 'Permanently deleted items cannot be recovered', trashNote: 'Recycle bin · deleted on {date}, permanently deleted in {n} days', detailTitle: 'Subscription details', notFound: 'Subscription not found',
     category: 'Category', payment: 'Payment', billingType: 'Billing', recurring: 'Recurring', oneTime: 'One-time',
     cycle: 'Cycle', cycleCount: 'Every', day: 'day', week: 'week', month: 'month', year: 'year',
     startDate: 'Start', nextRenewal: 'Renewal date', endDate: 'End', url: 'URL', notes: 'Notes',
@@ -413,7 +413,7 @@ const en = {
     enable: 'Enable', disable: 'Disable', moveToCat: 'Move to category…',
     bulkRenewMsg: 'Choose how to renew the {n} selected recurring subscriptions (one-time items are skipped):',
     bulkDeleteTip: 'This will delete the {n} selected subscriptions and cannot be undone. Enter your login password to confirm.',
-    bulkDone: '{n} done', bulkPartial: '{ok} done, {fail} failed'
+    bulkDone: '{n} done', bulkPartial: '{ok} done, {fail} failed', bulkRestore: 'Bulk restore', bulkPurge: 'Bulk delete permanently', bulkPurgeTip: 'This permanently deletes the {n} subscription(s) listed below and cannot be undone. Enter your login password to confirm.'
   },
   calendar: { title: 'Renewal Calendar', noEvents: 'No renewals this month', noEventsDay: 'No renewals on this day', today: 'Today', more: '+{n} more' },
   reports: {
@@ -615,7 +615,7 @@ const ru = {
     premium: 'Наценка', remaining: 'Остаточная стоимость', estimateRemaining: 'На основе даты продления − даты начала',
     startHint: 'Дата фактической оплаты', nextHint: 'Указывается вручную',
     payHistory: 'История платежей', payAdd: 'Добавить платёж', payRefund: 'Возврат / перепродажа', payDate: 'Дата платежа', payNote: 'Заметка (необязательно)', payDelete: 'Удалить эту запись о платеже?',
-    payInitial: 'Первый платёж', payPremium: 'Наценка', payRemaining: 'Остаточная стоимость', payRenewal: 'Продление', payBackfill: 'Внесён вручную', payOneTime: 'Выкуп', payLegacy: 'Импорт истории', payRefundShort: 'Возврат', delBindAsk: 'Также удалить связанную запись «{label}»?', delBindCheck: 'Также удалить связанную ({label})', delBoth: 'Удалить обе', delOnlyThis: 'Только эту', backfillRemind: 'Возможно, не записано продлений: {n}. Внести?', backfillGo: 'Внести', backfillSkip: 'Не сейчас', purgePayments: 'Фактические расходы за месяц и год уменьшатся', filterTrash: 'Корзина', noTrash: 'Корзина пуста', trashedOn: 'Удалено · {date}', trashDaysLeft: 'Осталось дней: {n}', restore: 'Восстановить', restoreOk: 'Восстановлено', purge: 'Удалить окончательно', purgeWarn: 'Окончательно удалённые записи нельзя восстановить', trashNote: 'Корзина · удалено {date}, окончательное удаление через {n} дн.', detailTitle: 'Подробности подписки', notFound: 'Подписка не найдена',
+    payInitial: 'Первый платёж', payPremium: 'Наценка', payRemaining: 'Остаточная стоимость', payRenewal: 'Продление', payBackfill: 'Внесён вручную', payOneTime: 'Выкуп', payLegacy: 'Импорт истории', payRefundShort: 'Возврат', delBindAsk: 'Также удалить связанную запись «{label}»?', delBindCheck: 'Также удалить связанную ({label})', delBoth: 'Удалить обе', delOnlyThis: 'Только эту', backfillRemind: 'Возможно, не записано продлений: {n}. Внести?', backfillGo: 'Внести', backfillSkip: 'Не сейчас', purgePaymentsLabel: 'Также удалить записи платежей', purgePaymentsHint: 'Отмечено: записи платежей также перемещаются в корзину, восстанавливаются вместе и удаляются при окончательном удалении; фактические расходы за месяц и год уменьшатся. Не отмечено: записи платежей останутся отдельными строками и продолжат учитываться в фактических расходах.', filterTrash: 'Корзина', noTrash: 'Корзина пуста', trashedOn: 'Удалено · {date}', trashDaysLeft: 'Осталось дней: {n}', restore: 'Восстановить', restoreOk: 'Восстановлено', purge: 'Удалить окончательно', purgeWarn: 'Окончательно удалённые записи нельзя восстановить', trashNote: 'Корзина · удалено {date}, окончательное удаление через {n} дн.', detailTitle: 'Подробности подписки', notFound: 'Подписка не найдена',
     category: 'Категория', payment: 'Оплата', billingType: 'Тип', recurring: 'Регулярная', oneTime: 'Разовая',
     cycle: 'Цикл', cycleCount: 'Каждые', day: 'день', week: 'неделя', month: 'месяц', year: 'год',
     startDate: 'Начало', nextRenewal: 'Дата продления', endDate: 'Конец', url: 'Ссылка', notes: 'Заметки',
@@ -658,7 +658,7 @@ const ru = {
     enable: 'Включить', disable: 'Отключить', moveToCat: 'В категорию…',
     bulkRenewMsg: 'Выберите способ продления для {n} выбранных периодических подписок (разовые покупки пропускаются):',
     bulkDeleteTip: 'Будут удалены выбранные подписки ({n}) без возможности восстановления. Введите пароль для подтверждения.',
-    bulkDone: 'Готово: {n}', bulkPartial: 'Готово: {ok}, ошибок: {fail}'
+    bulkDone: 'Готово: {n}', bulkPartial: 'Готово: {ok}, ошибок: {fail}', bulkRestore: 'Восстановить выбранные', bulkPurge: 'Удалить выбранные окончательно', bulkPurgeTip: 'Выбранные подписки ({n}) ниже будут удалены окончательно, отменить нельзя. Введите пароль для подтверждения.'
   },
   calendar: { title: 'Календарь продлений', noEvents: 'Нет продлений', noEventsDay: 'В этот день продлений нет', today: 'Сегодня', more: '+{n} ещё' },
   reports: {

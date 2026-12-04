@@ -11,6 +11,8 @@
     <ul v-if="androidPreview" class="app-delete-identities"><li v-for="s in rows" :key="s.id"><strong>{{ s.name }}</strong><span>{{ s.remark || s.plan }}</span><span>{{ Number(s.amount).toFixed(2) }} {{ s.currency }}</span></li></ul>
     <input v-else :value="pwd" @input="emit('update:pwd', $event.target.value)" :type="androidPreview ? 'text' : 'password'" :autocomplete="androidPreview ? 'off' : 'current-password'" :aria-label="t(androidPreview ? 'sync.confirmationText' : 'sub.pwdPh')"
            aria-describedby="del-tip" :placeholder="androidPreview ? 'preview' : t('sub.pwdPh')" @keyup.enter="onConfirm" />
+    <label class="purge-row"><input type="checkbox" :checked="purge" @change="emit('update:purge', $event.target.checked)"> <span class="purge-label">{{ t('sub.purgePaymentsLabel') }}</span></label>
+    <p class="purge-hint">{{ t('sub.purgePaymentsHint') }}</p>
     <p v-if="localErr || err" class="err" role="alert">{{ localErr || err }}</p>
     <div class="row" style="justify-content:flex-end;margin-top:16px">
       <button v-if="!androidPreview" class="btn ghost" @click="emit('close')">{{ t('sub.cancel') }}</button>
@@ -31,11 +33,12 @@ const props = defineProps({
   count: { type: Number, default: 0 },
   rows: { type: Array, default: () => [] },
   pwd: { type: String, default: '' },
+  purge: { type: Boolean, default: false },
   err: { type: String, default: '' },
   deleting: { type: Boolean, default: false },
   androidPreview: { type: Object, default: null }
 })
-const emit = defineEmits(['close', 'confirm', 'update:pwd'])
+const emit = defineEmits(['close', 'confirm', 'update:pwd', 'update:purge'])
 const { t } = useI18n()
 const appLock = inject('appLock', null)
 // 仅安卓真机走应用锁验证；浏览器预览（含预览站）豁免，与单条删除弹窗同一口径
@@ -80,4 +83,8 @@ async function onConfirm() {
 .err { color: var(--late); font-size: 13px; }
 .del-warn { color: var(--late); font-size: 14px; line-height: 1.6; font-weight: 600; margin: 4px 0 0; }
 .del-tip { font-size: 14px; line-height: 1.6; margin: 4px 0 0; }
+.purge-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; cursor: pointer; }
+.purge-row input { width: auto; }
+.purge-label { font-weight: 600; font-size: 13.5px; }
+.purge-hint { font-size: 12.5px; color: var(--text-soft); line-height: 1.6; margin: 6px 0 0; }
 </style>

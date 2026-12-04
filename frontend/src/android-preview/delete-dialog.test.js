@@ -175,7 +175,9 @@ test('desktop dialog renders irreversible warning, password line and identity bl
   assert.match(html, /Premium/)
   assert.match(html, /98\.00 CNY/)
   assert.match(html, /type="password"/)
-  assert.match(html, /sub\.purgePayments/)
+  // 勾选文案两段式：标签「连同付款流水删除」+ 后果小字（与批量删除弹窗共用同一组键）
+  assert.match(html, /sub\.purgePaymentsLabel/)
+  assert.match(html, /sub\.purgePaymentsHint/)
 })
 
 test('preview dialog renders auth line and identity block without a password field', async () => {

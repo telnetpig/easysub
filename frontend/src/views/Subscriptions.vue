@@ -34,15 +34,15 @@
         <span class="i" v-html="icon('search')"></span>
         <input v-model="search" type="search" :placeholder="t('sub.searchPh')" :aria-label="t('sub.searchPh')" />
       </label>
-      <div v-show="(!androidPreview || toolsOpen) && filter !== 'trash'" class="tb-right">
-        <button class="btn ghost sm" :class="{ on: manage === 'sort' }" :aria-pressed="manage === 'sort'"
+      <div v-show="(!androidPreview || toolsOpen)" class="tb-right">
+        <button v-if="filter !== 'trash'" class="btn ghost sm" :class="{ on: manage === 'sort' }" :aria-pressed="manage === 'sort'"
                 :disabled="!subs.length" @click="setManage('sort')">
           <span class="i" v-html="icon('grip')"></span>{{ t('sub.sortMode') }}</button>
         <button class="btn ghost sm" :class="{ on: manage === 'select' }" :aria-pressed="manage === 'select'"
                 :disabled="!subs.length" @click="setManage('select')">
           <span class="i" v-html="icon('check')"></span>{{ t('sub.selectMode') }}</button>
-        <button class="btn ghost sm" @click="exportCsv"><span class="i" v-html="icon('download')"></span>CSV</button>
-        <label class="btn ghost sm"><span class="i" v-html="icon('upload')"></span>CSV
+        <button v-if="filter !== 'trash'" class="btn ghost sm" @click="exportCsv"><span class="i" v-html="icon('download')"></span>CSV</button>
+        <label v-if="filter !== 'trash'" class="btn ghost sm"><span class="i" v-html="icon('upload')"></span>CSV
           <input type="file" accept=".csv,text/csv" hidden @change="importCsv" />
         </label>
       </div>
@@ -121,8 +121,10 @@
     <!-- 多选模式：批量操作条 -->
     <BulkBar v-if="manage === 'select'" :selected="selected" :recurring-count="selectedRecurring.length"
          :categories="categories" :filter="filter" :busy="bulkBusy" :all-visible-selected="allVisibleSelected"
+         :trash="filter === 'trash'"
          @toggle-all="toggleAllVisible" @bulk-renew="askBulkRenew" @bulk-active="bulkSetActive"
          @bulk-category="bulkSetCategory" @bulk-archived="bulkSetArchived" @bulk-delete="askBulkDelete"
+         @bulk-restore="bulkRestore" @bulk-purge="askBulkPurge"
          @done="setManage('select')" />
 
     <!-- 续费确认弹窗（单个 / 批量） -->
@@ -134,7 +136,7 @@
     <!-- 删除确认（需验证密码；单个 / 批量） -->
     <BulkDeleteModal v-if="delTarget || delBulk" :target="delTarget" :bulk="delBulk" :count="selected.size"
          :rows="deleteRows" :pwd="delPwd" :err="delErr" :deleting="deleting" :android-preview="androidPreview"
-         @update:pwd="delPwd = $event" @close="closeDelete" @confirm="confirmDelete" />
+         :purge="delPurge" @update:pwd="delPwd = $event" @update:purge="delPurge = $event" @close="closeDelete" @confirm="confirmDelete" />
 
     <SubscriptionForm ref="subForm" @saved="load" />
     <SubscriptionRenewDialog ref="renewDlg" @done="load" />
@@ -192,6 +194,7 @@ const renewing = ref(false)
 const delTarget = ref(null)
 const deleteRows = computed(() => delBulk.value ? subs.value.filter(s=>selected.has(s.id)) : delTarget.value ? [delTarget.value] : [])
 const delBulk = ref(false)
+const delPurge = ref(false)
 const delPwd = ref('')
 const delErr = ref('')
 const deleting = ref(false)
@@ -284,7 +287,22 @@ const renewDlg = ref(null)
 const delDlg = ref(null)
 const purgeDlg = ref(null)
 const archiveDlg = ref(null)
-function onDlgDone(payload) { if (payload && payload.id) selected.delete(payload.id); load() }
+function onDlgDone(payload) {
+  if (payload && payload.id) selected.delete(payload.id)
+  if (payload && Array.isArray(payload.ids)) for (const id of payload.ids) selected.delete(id)
+  load()
+}
+// 回收站批量恢复（免验证，与单条同一接口逐个调用）
+function bulkRestore() {
+  runBulk([...selected], (id) => androidPreview
+    ? androidPreview.request('post', `/api/subscriptions/${id}/restore`)
+    : api.post(`/api/subscriptions/${id}/restore`))
+}
+// 回收站批量彻底删除：共享弹窗输一次密码（真机过一次应用锁）后逐个彻删
+function askBulkPurge() {
+  const rows = subs.value.filter((s) => selected.has(s.id))
+  if (rows.length) purgeDlg.value?.openBulk(rows)
+}
 // 回收站恢复（免验证）：清标记后订阅与随行流水原样回到删除前状态
 async function restoreSub(s) {
   try {
@@ -350,7 +368,7 @@ async function confirmRenew() {
 }
 
 function askDelete(s) { delDlg.value?.open(s) }
-function closeDelete() { delTarget.value = null; delBulk.value = false }
+function closeDelete() { delTarget.value = null; delBulk.value = false; delPurge.value = false }
 async function confirmDelete() {
   if (androidPreview) {
     // 暂存撤销已退役（回收站即撤销机制）：过应用锁（弹窗内）后直接逐条移入回收站
@@ -358,7 +376,7 @@ async function confirmDelete() {
     deleting.value = true
     delErr.value = ''
     try {
-      for (const s of deleteRows.value) { await androidPreview.request('delete', `/api/subscriptions/${s.id}`); selected.delete(s.id) }
+      for (const s of deleteRows.value) { await androidPreview.request('delete', `/api/subscriptions/${s.id}`, delPurge.value ? { purge_payments: true } : undefined); selected.delete(s.id) }
       closeDelete()
       load()
     } catch (e) { delErr.value = e.message || 'Error' } finally { deleting.value = false }
@@ -450,18 +468,19 @@ function bulkSetCategory(e) {
   runBulk([...selected], (id) => api.put(`/api/subscriptions/${id}`, { category_id }))
 }
 
-function askBulkDelete() { delTarget.value = null; delBulk.value = true; delPwd.value = ''; delErr.value = '' }
+function askBulkDelete() { delTarget.value = null; delBulk.value = true; delPwd.value = ''; delErr.value = ''; delPurge.value = false }
 async function confirmBulkDelete() {
   if (deleting.value || !delPwd.value) return
   deleting.value = true
   delErr.value = ''
   const ids = [...selected]
   const password = delPwd.value
+  const purgePayments = delPurge.value
   try {
     // 先删第一个来校验密码：密码错就停在弹窗里提示，不会对每一项都报一次错
-    await api.delete(`/api/subscriptions/${ids[0]}`, { data: { password } })
+    await api.delete(`/api/subscriptions/${ids[0]}`, { data: { password, purge_payments: purgePayments } })
     closeDelete()
-    const { fail } = await runBulk(ids.slice(1), (id) => api.delete(`/api/subscriptions/${id}`, { data: { password } }), 1)
+    const { fail } = await runBulk(ids.slice(1), (id) => api.delete(`/api/subscriptions/${id}`, { data: { password, purge_payments: purgePayments } }), 1)
     if (!fail) selected.clear()
   } catch (e) {
     delErr.value = e.response?.data?.detail || 'Error'

@@ -5,20 +5,22 @@
     <button class="btn sm ghost" @click="emit('toggle-all')">
       {{ allVisibleSelected ? t('sub.selectNone') : t('sub.selectAll') }}</button>
     <span class="bulk-sep"></span>
-    <button v-if="filter !== 'archived'" class="btn sm" :disabled="!recurringCount || busy" @click="emit('bulk-renew')">
+    <button v-if="!trash && filter !== 'archived'" class="btn sm" :disabled="!recurringCount || busy" @click="emit('bulk-renew')">
       <span class="i" v-html="icon('renew')"></span>{{ t('sub.renew') }}</button>
-    <button v-if="filter !== 'archived'" class="btn sm ghost" :disabled="!selected.size || busy" @click="emit('bulk-active', true)">{{ t('sub.enable') }}</button>
-    <button v-if="filter !== 'archived'" class="btn sm ghost" :disabled="!selected.size || busy" @click="emit('bulk-active', false)">{{ t('sub.disable') }}</button>
-    <select v-if="filter !== 'archived'" class="bulk-cat" :disabled="!selected.size || busy" :aria-label="t('sub.moveToCat')"
+    <button v-if="!trash && filter !== 'archived'" class="btn sm ghost" :disabled="!selected.size || busy" @click="emit('bulk-active', true)">{{ t('sub.enable') }}</button>
+    <button v-if="!trash && filter !== 'archived'" class="btn sm ghost" :disabled="!selected.size || busy" @click="emit('bulk-active', false)">{{ t('sub.disable') }}</button>
+    <select v-if="!trash && filter !== 'archived'" class="bulk-cat" :disabled="!selected.size || busy" :aria-label="t('sub.moveToCat')"
             :value="''" @change="emit('bulk-category', $event)">
       <option value="" disabled>{{ t('sub.moveToCat') }}</option>
       <option value="none">— {{ t('sub.uncategorized') }}</option>
       <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.icon }} {{ c.name }}</option>
     </select>
-    <button v-if="filter !== 'archived'" class="btn sm ghost" :disabled="!selected.size || busy" @click="emit('bulk-archived', true)">{{ t('sub.batchArchive') }}</button>
-    <button v-else class="btn sm ghost" :disabled="!selected.size || busy" @click="emit('bulk-archived', false)">{{ t('sub.batchUnarchive') }}</button>
-    <button class="btn sm ghost danger" :disabled="!selected.size || busy" @click="emit('bulk-delete')">
+    <button v-if="!trash && filter !== 'archived'" class="btn sm ghost" :disabled="!selected.size || busy" @click="emit('bulk-archived', true)">{{ t('sub.batchArchive') }}</button>
+    <button v-else-if="!trash" class="btn sm ghost" :disabled="!selected.size || busy" @click="emit('bulk-archived', false)">{{ t('sub.batchUnarchive') }}</button>
+    <button v-if="!trash" class="btn sm ghost danger" :disabled="!selected.size || busy" @click="emit('bulk-delete')">
       <span class="i" v-html="icon('trash')"></span>{{ t('sub.delete') }}</button>
+    <button v-if="trash" class="btn sm" :disabled="!selected.size || busy" @click="emit('bulk-restore')">{{ t('sub.bulkRestore') }}</button>
+    <button v-if="trash" class="btn sm ghost danger" :disabled="!selected.size || busy" @click="emit('bulk-purge')">{{ t('sub.bulkPurge') }}</button>
     <button class="btn sm ghost bulk-done" @click="emit('done')">{{ t('sub.done') }}</button>
   </div>
 </template>
@@ -33,9 +35,10 @@ defineProps({
   categories: { type: Array, default: () => [] },
   filter: { type: String, default: '' },
   busy: { type: Boolean, default: false },
-  allVisibleSelected: { type: Boolean, default: false }
+  allVisibleSelected: { type: Boolean, default: false },
+  trash: { type: Boolean, default: false }
 })
-const emit = defineEmits(['toggle-all', 'bulk-renew', 'bulk-active', 'bulk-category', 'bulk-archived', 'bulk-delete', 'done'])
+const emit = defineEmits(['toggle-all', 'bulk-renew', 'bulk-active', 'bulk-category', 'bulk-archived', 'bulk-delete', 'bulk-restore', 'bulk-purge', 'done'])
 const { t } = useI18n()
 </script>
 

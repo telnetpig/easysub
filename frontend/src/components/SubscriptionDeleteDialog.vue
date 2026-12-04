@@ -15,7 +15,8 @@
         <ul class="app-delete-identities"><li><strong>{{ target.name }}</strong><span>{{ target.remark || target.plan }}</span><span>{{ Number(target.amount).toFixed(2) }} {{ target.currency }}</span></li></ul>
         <input v-if="!androidPreview" v-model="pwd" type="password" autocomplete="current-password" :aria-label="t('sub.pwdPh')"
                aria-describedby="del-tip" :placeholder="t('sub.pwdPh')" @keyup.enter="confirm" />
-        <label class="purge-row"><input type="checkbox" v-model="purge"> {{ t('sub.purgePayments') }}</label>
+        <label class="purge-row"><input type="checkbox" v-model="purge"> <span class="purge-label">{{ t('sub.purgePaymentsLabel') }}</span></label>
+        <p class="purge-hint">{{ t('sub.purgePaymentsHint') }}</p>
         <p v-if="err" class="err" role="alert">{{ err }}</p>
         <div class="row" style="justify-content:flex-end;margin-top:16px">
           <button v-if="!androidPreview" class="btn ghost" @click="close">{{ t('sub.cancel') }}</button>
@@ -134,4 +135,6 @@ defineExpose({ open })
 .app-delete-identities li { display: grid; gap: 2px; }
 .purge-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; cursor: pointer; }
 .purge-row input { width: auto; }
+.purge-label { font-weight: 600; font-size: 13.5px; }
+.purge-hint { font-size: 12.5px; color: var(--text-soft); line-height: 1.6; margin: 6px 0 0; }
 </style>
