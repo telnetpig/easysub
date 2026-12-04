@@ -34,6 +34,8 @@ test('form: plan required on create only; missing renewal + plan stack in that o
   assert.ok(form.includes("missing.join('\\n')"))
   assert.ok(form.includes('white-space: pre-line'))
   assert.ok(i18n.includes("PLAN_REQUIRED: '请填写套餐'"))
+  // 买断时金额标签显示「买断金额」，与详情页两端的既有口径一致
+  assert.ok(form.includes("form.billing_type === 'one_time' ? t('sub.buyoutAmount') : t('sub.amount')"))
 })
 
 test('mobile list: plan wins the second line over remark', () => {

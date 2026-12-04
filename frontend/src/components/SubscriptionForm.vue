@@ -141,7 +141,7 @@
           <div class="block-t">{{ t('sub.secPrice') }}</div>
           <div class="row">
             <div style="flex:1">
-              <label for="sf-amount">{{ t('sub.amount') }}</label>
+              <label for="sf-amount">{{ form.billing_type === 'one_time' ? t('sub.buyoutAmount') : t('sub.amount') }}</label>
               <input id="sf-amount" v-model.number="form.amount" type="number" step="0.01" />
             </div>
             <div style="flex:1">
