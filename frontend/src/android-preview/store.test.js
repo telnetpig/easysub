@@ -253,6 +253,47 @@ test('ledger: no premium writes a single initial row; same-currency discount net
   assert.ok(prem.group_id && prem.group_id === rem.group_id)
 })
 
+test('ledger: editing first-pay fields regenerates pristine initial rows; hand-touched rows are left alone', async () => {
+  const store = createPreviewStore('2026-07-01')
+  // 误填币种后改订阅：首付行原样未动过 → 按新值重新生成（EDDY 的 Gandi 案例：剩余价值误填 40 USD，改 CNY）
+  const g = await store.request('post', '/api/subscriptions', { name: 'GandiLike', amount: 1, currency: 'USD', remaining_value: 40, start_date: '2020-10-21', next_renewal_date: '2029-10-21', cycle: 'year' })
+  let rows = await store.request('get', '/api/payments', {}, { subscription_id: g.id })
+  assert.equal(rows.length, 1); assert.equal(rows[0].amount, 40); assert.equal(rows[0].currency, 'USD')
+  const oldRowId = rows[0].id
+  await store.request('put', `/api/subscriptions/${g.id}`, { currency: 'CNY' })
+  rows = await store.request('get', '/api/payments', {}, { subscription_id: g.id })
+  assert.equal(rows.length, 1); assert.equal(rows[0].amount, 40); assert.equal(rows[0].currency, 'CNY'); assert.notEqual(rows[0].id, oldRowId)
+  // 拆行对改溢价：整对按新值重新生成，绑定组不变
+  const p = await store.request('post', '/api/subscriptions', { name: 'Pair', amount: 1, currency: 'USD', premium_amount: 750, premium_currency: 'CNY', remaining_value: 1, start_date: '2026-07-01', next_renewal_date: '2027-07-01', cycle: 'year' })
+  await store.request('put', `/api/subscriptions/${p.id}`, { premium_amount: 700 })
+  rows = await store.request('get', '/api/payments', {}, { subscription_id: p.id })
+  assert.equal(rows.length, 2)
+  assert.equal(rows.find(r => r.type === 'premium').amount, 700)
+  assert.equal(rows.find(r => r.type === 'remaining').amount, 1)
+  assert.equal(rows[0].group_id, `init-${p.id}`)
+  // 只改名：不触发，行 id 不变
+  const n = await store.request('post', '/api/subscriptions', { name: 'NameOnly', amount: 50, start_date: '2026-07-01', next_renewal_date: '2026-08-01' })
+  rows = await store.request('get', '/api/payments', {}, { subscription_id: n.id })
+  const keepId = rows[0].id
+  await store.request('put', `/api/subscriptions/${n.id}`, { name: 'Renamed' })
+  rows = await store.request('get', '/api/payments', {}, { subscription_id: n.id })
+  assert.equal(rows.length, 1); assert.equal(rows[0].id, keepId)
+  // 首付行已被手动删除：改字段也不再生成回来
+  const d = await store.request('post', '/api/subscriptions', { name: 'Deleted', amount: 60, start_date: '2026-07-01', next_renewal_date: '2026-08-01' })
+  rows = await store.request('get', '/api/payments', {}, { subscription_id: d.id })
+  await store.request('delete', `/api/payments/${rows[0].id}`)
+  await store.request('put', `/api/subscriptions/${d.id}`, { remaining_value: 55 })
+  rows = await store.request('get', '/api/payments', {}, { subscription_id: d.id })
+  assert.equal(rows.length, 0)
+  // 拆行对删掉一条腿：剩下的一条保持原样，不整组再生
+  const q = await store.request('post', '/api/subscriptions', { name: 'HalfPair', amount: 1, currency: 'USD', premium_amount: 100, premium_currency: 'CNY', remaining_value: 1, start_date: '2026-07-01', next_renewal_date: '2027-07-01', cycle: 'year' })
+  rows = await store.request('get', '/api/payments', {}, { subscription_id: q.id })
+  await store.request('delete', `/api/payments/${rows.find(r => r.type === 'premium').id}`)
+  await store.request('put', `/api/subscriptions/${q.id}`, { premium_amount: 200 })
+  rows = await store.request('get', '/api/payments', {}, { subscription_id: q.id })
+  assert.equal(rows.length, 1); assert.equal(rows[0].type, 'remaining'); assert.equal(rows[0].amount, 1)
+})
+
 test('ledger: dashboard month/year spend is cash basis, refund nets out, inactive subs still count', async () => {
   const store = createPreviewStore('2026-07-15')
   const base = await store.request('get', '/api/dashboard')

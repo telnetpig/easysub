@@ -113,6 +113,38 @@ export function createPreviewStore(fixedDay = null) {
   }
   // 首期金额 = 溢价 + 剩余价值（剩余价值为空表示官方正价购买，取续费金额）；买断即金额本身
   const firstCycleAmount = s => s.billing_type === 'one_time' ? s.amount : round((Number(s.premium_amount) || 0) + (s.remaining_value ?? s.amount))
+  // 首期流水的派生规格：由订阅的首付相关字段唯一决定，新建生成与编辑同步共用同一口径
+  function initialPaymentSpecs(item) {
+    if (item.billing_type === 'one_time') return [{ amount: item.amount, currency: item.currency, type: 'one_time', group_id: null }]
+    // 溢价 ≠ 0 且（溢价为正 或 跨币种）：拆两笔绑定行（溢价自带币种 + 剩余价值订阅币种），各记各的入账快照；
+    // 跨币种负溢价 = 折价买入（如 40 元买下剩余价值 10 美元的域名），溢价行以负数入账、在支出合计里抵扣
+    if (item.premium_amount > 0 || (item.premium_amount < 0 && item.premium_currency !== item.currency)) {
+      const g = `init-${item.id}`
+      return [
+        { amount: item.premium_amount, currency: item.premium_currency, type: 'premium', group_id: g },
+        { amount: item.remaining_value ?? item.amount, currency: item.currency, type: 'remaining', group_id: g },
+      ]
+    }
+    // 无溢价（或同币种折价净额）：一笔「全部金额」
+    return [{ amount: firstCycleAmount(item), currency: item.currency, type: 'initial', group_id: null }]
+  }
+  function writeInitialPayments(item) {
+    for (const spec of initialPaymentSpecs(item)) addPayment(item, { paid_date: item.start_date, ...spec })
+  }
+  // 编辑同步首付流水：首付相关字段变了、且现有首付流水仍是新建时生成的原样（没被手动删改过）时，按新值
+  // 重新生成——纠正误填的币种/金额时账面自动跟上；用户手动删过、补过的流水一律不碰（流水为源不变）
+  const FIRST_PAY_FIELDS = ['amount', 'currency', 'premium_amount', 'premium_currency', 'remaining_value', 'start_date', 'billing_type']
+  function syncInitialPayments(before, after) {
+    if (!FIRST_PAY_FIELDS.some(k => !Object.is(before[k], after[k]))) return
+    if (after.end_date && after.start_date > after.end_date) return // 新行会撞 PAID_DATE_AFTER_END 时不硬来，保留旧行
+    const specs = initialPaymentSpecs(before)
+    const rows = state.payments.filter(p => p.subscription_id === after.id && !p.deleted_at && ['initial', 'premium', 'remaining', 'one_time'].includes(p.type))
+    if (!rows.length || rows.length !== specs.length) return
+    const pristine = specs.every(spec => rows.some(r => r.type === spec.type && r.amount === round(spec.amount) && r.currency === spec.currency && (r.group_id || null) === spec.group_id && r.paid_date === before.start_date))
+    if (!pristine) return
+    state.payments = state.payments.filter(p => !rows.includes(p))
+    writeInitialPayments(after)
+  }
   /** @returns {import('../types.js').Payment} */
   function addPayment(s, { paid_date, amount, currency, type, note = null, operation_id = null, group_id = null }) {
     if (type !== 'legacy' && s.end_date && paid_date > s.end_date) throw codedError('PAID_DATE_AFTER_END')
@@ -376,12 +408,7 @@ export function createPreviewStore(fixedDay = null) {
         return state.subscriptions.filter(s => !s.deleted_at && (params.archived === 'only' ? !!s.archived : (params.include_archived === true || params.include_archived === 'true') ? true : !s.archived) && (params.active == null || s.is_active === params.active) && (!params.billing_type || s.billing_type === params.billing_type)).sort((a, b) => a.sort - b.sort || (a.next_renewal_date || '9999').localeCompare(b.next_renewal_date || '9999')).map(out)
       }
       if (!id && method === 'post') { const item = normalize({ ...body, id: next++ }, today, { allowMissingRenewal: body.__allow_missing_renewal === true }); item.ledger_seeded = true; state.subscriptions.push(item)
-        if (item.billing_type === 'one_time') addPayment(item, { paid_date: item.start_date, amount: item.amount, currency: item.currency, type: 'one_time' })
-        // 溢价 ≠ 0 且（溢价为正 或 跨币种）：首期拆两笔绑定行（溢价自带币种 + 剩余价值订阅币种），各记各的入账快照；
-        // 跨币种负溢价 = 折价买入（如 40 元买下剩余价值 10 美元的域名），溢价行以负数入账、在支出合计里抵扣
-        else if (item.premium_amount > 0 || (item.premium_amount < 0 && item.premium_currency !== item.currency)) { const g = `init-${item.id}`; addPayment(item, { paid_date: item.start_date, amount: item.premium_amount, currency: item.premium_currency, type: 'premium', group_id: g }); addPayment(item, { paid_date: item.start_date, amount: item.remaining_value ?? item.amount, currency: item.currency, type: 'remaining', group_id: g }) }
-        // 无溢价（或同币种折价净额）：一笔「全部金额」
-        else addPayment(item, { paid_date: item.start_date, amount: firstCycleAmount(item), currency: item.currency, type: 'initial' })
+        writeInitialPayments(item)
         log('subscription.create', `新增「${item.name}」`); return out(item) }
       if (!s) throw codedError('SUBSCRIPTION_NOT_FOUND')
       if (subMatch[2] === '/restore') {
@@ -405,7 +432,7 @@ export function createPreviewStore(fixedDay = null) {
         if (body.mode !== 'due') s.start_date = today
         s.last_renewed_at = today; addPayment(s, { paid_date: today, amount: s.amount, currency: s.currency, type: 'renewal' }); log('subscription.renew', `续费「${s.name}」，${body.mode === 'due' ? '原到期日' : '今天'}起算`); return out(s)
       }
-      if (method === 'put') { if (s.deleted_at) throw codedError('SUBSCRIPTION_IN_TRASH'); const anchor = body.next_renewal_date !== undefined && body.next_renewal_date !== s.next_renewal_date ? Number((body.next_renewal_date || today).slice(8)) : s.billing_anchor_day; Object.assign(s, normalize({ ...s, ...body, billing_anchor_day: anchor, id: s.id }, today)); log('subscription.update', `编辑「${s.name}」`); return out(s) }
+      if (method === 'put') { if (s.deleted_at) throw codedError('SUBSCRIPTION_IN_TRASH'); const anchor = body.next_renewal_date !== undefined && body.next_renewal_date !== s.next_renewal_date ? Number((body.next_renewal_date || today).slice(8)) : s.billing_anchor_day; const before = { ...s }; Object.assign(s, normalize({ ...s, ...body, billing_anchor_day: anchor, id: s.id }, today)); syncInitialPayments(before, s); log('subscription.update', `编辑「${s.name}」`); return out(s) }
       if (method === 'delete') {
         // 删除 = 移入回收站（软删）：打 deleted_at 标记，30 天内可恢复，满 30 天自动彻底删除
         if (s.deleted_at) throw codedError('SUBSCRIPTION_IN_TRASH')
