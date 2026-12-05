@@ -72,7 +72,7 @@ test('all existing personal dashboard/report/calendar/list requests are supporte
     assert.notEqual(await s.request('get', url), undefined, url)
   }
   const icons = await s.request('get', '/api/icons/library')
-  assert.equal(icons.length, 356)
+  assert.equal(icons.length, 357) // 356 + 迅雷 (EDDY 2026-12-05)
   assert.equal(new Set(icons.map(x => x.category)).size, 13)
   assert.ok(icons.every(x => x.icon.startsWith('data:image/') || x.icon.startsWith('/preview-icons/')))
 })

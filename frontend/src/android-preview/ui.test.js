@@ -35,6 +35,19 @@ test('new mobile labels have matching Chinese English and Russian keys', () => {
   }
 })
 
+test('catalog: 迅雷 is a built-in cloud-storage service with a bundled icon (EDDY 2026-12-05)', () => {
+  const seed = JSON.parse(fs.readFileSync(new URL('./seed.json', import.meta.url), 'utf8'))
+  const cached = JSON.parse(fs.readFileSync(new URL('./cached-icons.json', import.meta.url), 'utf8'))
+  const x = seed.catalog.find(s => s.slug === 'xunlei_com')
+  assert.ok(x)
+  assert.equal(x.name, '迅雷')
+  assert.equal(x.domain, 'xunlei.com')
+  assert.equal(x.website, 'https://www.xunlei.com')
+  assert.equal(x.category, 'cloud')
+  assert.equal(x.category_label, '云存储 / Cloud')
+  assert.ok(cached.includes('xunlei_com'))
+})
+
 test('every cached directory icon is bundled and no oversized download is accepted', () => {
   const cached = JSON.parse(fs.readFileSync(new URL('./cached-icons.json',import.meta.url),'utf8'))
   assert.ok(cached.length > 0)

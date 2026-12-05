@@ -2971,6 +2971,15 @@
       "icon": "/api/icons/library/cloud_189_cn.png"
     },
     {
+      "name": "迅雷",
+      "domain": "xunlei.com",
+      "website": "https://www.xunlei.com",
+      "category": "cloud",
+      "category_label": "云存储 / Cloud",
+      "slug": "xunlei_com",
+      "icon": "/api/icons/library/xunlei_com.png"
+    },
+    {
       "name": "Obsidian",
       "domain": "obsidian.md",
       "website": "https://obsidian.md",
