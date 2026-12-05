@@ -379,7 +379,7 @@ function blank() {
   return {
     id: null, name: '', plan: '', icon: '', amount: 0, premium_amount: 0, premium_currency: 'CNY', remaining_value: null, currency: 'CNY',
     category_id: null, payment_method_id: null, bundle_id: null, billing_type: 'recurring',
-    cycle: 'month', cycle_count: 1, start_date: todayYMD(),
+    cycle: 'year', cycle_count: 1, start_date: todayYMD(),
     next_renewal_date: '', end_date: null, url: '', notes: '', remark: '', ipv4: '', ipv6: '',
     remind_days_before: '7,6,5,4,3,2,1,0,-1,-2,-3', auto_renew: false, is_active: true, archived: false,
     show_in_calendar: true, family_members: [],

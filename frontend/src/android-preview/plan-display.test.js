@@ -38,6 +38,11 @@ test('form: plan required on create only; missing renewal + plan stack in that o
   assert.ok(form.includes("form.billing_type === 'one_time' ? t('sub.buyoutAmount') : t('sub.amount')"))
 })
 
+test('form: new subscription cycle defaults to year (EDDY 2026-12-05; was month)', () => {
+  assert.ok(form.includes("cycle: 'year', cycle_count: 1"))
+  assert.ok(!form.includes("cycle: 'month', cycle_count: 1"))
+})
+
 test('mobile list: plan wins the second line over remark', () => {
   assert.ok(mobileList.includes('s.plan || s.remark || s.next_renewal_date'))
 })
