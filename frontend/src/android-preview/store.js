@@ -1,4 +1,4 @@
-import { addCycle, todayYMD } from '../billing-date.js'
+import { addCycle, subCycle, todayYMD } from '../billing-date.js'
 export { addCycle } from '../billing-date.js'
 import { codedError } from '../errors.js'
 // 核心记录（Subscription / Payment / StoreState 等）的字段字典见 ../types.js，改字段先改那里
@@ -96,7 +96,7 @@ export function createPreviewStore(fixedDay = null) {
     bundles: [{ id: 1, name: '家庭娱乐', note: '家庭共享订阅' }], config: copy(seed.notify), logs: [], notifications: [], subscriptions: [], payments: []
   }
   const demos = [['Netflix', 98, 1, 'month', 2, '🎬'], ['ChatGPT Plus', 20, 2, 'month', 16, '🤖'], ['iCloud+', 21, 8, 'month', 5, '☁️'], ['Spotify', 38, 7, 'month', 11, '🎵'], ['SIM 保号', 10, 5, 'month', -2, '📱'], ['买断软件', 199, 6, 'year', 0, '🧩']]
-  state.subscriptions = demos.map(([name, amount, cat, cycle, days, icon], i) => normalize({ id: i + 1, name, amount, category_id: cat, cycle, icon, currency: name === 'ChatGPT Plus' ? 'USD' : 'CNY', next_renewal_date: addDays(today, days), billing_type: i === 5 ? 'one_time' : 'recurring', remark: name === 'SIM 保号' ? '过期演示：请处理续费' : '设计预览数据', notes: '详细笔记与简短备注独立保存。', payment_method_id: 1, bundle_id: i === 0 ? 1 : null, family_members: i === 0 ? ['家人'] : [], trial_end: i === 1 ? addDays(today, 3) : null }, today))
+  state.subscriptions = demos.map(([name, amount, cat, cycle, days, icon], i) => { const nr = addDays(today, days); return normalize({ id: i + 1, name, amount, category_id: cat, cycle, icon, currency: name === 'ChatGPT Plus' ? 'USD' : 'CNY', start_date: subCycle(nr, cycle, 1), last_renewed_at: i === 5 ? null : today, next_renewal_date: nr, billing_type: i === 5 ? 'one_time' : 'recurring', remark: name === 'SIM 保号' ? '过期演示：请处理续费' : '设计预览数据', notes: '详细笔记与简短备注独立保存。', payment_method_id: 1, bundle_id: i === 0 ? 1 : null, family_members: i === 0 ? ['家人'] : [], trial_end: i === 1 ? addDays(today, 3) : null }, today) })
   for (const sub of state.subscriptions) {
     const service = seed.catalog.find(s => s.name === sub.name || sub.name.startsWith(s.name))
     if (service && cachedIcons.includes(service.slug)) sub.icon = `/preview-icons/${service.slug}.png`
@@ -138,6 +138,7 @@ export function createPreviewStore(fixedDay = null) {
   const FIRST_PAY_FIELDS = ['amount', 'currency', 'premium_amount', 'premium_currency', 'remaining_value', 'start_date', 'billing_type']
   function syncInitialPayments(before, after) {
     if (!FIRST_PAY_FIELDS.some(k => !Object.is(before[k], after[k]))) return
+    if (before.last_renewed_at) return // 已续费过：首期已成历史，改首付字段是面向未来的调整，不回写首期流水（按期摊定稿 2026-12-05）
     if (after.end_date && after.start_date > after.end_date) return // 新行会撞 PAID_DATE_AFTER_END 时不硬来，保留旧行
     const specs = initialPaymentSpecs(before)
     const rows = state.payments.filter(p => p.subscription_id === after.id && !p.deleted_at && ['initial', 'premium', 'remaining', 'one_time'].includes(p.type))
@@ -229,7 +230,45 @@ export function createPreviewStore(fixedDay = null) {
     if (present.has('none')) keys.push('none')
     return keys.flatMap(k => byCat.get(k))
   }
-  const monthly = s => { const amount = converted(s); return amount == null ? null : amount * ({ day: 30, week: 52 / 12, month: 1, year: 1 / 12 }[s.cycle]) / s.cycle_count }
+  // 两个日期之间的跨度（月）：月/年按自然月算（整月 + 零头天数按零头所在月折算），日/周按
+  // 旧公式的换算常数折算——跨度恰为一个周期时结果与旧公式严丝合缝，普通订阅平摊不变
+  function spanMonths(t0, t1, cycle) {
+    const days = dayDiff(t0, t1)
+    if (cycle === 'day') return days / 30
+    if (cycle === 'week') return days * 12 / 364
+    let m = (Number(t1.slice(0, 4)) - Number(t0.slice(0, 4))) * 12 + (Number(t1.slice(5, 7)) - Number(t0.slice(5, 7)))
+    let anchor = addMonthsClamped(t0, m)
+    if (anchor > t1) { m -= 1; anchor = addMonthsClamped(t0, m) }
+    if (anchor === t1) return m
+    const dim = new Date(Date.UTC(Number(anchor.slice(0, 4)), Number(anchor.slice(5, 7)), 0)).getUTCDate()
+    return m + dayDiff(anchor, t1) / dim
+  }
+  // 按期摊（EDDY 2026-12-05 定稿）：平摊 = 当前期实付 ÷ 当前期时长，每笔钱只摊在它买下的
+  // 那段时间里。当前期：未续费过 = [开始日期, 下次续费日]；续费过 = 以下次续费日回退一个
+  // 周期为起。实付本金：首期组（initial/premium/remaining 或 legacy 首付行），续费后取最近
+  // 一笔续费行（renewal 或 legacy 续费行）；再加当期窗口内的补计、减当期窗口内的回款。
+  // 推导不出（无流水、跨度异常、本金行无基准币快照）返回 null，外层退回原公式兜底
+  function termMonthly(s) {
+    if (!s.start_date || !s.next_renewal_date) return null
+    const t1 = s.next_renewal_date
+    const renewed = !!s.last_renewed_at
+    const t0 = renewed ? subCycle(t1, s.cycle, s.cycle_count, s.billing_anchor_day) : s.start_date
+    if (dayDiff(t0, t1) <= 0) return null
+    const rows = state.payments.filter(p => p.subscription_id === s.id && !p.deleted_at)
+    let principal = null
+    if (renewed) {
+      const list = rows.filter(p => p.type === 'renewal' || (p.type === 'legacy' && p.operation_id === `legacy-renew-${s.id}`))
+      if (list.length) principal = list[list.length - 1].amount_in_base
+    } else {
+      const first = rows.filter(p => ['initial', 'premium', 'remaining'].includes(p.type) || (p.type === 'legacy' && p.operation_id === `legacy-initial-${s.id}`))
+      if (first.length && first.every(p => p.amount_in_base != null)) principal = first.reduce((a, p) => a + p.amount_in_base, 0)
+    }
+    let extra = 0, hasExtra = false
+    for (const p of rows) if ((p.type === 'backfill' || p.type === 'refund') && p.paid_date >= t0 && p.paid_date < t1 && p.amount_in_base != null) { extra += p.amount_in_base; hasExtra = true }
+    if (principal == null) { if (!hasExtra || extra <= 0) return null; principal = 0 }
+    return Math.max(0, principal + extra) / spanMonths(t0, t1, s.cycle)
+  }
+  const monthly = s => { const amount = converted(s); if (amount == null) return null; return termMonthly(s) ?? amount * ({ day: 30, week: 52 / 12, month: 1, year: 1 / 12 }[s.cycle]) / s.cycle_count }
   function insights() {
     const map = new Map()
     state.subscriptions.filter(s => s.is_active && !s.archived && !s.deleted_at && s.billing_type === 'recurring').forEach(s => map.set(catName(s), (map.get(catName(s)) || 0) + (monthly(s) || 0)))

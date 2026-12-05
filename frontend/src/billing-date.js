@@ -13,6 +13,23 @@ export function formatYMD({ year, month, day }) {
   return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
 }
 
+export function subCycle(ymd, cycle, count = 1, anchorDay = null) {
+  let { year, month, day } = parseYMD(ymd)
+  const n = Math.max(1, Math.trunc(Number(count)) || 1)
+  if (cycle === 'day' || cycle === 'week') {
+    day -= n * (cycle === 'week' ? 7 : 1)
+    while (day < 1) {
+      if (--month < 1) { month = 12; year-- }
+      day += daysInMonth(year, month)
+    }
+  } else {
+    const index = month - 1 - n * (cycle === 'year' ? 12 : 1)
+    year += Math.floor(index / 12); month = ((index % 12) + 12) % 12 + 1
+    day = Math.min(anchorDay || day, daysInMonth(year, month))
+  }
+  return formatYMD({ year, month, day })
+}
+
 export function todayYMD() {
   const d = new Date()
   return formatYMD({ year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate() })
