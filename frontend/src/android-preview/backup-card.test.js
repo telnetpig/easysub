@@ -18,7 +18,8 @@ test('backup card: three tinted blocks in order plain → encrypted → import',
   assert.ok(plain > -1 && enc > plain && imp > enc)
   assert.ok(card.includes("t('backup.plainHint')") && card.includes("t('backup.encHint')") && card.includes("t('backup.importHint')"))
   // 图标必须显式定尺寸（icon() 的 SVG 无宽高，靠 .btn svg 约束；bk-block 不是 .btn 曾撑满整块，图1/图2 实测）
-  assert.ok(card.includes('.bk-block svg { width: 18px; height: 18px'))
+  // 且必须用 :deep：图标是 v-html 注入的、不带 scoped 的 data-v 属性，普通后代选择器编译后带 [data-v] 永远匹配不上（53885d2 踩过）
+  assert.ok(card.includes('.bk-block :deep(svg) { width: 18px; height: 18px'))
   // color-mix 前先给十六进制回退色（Win7 Chrome ≤109 不支持 color-mix，图1 曾整块丢色）
   assert.ok(card.includes('.bk-plain { background: #fffbeb; border-color: #fde9c0; background: color-mix(in srgb, #f59e0b'))
   assert.ok(mobileCss.includes('.mobile-settings .bk-plain { background: #fffbeb; border-color: #fde9c0; background: color-mix(in srgb, #f59e0b'))

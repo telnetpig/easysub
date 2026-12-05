@@ -145,7 +145,7 @@ async function decryptAndImport() {
 <style scoped>
 .bk-group { margin-top: 14px; }
 .bk-block { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; box-sizing: border-box; padding: 11px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
-.bk-block svg { width: 18px; height: 18px; flex: none; }
+.bk-block :deep(svg) { width: 18px; height: 18px; flex: none; }
 .bk-plain { background: #fffbeb; border-color: #fde9c0; background: color-mix(in srgb, #f59e0b 7%, var(--surface)); border-color: color-mix(in srgb, #f59e0b 32%, var(--surface)); }
 .bk-enc { background: #f2fbf5; border-color: #c9ecd4; background: color-mix(in srgb, #22c55e 7%, var(--surface)); border-color: color-mix(in srgb, #22c55e 32%, var(--surface)); }
 .bk-import { background: #f0f6fe; border-color: #cfdff8; background: color-mix(in srgb, #3b82f6 7%, var(--surface)); border-color: color-mix(in srgb, #3b82f6 32%, var(--surface)); }
