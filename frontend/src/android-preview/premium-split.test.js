@@ -38,6 +38,17 @@ test('form: premium has its own currency select, first-cycle row is gone, backfi
   assert.ok(form.includes('missedRenewals'), 'step-count helper')
 })
 
+test('form: remaining value has its own currency select, estimate is gone, detail pages show remaining currency', () => {
+  const form = read('../components/SubscriptionForm.vue')
+  assert.ok(form.includes('v-model="form.remaining_currency"'), 'remaining currency select')
+  assert.ok(!form.includes('estimateRemaining'), 'estimate function/link removed')
+  assert.ok(!form.includes('minusOneCycle'), 'estimate helper removed')
+  assert.ok(!form.includes('est-link'), 'estimate link style removed')
+  for (const f of ['../views/SubscriptionDetail.vue', './SubscriptionDetail.vue']) {
+    assert.ok(read(f).includes('remaining_currency'), f + ' shows remaining currency')
+  }
+})
+
 test('lists: spend detail and both detail pages render pairs as tinted groups (no brace) with base-currency hints', () => {
   const spend = read('../views/SpendingDetail.vue')
   assert.ok(spend.includes('pairUp') && spend.includes('pay-pair') && spend.includes("t('sub.delBindAsk'"), 'spend detail pair + bind ask')

@@ -4,7 +4,7 @@ const zh = {
   errors: {
     SUBSCRIPTION_IN_TRASH: '该订阅在回收站中，请先恢复', CSV_UNCLOSED_QUOTE: 'CSV 引号未闭合', CSV_MISSING_NAME_COLUMN: 'CSV 缺少 name 列', NAME_REQUIRED: '请输入名称', AMOUNT_MUST_BE_NON_NEGATIVE: '金额必须是非负数',
     BILLING_CYCLE_INVALID: '周期类型无效', CYCLE_COUNT_INVALID: '周期数量必须为正整数', PREMIUM_INVALID: '溢价金额无效', REMAINING_VALUE_INVALID: '剩余价值无效',
-    PREMIUM_REMAINING_NEGATIVE: '溢价金额与剩余价值之和不能为负', FAMILY_MEMBERS_FORMAT: '家庭成员格式不正确', ARCHIVED_VIA_INVALID: '归档来源无效', DATE_FORMAT_INVALID: '日期格式不正确',
+    FAMILY_MEMBERS_FORMAT: '家庭成员格式不正确', ARCHIVED_VIA_INVALID: '归档来源无效', DATE_FORMAT_INVALID: '日期格式不正确',
     CARD_LAST4_INVALID: '卡末四位应为四个数字', CARD_EXPIRY_INVALID: '卡有效期格式为 MM/YY', ANCHOR_DAY_INVALID: '锚定日必须为 1–31', RENEWAL_DATE_REQUIRED: '请填写下次续费日期', PLAN_REQUIRED: '请填写套餐',
     PAID_DATE_AFTER_END: '付款日期不能晚于订阅结束日期', BACKUP_NO_SUBSCRIPTIONS: '备份缺少 subscriptions，整站文件请先选择用户', BACKUP_RELATED_FORMAT: '备份关联数据格式错误', BACKUP_ENTITY_NAME_REQUIRED: '备份实体缺少名称',
     PREVIEW_NOTIFICATIONS_UNSUPPORTED: '交互预览不发送真实通知或验证第三方凭据；完整配置已保留，等待 Android 实现与测试', PREVIEW_RATES_UNSUPPORTED: '此汇率操作暂不支持', RATES_REFRESH_FAILED: '汇率刷新失败，请检查网络后重试',
@@ -122,7 +122,7 @@ const zh = {
   },
   sub: {
     add: '添加订阅', edit: '编辑订阅', name: '名称', amount: '续费金额', buyoutAmount: '买断金额', lifetime: '终身', currency: '货币',
-    premium: '溢价金额', remaining: '剩余价值', estimateRemaining: '基于续费日期-开始日期估算',
+    premium: '溢价金额', remaining: '剩余价值',
     startHint: '支付实际发生日期', nextHint: '手动填写',
     payHistory: '付款历史', payAdd: '补计付款', payRefund: '登记回款', payDate: '付款日期', payNote: '备注（选填）', payDelete: '删除这条付款记录？',
     payInitial: '全部金额', payPremium: '溢价金额', payRemaining: '剩余价值', payRenewal: '续费金额', payBackfill: '补计支出', payOneTime: '买断金额', payLegacy: '历史金额', payRefundShort: '补计回款', delBindAsk: '是否同时删除与本金额绑定的「{label}」', delBindCheck: '同时删除绑定的（{label}）', delBoth: '两笔一起删', delOnlyThis: '只删这笔', backfillRemind: '可能有 {n} 笔续费未记录，是否补计？', backfillGo: '去补计', backfillSkip: '不用了', purgePaymentsLabel: '连同付款流水删除', purgePaymentsHint: '勾选：付款流水一并进回收站，恢复时一起回来、彻底删除时一并清除，本月/年度实际支出将相应减少。不勾选：付款流水保留为孤儿行，继续计入实际支出。', filterTrash: '回收站', noTrash: '回收站是空的', trashedOn: '已删除 · {date}', trashDaysLeft: '剩余 {n} 天', restore: '恢复', restoreOk: '已恢复', purge: '彻底删除', purgeWarn: '彻底删除后不可恢复', trashNote: '回收站 · 删除于 {date}，剩余 {n} 天后自动彻底删除', detailTitle: '订阅详情', notFound: '未找到该订阅',
@@ -251,7 +251,7 @@ const en = {
   errors: {
     SUBSCRIPTION_IN_TRASH: 'This subscription is in the recycle bin; restore it first', CSV_UNCLOSED_QUOTE: 'Unclosed quote in CSV', CSV_MISSING_NAME_COLUMN: 'CSV is missing the name column', NAME_REQUIRED: 'Please enter a name', AMOUNT_MUST_BE_NON_NEGATIVE: 'Amount must be a non-negative number',
     BILLING_CYCLE_INVALID: 'Invalid billing cycle', CYCLE_COUNT_INVALID: 'Cycle count must be a positive integer', PREMIUM_INVALID: 'Invalid premium amount', REMAINING_VALUE_INVALID: 'Invalid remaining value',
-    PREMIUM_REMAINING_NEGATIVE: 'Premium plus remaining value cannot be negative', FAMILY_MEMBERS_FORMAT: 'Invalid family members format', ARCHIVED_VIA_INVALID: 'Invalid archive source', DATE_FORMAT_INVALID: 'Invalid date format',
+    FAMILY_MEMBERS_FORMAT: 'Invalid family members format', ARCHIVED_VIA_INVALID: 'Invalid archive source', DATE_FORMAT_INVALID: 'Invalid date format',
     CARD_LAST4_INVALID: 'Card last 4 must be four digits', CARD_EXPIRY_INVALID: 'Card expiry must be MM/YY', ANCHOR_DAY_INVALID: 'Anchor day must be 1–31', RENEWAL_DATE_REQUIRED: 'Please fill in the next renewal date', PLAN_REQUIRED: 'Please fill in the plan',
     PAID_DATE_AFTER_END: 'Payment date cannot be after the subscription end date', BACKUP_NO_SUBSCRIPTIONS: 'Backup has no subscriptions; for a full-site file, pick a user first', BACKUP_RELATED_FORMAT: 'Invalid related data in backup', BACKUP_ENTITY_NAME_REQUIRED: 'A backup entity is missing its name',
     PREVIEW_NOTIFICATIONS_UNSUPPORTED: 'The interactive preview does not send real notifications or verify third-party credentials; your full configuration is kept for the Android build', PREVIEW_RATES_UNSUPPORTED: 'This rate operation is not supported', RATES_REFRESH_FAILED: 'Could not refresh exchange rates. Check your connection and try again.',
@@ -368,7 +368,7 @@ const en = {
   },
   sub: {
     add: 'Add', edit: 'Edit', name: 'Name', amount: 'Renewal amount', buyoutAmount: 'Buyout amount', lifetime: 'Lifetime', currency: 'Currency',
-    premium: 'Premium', remaining: 'Remaining value', estimateRemaining: 'Based on renewal date − start date',
+    premium: 'Premium', remaining: 'Remaining value',
     startHint: 'Date the payment actually occurred', nextHint: 'Enter manually',
     payHistory: 'Payment history', payAdd: 'Add past payment', payRefund: 'Record refund / resale', payDate: 'Payment date', payNote: 'Note (optional)', payDelete: 'Delete this payment record?',
     payInitial: 'Initial', payPremium: 'Premium', payRemaining: 'Remaining', payRenewal: 'Renewal', payBackfill: 'Backfill', payOneTime: 'Buyout', payLegacy: 'Seeded', payRefundShort: 'Refund', delBindAsk: 'Also delete the linked "{label}"?', delBindCheck: 'Also delete the linked ({label})', delBoth: 'Delete both', delOnlyThis: 'Delete only this', backfillRemind: '{n} renewal(s) may not be recorded yet. Backfill?', backfillGo: 'Backfill', backfillSkip: 'Not now', purgePaymentsLabel: 'Also delete payment records', purgePaymentsHint: 'Checked: payment records move to the recycle bin together, return on restore and are removed on permanent delete; actual monthly and yearly spend decreases accordingly. Unchecked: payment records stay as orphan rows and keep counting toward actual spend.', filterTrash: 'Recycle Bin', noTrash: 'The recycle bin is empty', trashedOn: 'Deleted · {date}', trashDaysLeft: '{n} days left', restore: 'Restore', restoreOk: 'Restored', purge: 'Delete permanently', purgeWarn: 'Permanently deleted items cannot be recovered', trashNote: 'Recycle bin · deleted on {date}, permanently deleted in {n} days', detailTitle: 'Subscription details', notFound: 'Subscription not found',
@@ -497,7 +497,7 @@ const ru = {
   errors: {
     SUBSCRIPTION_IN_TRASH: 'Подписка находится в корзине; сначала восстановите её', CSV_UNCLOSED_QUOTE: 'Незакрытая кавычка в CSV', CSV_MISSING_NAME_COLUMN: 'В CSV нет столбца name', NAME_REQUIRED: 'Введите название', AMOUNT_MUST_BE_NON_NEGATIVE: 'Сумма должна быть неотрицательной',
     BILLING_CYCLE_INVALID: 'Недопустимый тип периода', CYCLE_COUNT_INVALID: 'Количество периодов должно быть положительным целым', PREMIUM_INVALID: 'Недопустимая сумма наценки', REMAINING_VALUE_INVALID: 'Недопустимая остаточная стоимость',
-    PREMIUM_REMAINING_NEGATIVE: 'Сумма наценки и остаточной стоимости не может быть отрицательной', FAMILY_MEMBERS_FORMAT: 'Неверный формат участников семьи', ARCHIVED_VIA_INVALID: 'Недопустимый источник архивации', DATE_FORMAT_INVALID: 'Неверный формат даты',
+    FAMILY_MEMBERS_FORMAT: 'Неверный формат участников семьи', ARCHIVED_VIA_INVALID: 'Недопустимый источник архивации', DATE_FORMAT_INVALID: 'Неверный формат даты',
     CARD_LAST4_INVALID: 'Последние 4 цифры карты — четыре цифры', CARD_EXPIRY_INVALID: 'Срок карты в формате MM/YY', ANCHOR_DAY_INVALID: 'День привязки должен быть от 1 до 31', RENEWAL_DATE_REQUIRED: 'Укажите дату следующего продления', PLAN_REQUIRED: 'Укажите тарифный план',
     PAID_DATE_AFTER_END: 'Дата платежа не может быть позже даты окончания подписки', BACKUP_NO_SUBSCRIPTIONS: 'В копии нет подписок; для файла всего сайта сначала выберите пользователя', BACKUP_RELATED_FORMAT: 'Неверный формат связанных данных в копии', BACKUP_ENTITY_NAME_REQUIRED: 'У записи в копии нет названия',
     PREVIEW_NOTIFICATIONS_UNSUPPORTED: 'Интерактивный макет не отправляет настоящие уведомления и не проверяет сторонние учётные данные; полная конфигурация сохранена для Android-версии', PREVIEW_RATES_UNSUPPORTED: 'Эта операция с курсами не поддерживается', RATES_REFRESH_FAILED: 'Не удалось обновить курсы валют. Проверьте подключение и попробуйте снова.',
@@ -614,7 +614,7 @@ const ru = {
   },
   sub: {
     add: 'Добавить', edit: 'Изменить', name: 'Название', amount: 'Сумма продления', buyoutAmount: 'Сумма выкупа', lifetime: 'Пожизненно', currency: 'Валюта',
-    premium: 'Наценка', remaining: 'Остаточная стоимость', estimateRemaining: 'На основе даты продления − даты начала',
+    premium: 'Наценка', remaining: 'Остаточная стоимость',
     startHint: 'Дата фактической оплаты', nextHint: 'Указывается вручную',
     payHistory: 'История платежей', payAdd: 'Добавить платёж', payRefund: 'Возврат / перепродажа', payDate: 'Дата платежа', payNote: 'Заметка (необязательно)', payDelete: 'Удалить эту запись о платеже?',
     payInitial: 'Первый платёж', payPremium: 'Наценка', payRemaining: 'Остаточная стоимость', payRenewal: 'Продление', payBackfill: 'Внесён вручную', payOneTime: 'Выкуп', payLegacy: 'Импорт истории', payRefundShort: 'Возврат', delBindAsk: 'Также удалить связанную запись «{label}»?', delBindCheck: 'Также удалить связанную ({label})', delBoth: 'Удалить обе', delOnlyThis: 'Только эту', backfillRemind: 'Возможно, не записано продлений: {n}. Внести?', backfillGo: 'Внести', backfillSkip: 'Не сейчас', purgePaymentsLabel: 'Также удалить записи платежей', purgePaymentsHint: 'Отмечено: записи платежей также перемещаются в корзину, восстанавливаются вместе и удаляются при окончательном удалении; фактические расходы за месяц и год уменьшатся. Не отмечено: записи платежей останутся отдельными строками и продолжат учитываться в фактических расходах.', filterTrash: 'Корзина', noTrash: 'Корзина пуста', trashedOn: 'Удалено · {date}', trashDaysLeft: 'Осталось дней: {n}', restore: 'Восстановить', restoreOk: 'Восстановлено', purge: 'Удалить окончательно', purgeWarn: 'Окончательно удалённые записи нельзя восстановить', trashNote: 'Корзина · удалено {date}, окончательное удаление через {n} дн.', detailTitle: 'Подробности подписки', notFound: 'Подписка не найдена',

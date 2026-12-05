@@ -121,7 +121,7 @@ const fields = computed(() => {
     ['ipv4', 'IPv4', x.ipv4], ['ipv6', 'IPv6', x.ipv6], ['family', t('sub.family'), (x.family_members || []).join('、') || null],
     ['url', 'URL', x.url],
     ['auto-renew', t('sub.autoRenew'), x.auto_renew ? '✓' : '—'],
-    ...(x.billing_type === 'recurring' ? [['premium', t('sub.premium'), x.premium_amount ? `${Number(x.premium_amount).toFixed(2)} ${x.premium_currency || x.currency}` : null], ['remaining', t('sub.remaining'), x.remaining_value != null ? `${Number(x.remaining_value).toFixed(2)} ${x.currency}` : null]] : [])
+    ...(x.billing_type === 'recurring' ? [['premium', t('sub.premium'), x.premium_amount ? `${Number(x.premium_amount).toFixed(2)} ${x.premium_currency || x.currency}` : null], ['remaining', t('sub.remaining'), x.remaining_value != null ? `${Number(x.remaining_value).toFixed(2)} ${x.remaining_currency || x.currency}` : null]] : [])
   ]
   return entries.filter(e => e[2]).map(([key, label, value]) => ({ key, label, value }))
 })

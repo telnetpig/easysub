@@ -56,10 +56,11 @@ function normalize(s, today, opts = {}) {
     out.remaining_value = Number(out.remaining_value)
     if (!Number.isFinite(out.remaining_value) || out.remaining_value < 0) throw codedError('REMAINING_VALUE_INVALID')
   }
-  if (out.billing_type === 'one_time') { out.premium_amount = 0; out.remaining_value = null; out.premium_currency = out.currency }
-  else if (out.premium_currency === out.currency) { if (out.premium_amount + (out.remaining_value ?? out.amount) < 0) throw codedError('PREMIUM_REMAINING_NEGATIVE') }
-  // 跨币种溢价可为负（折价买入：溢价按买入时点的账填、剩余价值按订阅币种计价，两行各记各的快照）。
-  // 不做基准币合计 ≥0 把关：溢价是历史时点的差额、折算用的是录入时汇率，跨年波动会误杀真实录入（EDDY 2026-12-05 拍板）
+  // 剩余价值币种同样与订阅币种解耦（余额型/异币种实付：剩余按实付币种记账）；缺省跟随订阅币种
+  out.remaining_currency = typeof out.remaining_currency === 'string' && out.remaining_currency ? out.remaining_currency : out.currency
+  if (out.billing_type === 'one_time') { out.premium_amount = 0; out.remaining_value = null; out.premium_currency = out.currency; out.remaining_currency = out.currency }
+  // 不做「溢价 + 剩余 ≥ 0」合计把关：合计是否合理由录入者把关（EDDY 2026-12-05 拍板，合计校验整体删除）；
+  // 跨币种更不能按基准币合计卡：溢价是历史时点的差额、折算用的是录入时汇率，跨年波动会误杀真实录入
   if (out.family_members == null) out.family_members = []
   if (!Array.isArray(out.family_members)) throw codedError('FAMILY_MEMBERS_FORMAT')
   out.archived = !!out.archived
@@ -116,17 +117,22 @@ export function createPreviewStore(fixedDay = null) {
   // 首期流水的派生规格：由订阅的首付相关字段唯一决定，新建生成与编辑同步共用同一口径
   function initialPaymentSpecs(item) {
     if (item.billing_type === 'one_time') return [{ amount: item.amount, currency: item.currency, type: 'one_time', group_id: null }]
-    // 溢价 ≠ 0 且（溢价为正 或 跨币种）：拆两笔绑定行（溢价自带币种 + 剩余价值订阅币种），各记各的入账快照；
+    // 剩余价值的生效值与生效币种：留空 = 官方正价，取续费金额、按订阅币种记（所选剩余币种不生效）；
+    // 填了才按 remaining_currency 记（缺省跟随订阅币种）
+    const remAmount = item.remaining_value ?? item.amount
+    const remCurrency = item.remaining_value != null ? (item.remaining_currency || item.currency) : item.currency
+    const premCurrency = item.premium_currency || item.currency
+    // 溢价 > 0 恒拆；溢价 < 0 时与剩余币种不同才拆：两笔绑定行各记各的币种与入账快照；
     // 跨币种负溢价 = 折价买入（如 40 元买下剩余价值 10 美元的域名），溢价行以负数入账、在支出合计里抵扣
-    if (item.premium_amount > 0 || (item.premium_amount < 0 && item.premium_currency !== item.currency)) {
+    if (item.premium_amount > 0 || (item.premium_amount < 0 && premCurrency !== remCurrency)) {
       const g = `init-${item.id}`
       return [
-        { amount: item.premium_amount, currency: item.premium_currency, type: 'premium', group_id: g },
-        { amount: item.remaining_value ?? item.amount, currency: item.currency, type: 'remaining', group_id: g },
+        { amount: item.premium_amount, currency: premCurrency, type: 'premium', group_id: g },
+        { amount: remAmount, currency: remCurrency, type: 'remaining', group_id: g },
       ]
     }
-    // 无溢价（或同币种折价净额）：一笔「全部金额」
-    return [{ amount: firstCycleAmount(item), currency: item.currency, type: 'initial', group_id: null }]
+    // 无溢价（或与剩余同币种的折价净额，合计可为负、不做校验）：一笔「全部金额」，按剩余币种记
+    return [{ amount: round((Number(item.premium_amount) || 0) + remAmount), currency: remCurrency, type: 'initial', group_id: null }]
   }
   function writeInitialPayments(item) {
     for (const spec of initialPaymentSpecs(item)) addPayment(item, { paid_date: item.start_date, ...spec })
@@ -135,9 +141,12 @@ export function createPreviewStore(fixedDay = null) {
   // 重新生成——纠正误填的币种/金额时账面自动跟上；用户手动删过、补过的流水一律不碰（流水为源不变）。
   // 原样比对不比币种：币种填错正是靠编辑纠正的情形，流水币种与字段不一致不能当作「手动改过」的证据
   // （v1 比币种把已分叉的记录永久锁死，EDDY 两次踩中，2026-12-05 改）；金额/类型/日期/绑定组才是原样证据
-  const FIRST_PAY_FIELDS = ['amount', 'currency', 'premium_amount', 'premium_currency', 'remaining_value', 'start_date', 'billing_type']
+  const FIRST_PAY_FIELDS = ['amount', 'currency', 'premium_amount', 'premium_currency', 'remaining_value', 'remaining_currency', 'start_date', 'billing_type']
   function syncInitialPayments(before, after) {
-    if (!FIRST_PAY_FIELDS.some(k => !Object.is(before[k], after[k]))) return
+    // 币种字段比对须套缺省：存量记录可能没有 premium_currency / remaining_currency（字段上线前创建），
+    // 缺省即订阅币种——不能把「字段从无到有、值仍是缺省」误判为改动而重写流水、刷新冻结的 amount_in_base 快照
+    const fieldVal = (rec, k) => (k === 'premium_currency' || k === 'remaining_currency') ? (rec[k] || rec.currency) : rec[k]
+    if (!FIRST_PAY_FIELDS.some(k => !Object.is(fieldVal(before, k), fieldVal(after, k)))) return
     if (before.last_renewed_at) return // 已续费过：首期已成历史，改首付字段是面向未来的调整，不回写首期流水（按期摊定稿 2026-12-05）
     if (after.end_date && after.start_date > after.end_date) return // 新行会撞 PAID_DATE_AFTER_END 时不硬来，保留旧行
     const specs = initialPaymentSpecs(before)

@@ -136,7 +136,7 @@ const fields = computed(() => {
     ['category',t('sub.category'),category],['payment',t('sub.payment'),payment],['bundle',t('mobile.bundles'),bundle],
     ['start',t('sub.startDate'),s.start_date],['end',t('sub.endDate'),s.end_date],['cycle',t('sub.cycle'),s.billing_type === 'recurring' ? `${s.cycle_count} ${t('sub.' + s.cycle)}` : t('sub.oneTime')],
     ['last',t('reports.recentPayments'),s.last_renewed_at],
-    ...(s.billing_type === 'recurring' ? [['premium',t('sub.premium'),(s.premium_amount || 0) ? `${Number(s.premium_amount).toFixed(2)} ${s.premium_currency || s.currency}` : null],['remaining',t('sub.remaining'),s.remaining_value != null ? `${Number(s.remaining_value).toFixed(2)} ${s.currency}` : null]] : []),
+    ...(s.billing_type === 'recurring' ? [['premium',t('sub.premium'),(s.premium_amount || 0) ? `${Number(s.premium_amount).toFixed(2)} ${s.premium_currency || s.currency}` : null],['remaining',t('sub.remaining'),s.remaining_value != null ? `${Number(s.remaining_value).toFixed(2)} ${s.remaining_currency || s.currency}` : null]] : []),
     ['remind',t('sub.remindDays'),s.remind_days_before],['trial',t('sub.trialEnd'),s.trial_end],['cancel',t('sub.cancelBy'),s.cancel_by],
     ['card',t('sub.cardLast4'),s.card_last4],['expiry',t('sub.cardExpiry'),s.card_expiry],
     ['ipv4','IPv4',s.ipv4],['ipv6','IPv6',s.ipv6],['family',t('sub.family'),(s.family_members||[]).join('、')],['url','URL',s.url]

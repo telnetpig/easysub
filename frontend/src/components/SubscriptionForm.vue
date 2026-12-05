@@ -167,12 +167,12 @@
             </div>
             <div class="row">
               <div style="flex:1">
-                <label for="sf-remaining">{{ t('sub.remaining') }}（<button type="button" class="est-link" @click.prevent="estimateRemaining">{{ t('sub.estimateRemaining') }}</button>）</label>
+                <label for="sf-remaining">{{ t('sub.remaining') }}</label>
                 <input id="sf-remaining" v-model.number="form.remaining_value" type="number" step="0.01" :placeholder="form.amount" />
               </div>
               <div style="flex:1">
                 <label :aria-hidden="true">&nbsp;</label>
-                <select v-model="form.currency" :aria-label="t('sub.currency')">
+                <select v-model="form.remaining_currency" :aria-label="t('sub.currency')">
                   <option v-for="c in currencies" :key="c.code" :value="c.code">{{ androidPreview ? currencyName(c, locale) : c.code + ' ' + c.symbol }}</option>
                 </select>
               </div>
@@ -377,7 +377,7 @@ const suggestions = ref([])
 
 function blank() {
   return {
-    id: null, name: '', plan: '', icon: '', amount: 0, premium_amount: 0, premium_currency: 'CNY', remaining_value: null, currency: 'CNY',
+    id: null, name: '', plan: '', icon: '', amount: 0, premium_amount: 0, premium_currency: 'CNY', remaining_value: null, remaining_currency: 'CNY', currency: 'CNY',
     category_id: null, payment_method_id: null, bundle_id: null, billing_type: 'recurring',
     cycle: 'year', cycle_count: 1, start_date: todayYMD(),
     next_renewal_date: '', end_date: null, url: '', notes: '', remark: '', ipv4: '', ipv6: '',
@@ -387,8 +387,8 @@ function blank() {
   }
 }
 
-// 溢价币种默认跟随订阅币种：订阅币种改动时，若溢价币种还停在旧币种（未被单独改过）就一起跟随
-watch(() => form.value.currency, (nw, old) => { if (form.value && form.value.premium_currency === old) form.value.premium_currency = nw })
+// 溢价/剩余币种默认跟随订阅币种：订阅币种改动时，若它们还停在旧币种（未被单独改过）就一起跟随
+watch(() => form.value.currency, (nw, old) => { if (!form.value) return; if (form.value.premium_currency === old) form.value.premium_currency = nw; if (form.value.remaining_currency === old) form.value.remaining_currency = nw })
 // 补计提醒（不自动记账）：新建周期订阅时，从开始日期按周期步进、落在下次续费日期之前的
 // 步进点 ≥1 个，说明期间已跨过续费日、可能有续费未记录，创建成功后弹一次提醒。
 const remind = ref(null)
@@ -404,26 +404,6 @@ function goBackfill() {
   remind.value = null
   if (id) router.push({ path: `/subscriptions/${id}`, query: { pay: '1' } })
 }
-function minusOneCycle(ymd, cycle, count) {
-  const [y, m, d] = ymd.split('-').map(Number)
-  if (cycle === 'day' || cycle === 'week') {
-    const dt = new Date(Date.UTC(y, m - 1, d)); dt.setUTCDate(dt.getUTCDate() - (cycle === 'week' ? 7 : 1) * count)
-    return dt.toISOString().slice(0, 10)
-  }
-  const idx = (m - 1) - (cycle === 'year' ? 12 : 1) * count
-  const yy = y + Math.floor(idx / 12), mm = ((idx % 12) + 12) % 12 + 1
-  const dim = new Date(Date.UTC(yy, mm, 0)).getUTCDate()
-  return `${yy}-${String(mm).padStart(2, '0')}-${String(Math.min(d, dim)).padStart(2, '0')}`
-}
-function estimateRemaining() {
-  const f = form.value
-  if (!f.start_date || !f.next_renewal_date) return
-  const days = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000)
-  const remain = days(f.start_date, f.next_renewal_date)
-  const full = days(minusOneCycle(f.next_renewal_date, f.cycle, f.cycle_count), f.next_renewal_date)
-  if (remain > 0 && full > 0) f.remaining_value = Math.round((Number(f.amount) || 0) * remain / full * 100) / 100
-}
-
 async function openNew() {
   await ensureLoaded()
   form.value = blank(); formErr.value = ''; bundleMode.value = 'none'
@@ -434,7 +414,7 @@ async function openNew() {
 async function openEdit(s) {
   await ensureLoaded()
   initialArchived = !!s.archived
-  form.value = { ...s, archived: !!s.archived, premium_amount: s.premium_amount ?? 0, premium_currency: s.premium_currency || s.currency, remaining_value: s.remaining_value ?? null, next_renewal_date: s.next_renewal_date || '', family_members: [...(s.family_members || [])] }
+  form.value = { ...s, archived: !!s.archived, premium_amount: s.premium_amount ?? 0, premium_currency: s.premium_currency || s.currency, remaining_value: s.remaining_value ?? null, remaining_currency: s.remaining_currency || s.currency, next_renewal_date: s.next_renewal_date || '', family_members: [...(s.family_members || [])] }
   formErr.value = ''; suggestions.value = []
   bundleMode.value = s.bundle_id ? 'join' : 'none'
   newBundleName.value = ''
@@ -562,7 +542,7 @@ defineExpose({ openNew, openEdit })
 .i :deep(svg) { width: 100%; height: 100%; }
 .err { color: var(--late); font-size: 13px; white-space: pre-line; }
 .ico { width: 18px; height: 18px; vertical-align: middle; border-radius: 4px; }
-.est-link { background: none; border: 0; padding: 0; font: inherit; color: var(--primary); cursor: pointer; text-decoration: underline; }
+
 .ref-retry { background: none; border: 0; padding: 2px 0; font: inherit; font-size: 12.5px; color: var(--late); cursor: pointer; text-decoration: underline; }
 
 /* ---------- 表单 ---------- */

@@ -253,6 +253,52 @@ test('ledger: no premium writes a single initial row; same-currency discount net
   assert.ok(prem.group_id && prem.group_id === rem.group_id)
 })
 
+test('ledger: remaining value carries its own currency (decoupled from plan currency)', async () => {
+  const store = createPreviewStore('2026-07-01')
+  // 溢价为正：拆两行，剩余行按 remaining_currency 记，不再是订阅币种
+  const a = await store.request('post', '/api/subscriptions', { name: 'BalanceBuy', amount: 1, currency: 'USD', premium_amount: 5, remaining_value: 40, remaining_currency: 'CNY', start_date: '2026-07-01', next_renewal_date: '2027-07-01', cycle: 'year' })
+  let rows = await store.request('get', '/api/payments', {}, { subscription_id: a.id })
+  assert.equal(rows.length, 2)
+  const prem = rows.find(r => r.type === 'premium'), rem = rows.find(r => r.type === 'remaining')
+  assert.equal(prem.amount, 5); assert.equal(prem.currency, 'USD')
+  assert.equal(rem.amount, 40); assert.equal(rem.currency, 'CNY')
+  assert.ok(prem.group_id && prem.group_id === rem.group_id)
+  // 翻转用例：溢价币种与剩余币种相同（都 CNY）而与订阅币种不同 → 净额并一行（旧口径比订阅币种会拆两行）
+  const b = await store.request('post', '/api/subscriptions', { name: 'FlipCase', amount: 1, currency: 'USD', premium_amount: -30, premium_currency: 'CNY', remaining_value: 40, remaining_currency: 'CNY', start_date: '2026-07-01', next_renewal_date: '2027-07-01', cycle: 'year' })
+  rows = await store.request('get', '/api/payments', {}, { subscription_id: b.id })
+  assert.equal(rows.length, 1); assert.equal(rows[0].type, 'initial'); assert.equal(rows[0].amount, 10); assert.equal(rows[0].currency, 'CNY'); assert.equal(rows[0].group_id, null)
+  // 剩余留空：派生值取续费金额、按订阅币种记，所选剩余币种不生效
+  const c = await store.request('post', '/api/subscriptions', { name: 'PlainForeign', amount: 12, currency: 'USD', remaining_currency: 'CNY', start_date: '2026-07-01', next_renewal_date: '2027-07-01', cycle: 'year' })
+  rows = await store.request('get', '/api/payments', {}, { subscription_id: c.id })
+  assert.equal(rows.length, 1); assert.equal(rows[0].amount, 12); assert.equal(rows[0].currency, 'USD')
+})
+
+test('ledger: premium + remaining may go negative — no sum validation (user polices the total)', async () => {
+  const store = createPreviewStore('2026-07-01')
+  const s = await store.request('post', '/api/subscriptions', { name: 'PaidToTake', amount: 100, premium_amount: -50, remaining_value: 30, start_date: '2026-07-01', next_renewal_date: '2026-08-01' })
+  const rows = await store.request('get', '/api/payments', {}, { subscription_id: s.id })
+  assert.equal(rows.length, 1); assert.equal(rows[0].type, 'initial'); assert.equal(rows[0].amount, -20); assert.equal(rows[0].currency, 'CNY')
+})
+
+test('ledger: record without remaining_currency — editing an unrelated field leaves payment rows untouched', async () => {
+  const store = createPreviewStore('2026-07-01')
+  const s = await store.request('post', '/api/subscriptions', { name: 'LegacyShape', amount: 1, currency: 'USD', premium_amount: 750, premium_currency: 'CNY', remaining_value: 1, start_date: '2026-07-01', next_renewal_date: '2027-07-01', cycle: 'year' })
+  // 模拟字段上线前创建的存量记录：删掉新字段（新建时 normalize 已补上缺省）
+  const rec = store.state.subscriptions.find(x => x.id === s.id)
+  delete rec.remaining_currency
+  const snap = rs => rs.map(r => [r.id, r.amount, r.currency, r.amount_in_base])
+  const before = snap(await store.request('get', '/api/payments', {}, { subscription_id: s.id }))
+  assert.equal(before.length, 2)
+  await store.request('put', `/api/subscriptions/${s.id}`, { remark: 'just a note' })
+  const after = snap(await store.request('get', '/api/payments', {}, { subscription_id: s.id }))
+  assert.deepEqual(after, before, '缺省币种字段从无到有不算改动，流水 id 与冻结快照不动')
+  // 真改剩余币种则按新币种重写剩余行，溢价行保持原币种
+  await store.request('put', `/api/subscriptions/${s.id}`, { remaining_currency: 'EUR' })
+  const rows = await store.request('get', '/api/payments', {}, { subscription_id: s.id })
+  assert.equal(rows.find(r => r.type === 'remaining').currency, 'EUR')
+  assert.equal(rows.find(r => r.type === 'premium').currency, 'CNY')
+})
+
 test('ledger: editing first-pay fields regenerates pristine initial rows; hand-touched rows are left alone', async () => {
   const store = createPreviewStore('2026-07-01')
   // 误填币种后改订阅：首付行原样未动过 → 按新值重新生成（EDDY 的 Gandi 案例：剩余价值误填 40 USD，改 CNY）
@@ -260,7 +306,8 @@ test('ledger: editing first-pay fields regenerates pristine initial rows; hand-t
   let rows = await store.request('get', '/api/payments', {}, { subscription_id: g.id })
   assert.equal(rows.length, 1); assert.equal(rows[0].amount, 40); assert.equal(rows[0].currency, 'USD')
   const oldRowId = rows[0].id
-  await store.request('put', `/api/subscriptions/${g.id}`, { currency: 'CNY' })
+  // 表单里改订阅币种时，剩余币种未被单独改过会跟随（表单 watch），PUT 实际带 remaining_currency 一起改
+  await store.request('put', `/api/subscriptions/${g.id}`, { currency: 'CNY', remaining_currency: 'CNY' })
   rows = await store.request('get', '/api/payments', {}, { subscription_id: g.id })
   assert.equal(rows.length, 1); assert.equal(rows[0].amount, 40); assert.equal(rows[0].currency, 'CNY'); assert.notEqual(rows[0].id, oldRowId)
   // 拆行对改溢价：整对按新值重新生成，绑定组不变
@@ -299,7 +346,7 @@ test('ledger: diverged rows (fields edited to CNY, rows left in USD) heal on the
   const s = await store.request('post', '/api/subscriptions', { name: 'Diverged', amount: 1, currency: 'USD', premium_amount: 600, premium_currency: 'USD', remaining_value: 500, start_date: '2022-09-10', next_renewal_date: '2026-12-10', cycle: 'year' })
   // 模拟修复前留下的分叉状态：订阅字段已是 CNY，首付流水还停在 USD（直接改 state 构造存量分叉）
   const rec = store.state.subscriptions.find(x => x.id === s.id)
-  rec.currency = 'CNY'; rec.premium_currency = 'CNY'
+  rec.currency = 'CNY'; rec.premium_currency = 'CNY'; rec.remaining_currency = 'CNY'
   let rows = await store.request('get', '/api/payments', {}, { subscription_id: s.id })
   assert.equal(rows.find(r => r.type === 'premium').currency, 'USD')
   // 再编辑任一首付字段：金额/类型/日期对得上即认作原始行，按现行字段币种整体重新生成

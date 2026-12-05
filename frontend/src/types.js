@@ -10,9 +10,10 @@
  * @property {number|string} id 本地/网页层为数字编号，同步层为 UUID
  * @property {string} name 服务名称（必填）
  * @property {number} amount 续费金额（买断时为买断金额）；非负
- * @property {number} premium_amount 溢价金额，可负（负数=折价，仅限与订阅同币种时净额抵扣）；买断恒为 0
+ * @property {number} premium_amount 溢价金额，可负（负数=折价，与剩余价值同币种时净额抵扣）；买断恒为 0
  * @property {string} premium_currency 溢价金额的币种（与订阅币种解耦，如电话卡溢价付人民币、订阅本身美元计价）；缺省=订阅币种
  * @property {number|null} remaining_value 剩余价值快照（创建时定格）；null=官方正价（按 amount 计）；买断恒为 null
+ * @property {string} remaining_currency 剩余价值的币种（与订阅币种解耦，余额型/异币种实付按实付币种记账）；缺省=订阅币种；remaining_value 为 null 时不生效；买断恒为订阅币种
  * @property {string} currency 币种代码，如 'CNY'
  * @property {'recurring'|'one_time'} billing_type 周期订阅 / 买断
  * @property {'day'|'week'|'month'|'year'} cycle 周期单位（买断时无意义）
