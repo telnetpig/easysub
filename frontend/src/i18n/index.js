@@ -192,10 +192,11 @@ const zh = {
   backup: {
     title: '手动备份与恢复',
     tip: '把你的订阅及自定义分类/付款方式等导出为 JSON 离线保存；重新部署后导入即可恢复，避免数据丢失。',
-    export: '导出备份', import: '导入恢复', replace: '导入前清空现有订阅',
+    export: '导出明文备份', import: '导入备份', replace: '导入前清空现有订阅',
+    plainHint: '文件为明文 JSON，任何人可读、可直接导入', encHint: '用上方备份密码加密，导入时必须输密码', importHint: '明文、加密备份文件都可以选，加密的会先要求输密码',
     replaceConfirm: '将先删除你当前的全部订阅，再从备份导入。确定继续？',
     exportOk: '备份已下载', importOk: '已成功导入 {n} 个订阅', importFail: '导入失败：文件格式不正确', notJson: '导入失败：这不是有效的 JSON 备份文件', httpFail: '导入失败：服务器返回 {s} {m}', netFail: '导入失败：无法连接服务器，请检查网络或反向代理',
-    encryptExport: '加密导出', encryptPassword: '备份密码', encryptPasswordAgain: '确认备份密码', passwordMismatch: '两次输入的密码不一致', passwordTooShort: '密码至少 8 位', encryptedChosen: '已选择加密备份文件，输入备份密码后点「解密并导入」', decryptImport: '解密并导入', decryptFail: '解密失败：密码错误或备份文件损坏'
+    encryptExport: '导出加密备份', encryptPassword: '备份密码', encryptPasswordAgain: '确认备份密码', passwordMismatch: '两次输入的密码不一致', passwordTooShort: '密码至少 8 位', encryptedChosen: '已选择加密备份文件，输入备份密码后点「解密并导入」', decryptImport: '解密并导入', decryptFail: '解密失败：密码错误或备份文件损坏'
   },
   backupAll: {
     passwordLabel: '整站备份密码', passwordHint: '至少 12 位。导出和恢复使用同一密码，请另行妥善保存。', passwordRequired: '自动备份已暂停：请由管理员配置 BACKUP_PASSWORD（至少 12 位）。',
@@ -437,10 +438,11 @@ const en = {
   backup: {
     title: 'Manual Backup & Restore',
     tip: 'Export your subscriptions and custom categories/payment methods as JSON. After a redeploy, import it back to restore and avoid data loss.',
-    export: 'Export backup', import: 'Import & restore', replace: 'Clear existing subscriptions first',
+    export: 'Export plaintext backup', import: 'Import backup', replace: 'Clear existing subscriptions first',
+    plainHint: 'Plain JSON — anyone can read it and import it directly', encHint: 'Encrypted with the backup password above; the password is required to import', importHint: 'Both plaintext and encrypted backup files work; encrypted ones ask for the password first',
     replaceConfirm: 'This will delete all your current subscriptions before importing. Continue?',
     exportOk: 'Backup downloaded', importOk: 'Imported {n} subscriptions', importFail: 'Import failed: invalid file', notJson: 'Import failed: not a valid JSON backup', httpFail: 'Import failed: server returned {s} {m}', netFail: 'Import failed: cannot reach the server; check the network or reverse proxy',
-    encryptExport: 'Encrypted export', encryptPassword: 'Backup password', encryptPasswordAgain: 'Confirm backup password', passwordMismatch: 'Passwords do not match', passwordTooShort: 'Password must be at least 8 characters', encryptedChosen: 'Encrypted backup selected. Enter the backup password and choose “Decrypt & import”', decryptImport: 'Decrypt & import', decryptFail: 'Decryption failed: wrong password or corrupted file'
+    encryptExport: 'Export encrypted backup', encryptPassword: 'Backup password', encryptPasswordAgain: 'Confirm backup password', passwordMismatch: 'Passwords do not match', passwordTooShort: 'Password must be at least 8 characters', encryptedChosen: 'Encrypted backup selected. Enter the backup password and choose “Decrypt & import”', decryptImport: 'Decrypt & import', decryptFail: 'Decryption failed: wrong password or corrupted file'
   },
   backupAll: {
     passwordLabel: 'Full backup password', passwordHint: 'At least 12 characters. Keep this password separately; it is required to restore the backup.', passwordRequired: 'Automatic backups are paused. Set BACKUP_PASSWORD to at least 12 characters.',
@@ -682,10 +684,11 @@ const ru = {
   backup: {
     title: 'Ручная копия и восстановление',
     tip: 'Экспортируйте подписки и свои категории/способы оплаты в JSON. После переустановки импортируйте файл, чтобы восстановить данные.',
-    export: 'Экспорт', import: 'Импорт', replace: 'Сначала очистить подписки',
+    export: 'Экспорт обычной копии', import: 'Импорт копии', replace: 'Сначала очистить подписки',
+    plainHint: 'Обычный JSON — любой может прочитать и импортировать', encHint: 'Шифруется паролем выше; пароль нужен для импорта', importHint: 'Подходят обычные и зашифрованные файлы; для зашифрованных сначала запрашивается пароль',
     replaceConfirm: 'Все текущие подписки будут удалены перед импортом. Продолжить?',
     exportOk: 'Файл скачан', importOk: 'Импортировано подписок: {n}', importFail: 'Ошибка импорта: неверный файл', notJson: 'Ошибка импорта: это не JSON-резервная копия', httpFail: 'Ошибка импорта: сервер вернул {s} {m}', netFail: 'Ошибка импорта: сервер недоступен, проверьте сеть или прокси',
-    encryptExport: 'Зашифрованный экспорт', encryptPassword: 'Пароль копии', encryptPasswordAgain: 'Подтвердите пароль копии', passwordMismatch: 'Пароли не совпадают', passwordTooShort: 'Пароль не короче 8 символов', encryptedChosen: 'Выбрана зашифрованная копия. Введите пароль и нажмите «Расшифровать и импортировать»', decryptImport: 'Расшифровать и импортировать', decryptFail: 'Ошибка расшифровки: неверный пароль или повреждённый файл'
+    encryptExport: 'Экспорт зашифрованной копии', encryptPassword: 'Пароль копии', encryptPasswordAgain: 'Подтвердите пароль копии', passwordMismatch: 'Пароли не совпадают', passwordTooShort: 'Пароль не короче 8 символов', encryptedChosen: 'Выбрана зашифрованная копия. Введите пароль и нажмите «Расшифровать и импортировать»', decryptImport: 'Расшифровать и импортировать', decryptFail: 'Ошибка расшифровки: неверный пароль или повреждённый файл'
   },
   backupAll: {
     passwordLabel: 'Пароль полной резервной копии', passwordHint: 'Не менее 12 символов. Храните пароль отдельно: он потребуется для восстановления.', passwordRequired: 'Автоматическое копирование приостановлено. Задайте BACKUP_PASSWORD длиной от 12 символов.',

@@ -3,18 +3,23 @@
   <section class="card sect">
     <h3 class="sh"><span class="hi" v-html="icon('package')"></span>{{ t('backup.title') }}</h3>
     <p class="muted desc">{{ t('backup.tip') }}</p>
-    <div class="actions">
-      <button class="btn ghost" @click="exportData"><span v-html="icon('download')"></span>{{ t('backup.export') }}</button>
-      <label class="btn ghost file-btn"><span v-html="icon('upload')"></span>{{ t('backup.import') }}
-        <input type="file" accept="application/json,.json" hidden @change="importData" />
-      </label>
+    <div class="bk-group">
+      <button class="bk-block bk-plain" @click="exportData"><span v-html="icon('download')"></span>{{ t('backup.export') }}</button>
+      <p class="bk-hint">{{ t('backup.plainHint') }}</p>
     </div>
     <div class="enc-grid">
       <div class="enc-field"><label>{{ t('backup.encryptPassword') }}</label><input type="password" v-model="encPwd" autocomplete="new-password" /></div>
       <div class="enc-field"><label>{{ t('backup.encryptPasswordAgain') }}</label><input type="password" v-model="encPwd2" autocomplete="new-password" /></div>
     </div>
-    <div class="actions">
-      <button class="btn ghost" @click="exportEncrypted"><span v-html="icon('download')"></span>{{ t('backup.encryptExport') }}</button>
+    <div class="bk-group">
+      <button class="bk-block bk-enc" @click="exportEncrypted"><span v-html="icon('download')"></span>{{ t('backup.encryptExport') }}</button>
+      <p class="bk-hint">{{ t('backup.encHint') }}</p>
+    </div>
+    <div class="bk-group">
+      <label class="bk-block bk-import"><span v-html="icon('upload')"></span>{{ t('backup.import') }}
+        <input type="file" accept="application/json,.json" hidden @change="importData" />
+      </label>
+      <p class="bk-hint">{{ t('backup.importHint') }}</p>
     </div>
     <div v-if="pendingEnvelope" class="enc-grid">
       <div class="enc-field"><label>{{ t('backup.encryptPassword') }}</label><input type="password" v-model="importPwd" autocomplete="current-password" /></div>
@@ -138,6 +143,12 @@ async function decryptAndImport() {
 
 <style scoped src="./settings-shared.css"></style>
 <style scoped>
+.bk-group { margin-top: 14px; }
+.bk-block { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; box-sizing: border-box; padding: 11px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.bk-plain { background: color-mix(in srgb, #f59e0b 7%, var(--surface)); border-color: color-mix(in srgb, #f59e0b 32%, var(--surface)); }
+.bk-enc { background: color-mix(in srgb, #22c55e 7%, var(--surface)); border-color: color-mix(in srgb, #22c55e 32%, var(--surface)); }
+.bk-import { background: color-mix(in srgb, #3b82f6 7%, var(--surface)); border-color: color-mix(in srgb, #3b82f6 32%, var(--surface)); }
+.bk-hint { font-size: 12px; color: var(--text-soft); margin: 6px 2px 0; }
 .enc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
 .enc-field label { display: block; font-size: 12.5px; color: var(--text-soft); margin-bottom: 5px; }
 .enc-field input { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }

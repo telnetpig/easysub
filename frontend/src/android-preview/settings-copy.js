@@ -107,9 +107,25 @@ export const settingsCopy = {
     "en": "Rates refreshed",
     "ru": "Курсы обновлены"
   },
-  "导出明文 JSON": {
-    "en": "Export plain JSON",
-    "ru": "Экспорт обычного JSON"
+  "导出明文备份": {
+    "en": "Export plaintext backup",
+    "ru": "Экспорт обычной копии"
+  },
+  "导入备份": {
+    "en": "Import backup",
+    "ru": "Импорт копии"
+  },
+  "文件为明文 JSON，任何人可读、可直接导入": {
+    "en": "Plain JSON — anyone can read it and import it directly",
+    "ru": "Обычный JSON — любой может прочитать и импортировать"
+  },
+  "用上方备份密码加密，导入时必须输密码": {
+    "en": "Encrypted with the backup password above; the password is required to import",
+    "ru": "Шифруется паролем выше; пароль нужен для импорта"
+  },
+  "明文、加密备份文件都可以选，加密的会先要求输密码": {
+    "en": "Both plaintext and encrypted backup files work; encrypted ones ask for the password first",
+    "ru": "Подходят обычные и зашифрованные файлы; для зашифрованных сначала запрашивается пароль"
   },
   "已生成明文备份": {
     "en": "Plain backup exported",
