@@ -146,9 +146,9 @@ async function decryptAndImport() {
 .bk-group { margin-top: 14px; }
 .bk-block { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; box-sizing: border-box; padding: 11px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
 .bk-block :deep(svg) { width: 18px; height: 18px; flex: none; }
-.bk-plain { background: #fffbeb; border-color: #fde9c0; background: color-mix(in srgb, #f59e0b 7%, var(--surface)); border-color: color-mix(in srgb, #f59e0b 32%, var(--surface)); }
-.bk-enc { background: #f2fbf5; border-color: #c9ecd4; background: color-mix(in srgb, #22c55e 7%, var(--surface)); border-color: color-mix(in srgb, #22c55e 32%, var(--surface)); }
-.bk-import { background: #f0f6fe; border-color: #cfdff8; background: color-mix(in srgb, #3b82f6 7%, var(--surface)); border-color: color-mix(in srgb, #3b82f6 32%, var(--surface)); }
+.bk-plain { background: rgba(245, 158, 11, .07); border-color: rgba(245, 158, 11, .32); }
+.bk-enc { background: rgba(34, 197, 94, .07); border-color: rgba(34, 197, 94, .32); }
+.bk-import { background: rgba(59, 130, 246, .07); border-color: rgba(59, 130, 246, .32); }
 .bk-hint { font-size: 12px; color: var(--text-soft); margin: 6px 2px 0; }
 .enc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
 .enc-field label { display: block; font-size: 12.5px; color: var(--text-soft); margin-bottom: 5px; }
