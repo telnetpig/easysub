@@ -89,3 +89,12 @@ test('spending detail: rows addressed by composed 名称-套餐 label', () => {
   assert.ok(spending.includes('p.plan_snapshot'))
   assert.ok(spendRow.includes('<span class="pay-name">{{ name }}</span>'))
 })
+
+test('dashboard: category overview short days use the trilingual daysShort key, no hard-coded d suffix', () => {
+  assert.ok(dashboard.includes("t('dashboard.daysShort'"), 'dueShort uses daysShort')
+  assert.ok(!dashboard.includes('`${d}d`'), 'hard-coded d suffix removed')
+  const i18n = read('../i18n/index.js')
+  assert.ok(i18n.includes("daysShort: '{n} 天'"), 'zh daysShort')
+  assert.ok(i18n.includes("daysShort: '{n}d'"), 'en daysShort')
+  assert.ok(i18n.includes("daysShort: '{n} дн.'"), 'ru daysShort')
+})

@@ -233,7 +233,7 @@ function dueText(s) {
 function dueShort(s) {
   const d = daysLeft(s)
   if (d === null) return ''
-  return d < 0 ? t('dashboard.overdueDays', { n: -d }) : d === 0 ? t('dashboard.today') : `${d}d`
+  return d < 0 ? t('dashboard.overdueDays', { n: -d }) : d === 0 ? t('dashboard.today') : t('dashboard.daysShort', { n: d })
 }
 // 订阅列表接口不一定带折算金额，缺失时显示原币金额
 function amtText(s) {

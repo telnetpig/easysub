@@ -116,7 +116,7 @@ const zh = {
   },
   dashboard: {
     monthSpend: '本月实际支出', yearSpend: '年度实际支出', active: '生效订阅', upcoming: '即将到期', recent: '最近订阅',
-    none: '暂无数据', perMonth: '/月', daysLeft: '剩 {n} 天', today: '今天到期',
+    none: '暂无数据', perMonth: '/月', daysLeft: '剩 {n} 天', daysShort: '{n} 天', today: '今天到期',
     overdue: '过期订阅', byCategory: '分类平摊占比', avgMonth: '平均月支出', expiringSoon: '即将到期', viewAll: '查看全部',
     greeting: '你好，{name}', subtitle: '这是你的订阅总览', catOverview: '分类总览（全部订阅）', next30: '未来 30 天', nextDays: '未来 {n} 天', noneInDays: '未来 {n} 天没有续费', lateZone: '已过期', dueIn7: '7 天内到期', summarySoon: '{n} 项将在 7 天内到期', summaryLate: '{n} 项已过期', summaryClear: '7 天内没有需要续费的订阅', archiveNotice: '{n} 项订阅过期超一个月，已自动归档：{names}', noneIn30: '未来 30 天没有续费', overdueDays: '过期 {n} 天', oneTimeShort: '买断', budgetOf: '月预算'
   },
@@ -362,7 +362,7 @@ const en = {
   },
   dashboard: {
     monthSpend: 'Actual Spend This Month', yearSpend: 'Actual Spend This Year', active: 'Active', upcoming: 'Upcoming', recent: 'Recent',
-    none: 'No data', perMonth: '/mo', daysLeft: '{n} days left', today: 'Due today',
+    none: 'No data', perMonth: '/mo', daysLeft: '{n} days left', daysShort: '{n}d', today: 'Due today',
     overdue: 'Expired subscriptions', byCategory: 'By category (amortized)', avgMonth: 'Avg / month', expiringSoon: 'Expiring soon', viewAll: 'View all',
     greeting: 'Hi, {name}', subtitle: 'Here is your subscription overview', catOverview: 'All subscriptions by category', next30: 'Next 30 days', nextDays: 'Next {n} days', noneInDays: 'No renewals in the next {n} days', lateZone: 'Overdue', dueIn7: 'Due within 7 days', summarySoon: '{n} due within 7 days', summaryLate: '{n} overdue', summaryClear: 'Nothing due in the next 7 days', archiveNotice: '{n} subscription(s) expired over a month ago and were auto-archived: {names}', noneIn30: 'No renewals in the next 30 days', overdueDays: '{n}d overdue', oneTimeShort: 'Lifetime', budgetOf: 'Monthly budget'
   },
@@ -608,7 +608,7 @@ const ru = {
   },
   dashboard: {
     monthSpend: 'Факт. расходы за месяц', yearSpend: 'Факт. расходы за год', active: 'Активные', upcoming: 'Скоро', recent: 'Недавние',
-    none: 'Нет данных', perMonth: '/мес', daysLeft: 'осталось {n} дн.', today: 'Сегодня',
+    none: 'Нет данных', perMonth: '/мес', daysLeft: 'осталось {n} дн.', daysShort: '{n} дн.', today: 'Сегодня',
     overdue: 'Истёкшие подписки', byCategory: 'По категориям (амортиз.)', avgMonth: 'Ср. в месяц', expiringSoon: 'Скоро истекают', viewAll: 'Все',
     greeting: 'Привет, {name}', subtitle: 'Обзор ваших подписок', catOverview: 'Все подписки по категориям', next30: 'Ближайшие 30 дней', nextDays: 'Ближайшие {n} дн.', noneInDays: 'В ближайшие {n} дн. продлений нет', lateZone: 'Просрочено', dueIn7: 'Истекает в течение 7 дней', summarySoon: '{n} истекают в течение 7 дней', summaryLate: 'просрочено: {n}', summaryClear: 'В ближайшие 7 дней продлений нет', archiveNotice: 'Подписок с истёкшим более месяца назад сроком автоматически заархивировано: {n}: {names}', noneIn30: 'В ближайшие 30 дней продлений нет', overdueDays: 'просрочено {n} дн.', oneTimeShort: 'Навсегда', budgetOf: 'Бюджет на месяц'
   },
