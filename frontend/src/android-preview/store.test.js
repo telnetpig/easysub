@@ -11,7 +11,7 @@ test('Android decrypts the server full-backup format with authenticated metadata
 test('renewal reads the current day after midnight without recreating the store', async t => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-11-08T12:00:00').getTime() })
   const store = createPreviewStore()
-  const sub = await store.request('post', '/api/subscriptions', { name: 'SIM', amount: 10 })
+  const sub = await store.request('post', '/api/subscriptions', { name: 'SIM', amount: 10, cycle: 'month' })
   t.mock.timers.tick(24 * 60 * 60 * 1000)
   const day = '2026-11-09'
   const renewed = await store.request('post', `/api/subscriptions/${sub.id}/renew`, { mode: 'today' })
@@ -23,7 +23,7 @@ test('renewal reads the current day after midnight without recreating the store'
 test('month-end and leap-year renewal preserve the two starting modes', async () => {
   assert.equal(addCycle('2024-01-31', 'month', 1), '2024-02-29')
   const store = createPreviewStore('2026-11-01')
-  const s = await store.request('post', '/api/subscriptions', { name: 'SIM', amount: 10, next_renewal_date: '2026-11-10' })
+  const s = await store.request('post', '/api/subscriptions', { name: 'SIM', amount: 10, cycle: 'month', next_renewal_date: '2026-11-10' })
   const due = await store.request('post', `/api/subscriptions/${s.id}/renew`, { mode: 'due' })
   assert.equal(due.next_renewal_date, '2026-12-10')
   const today = await store.request('post', `/api/subscriptions/${s.id}/renew`, { mode: 'today' })
@@ -350,7 +350,7 @@ test('auto-archive: one calendar month after renewal date, month-end clamped, bo
   // EDDY 的例子：续费日 3-31，4-5 回来不归档，4-30 当天也不归档，5-1 起归档
   for (const [today, expected] of [['2026-04-05', false], ['2026-04-30', false], ['2026-05-01', true]]) {
     const store = createPreviewStore(today)
-    const a = await store.request('post', '/api/subscriptions', { name: 'A-old', amount: 10, start_date: '2026-03-31', next_renewal_date: '2026-03-31' })
+    const a = await store.request('post', '/api/subscriptions', { name: 'A-old', amount: 10, cycle: 'month', start_date: '2026-03-31', next_renewal_date: '2026-03-31' })
     await store.request('get', '/api/dashboard')
     const after = await store.request('get', `/api/subscriptions/${a.id}`)
     assert.equal(after.archived, expected, `today=${today}`)
@@ -407,7 +407,7 @@ test('auto-archive: exclusions everywhere except cash, notice + dismissal, anti-
 
 test('renewing an archived subscription unarchives it and a changed renewal date re-arms auto-archive', async () => {
   const store = createPreviewStore('2026-05-01')
-  const a = await store.request('post', '/api/subscriptions', { name: 'A-old', amount: 10, start_date: '2026-03-31', next_renewal_date: '2026-03-31' })
+  const a = await store.request('post', '/api/subscriptions', { name: 'A-old', amount: 10, cycle: 'month', start_date: '2026-03-31', next_renewal_date: '2026-03-31' })
   await store.request('get', '/api/dashboard')
   assert.equal((await store.request('get', `/api/subscriptions/${a.id}`)).archived, true)
   const renewed = await store.request('post', `/api/subscriptions/${a.id}/renew`, { mode: 'today' })

@@ -43,6 +43,13 @@ test('form: new subscription cycle defaults to year (EDDY 2026-12-05; was month)
   assert.ok(!form.includes("cycle: 'month', cycle_count: 1"))
 })
 
+test('store: normalize fallback cycle is year too (EDDY 2026-12-05, follows the form default)', async () => {
+  const { createPreviewStore } = await import('./store.js')
+  const store = createPreviewStore('2026-07-01')
+  const s = await store.request('post', '/api/subscriptions', { name: 'NoCycle', amount: 12, start_date: '2026-07-01', next_renewal_date: '2027-07-01' })
+  assert.equal(s.cycle, 'year')
+})
+
 test('mobile list: plan wins the second line over remark', () => {
   assert.ok(mobileList.includes('s.plan || s.remark || s.next_renewal_date'))
 })

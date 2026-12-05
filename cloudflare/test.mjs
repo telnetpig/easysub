@@ -80,7 +80,7 @@ test('original web/Android sync clients, lost response replay, and renewal deliv
   const api = createTransport(base, web.snapshot().tokens, (url, init) => mf.dispatchFetch(url, init))
   const created = await api.request('/api/subscriptions', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: 'VPS', next_renewal_date: '2026-11-22', remind_days_before: '1,0' }),
+    body: JSON.stringify({ name: 'VPS', cycle: 'month', next_renewal_date: '2026-11-22', remind_days_before: '1,0' }),
   })
   await phone.local.sync()
   const previous = phone.snapshot()

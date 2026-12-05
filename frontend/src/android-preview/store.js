@@ -36,7 +36,7 @@ function parseCsv(text) {
  * @returns {import('../types.js').Subscription}
  */
 function normalize(s, today, opts = {}) {
-  const out = { name: '', amount: 0, premium_amount: 0, remaining_value: null, currency: 'CNY', billing_type: 'recurring', cycle: 'month', cycle_count: 1,
+  const out = { name: '', amount: 0, premium_amount: 0, remaining_value: null, currency: 'CNY', billing_type: 'recurring', cycle: 'year', cycle_count: 1,
     plan: null, icon: null, url: null, notes: null, remark: null, ipv4: null, ipv6: null,
     category_id: null, payment_method_id: null, bundle_id: null, start_date: today, end_date: null,
     billing_anchor_day: null, next_renewal_date: today, last_renewed_at: null, trial_end: null, cancel_by: null,
