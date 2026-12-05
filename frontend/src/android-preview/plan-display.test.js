@@ -12,6 +12,8 @@ const dashboard = read('../views/Dashboard.vue')
 const spending = read('../views/SpendingDetail.vue')
 const spendRow = read('../components/SpendPayRow.vue')
 const i18n = read('../i18n/index.js')
+const detailWeb = read('../views/SubscriptionDetail.vue')
+const detailMobile = read('./SubscriptionDetail.vue')
 
 test('store: payments snapshot the plan; recent-payments endpoint serves plan (snapshot first, live fallback)', async () => {
   const store = createPreviewStore('2026-07-01')
@@ -36,6 +38,11 @@ test('form: plan required on create only; missing renewal + plan stack in that o
   assert.ok(i18n.includes("PLAN_REQUIRED: '请填写套餐'"))
   // 买断时金额标签显示「买断金额」，与详情页两端的既有口径一致
   assert.ok(form.includes("form.billing_type === 'one_time' ? t('sub.buyoutAmount') : t('sub.amount')"))
+})
+
+test('detail: buyout lifetime line is left-aligned with the header (no life-center) on both ends', () => {
+  assert.ok(!detailWeb.includes('life-center'))
+  assert.ok(!detailMobile.includes('life-center'))
 })
 
 test('form: new subscription cycle defaults to year (EDDY 2026-12-05; was month)', () => {

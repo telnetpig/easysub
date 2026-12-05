@@ -2,7 +2,7 @@
   <div>
     <header class="page-head"><h1>{{ t('mobile.detail') }}</h1><button class="btn ghost" @click="goBack">{{ t('mobile.backPage') }}</button></header>
     <template v-if="subscription">
-      <section class="card detail-summary"><SubIcon :icon="subscription.icon" :name="subscription.name" :size="56"/><div><h2>{{ subscription.name }}</h2><p v-if="subscription.plan">{{ subscription.plan }}</p><div class="sum-amt"><strong class="detail-amount num">{{ subscription.billing_type === 'recurring' ? t('sub.amount') : t('sub.buyoutAmount') }}：{{ Number(subscription.amount).toFixed(2) }} {{ subscription.currency }}</strong><p v-if="subscription.billing_type === 'recurring' && subscription.next_renewal_date">{{ t('sub.nextRenewal') }}：{{ subscription.next_renewal_date }}</p><p v-else-if="subscription.billing_type === 'one_time'" class="life-center">{{ t('sub.lifetime') }}</p></div></div></section>
+      <section class="card detail-summary"><SubIcon :icon="subscription.icon" :name="subscription.name" :size="56"/><div><h2>{{ subscription.name }}</h2><p v-if="subscription.plan">{{ subscription.plan }}</p><div class="sum-amt"><strong class="detail-amount num">{{ subscription.billing_type === 'recurring' ? t('sub.amount') : t('sub.buyoutAmount') }}：{{ Number(subscription.amount).toFixed(2) }} {{ subscription.currency }}</strong><p v-if="subscription.billing_type === 'recurring' && subscription.next_renewal_date">{{ t('sub.nextRenewal') }}：{{ subscription.next_renewal_date }}</p><p v-else-if="subscription.billing_type === 'one_time'">{{ t('sub.lifetime') }}</p></div></div></section>
       <p v-if="subscription.archived" class="archived-note">{{ subscription.archived_via === 'auto' ? t('sub.autoArchived') : t('sub.manualArchived') }}<template v-if="subscription.archived_at"> · {{ subscription.archived_at }}</template></p>
       <p v-if="subscription.deleted_at" class="archived-note">{{ t('sub.trashNote', { date: subscription.deleted_at, n: trashLeft }) }}</p>
       <section class="card"><dl class="detail-fields"><div v-for="field in fields" :key="field.key"><dt>{{ field.label }}</dt><dd><a v-if="field.key === 'url' && urlHref(field.value)" :href="urlHref(field.value)" target="_blank" rel="noopener noreferrer">{{ field.value }}</a><template v-else>{{ field.value }}</template></dd></div></dl></section>
@@ -149,7 +149,6 @@ const fields = computed(() => {
 .archived-note { margin: 12px 2px 0; color: var(--muted, #8a8a8a); font-size: 14px; }
 .sum-amt { display: inline-block; }
 .sum-amt strong { display: block; }
-.sum-amt .life-center { text-align: center; }
 .detail-fields dd a { color: var(--accent); word-break: break-all; }
 .pay-list { list-style: none; margin: 0 0 12px; padding: 0; }
 .pay-list li { display: flex; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }

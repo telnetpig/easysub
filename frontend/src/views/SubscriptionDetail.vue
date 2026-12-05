@@ -2,7 +2,7 @@
   <div>
     <header class="page-head"><h1>{{ t('sub.detailTitle') }}</h1><router-link class="btn ghost" to="/subscriptions">{{ t('nav.subscriptions') }}</router-link></header>
     <template v-if="s">
-      <section class="card detail-summary"><SubIcon :icon="s.icon" :name="s.name" :size="56" /><div><h2>{{ s.name }}</h2><p v-if="s.plan">{{ s.plan }}</p><div class="sum-amt"><strong class="num">{{ s.billing_type === 'recurring' ? t('sub.amount') : t('sub.buyoutAmount') }}：{{ Number(s.amount).toFixed(2) }} {{ s.currency }}</strong><p v-if="s.billing_type === 'recurring' && s.next_renewal_date">{{ t('sub.nextRenewal') }}：{{ s.next_renewal_date }}</p><p v-else-if="s.billing_type === 'one_time'" class="life-center">{{ t('sub.lifetime') }}</p></div></div></section>
+      <section class="card detail-summary"><SubIcon :icon="s.icon" :name="s.name" :size="56" /><div><h2>{{ s.name }}</h2><p v-if="s.plan">{{ s.plan }}</p><div class="sum-amt"><strong class="num">{{ s.billing_type === 'recurring' ? t('sub.amount') : t('sub.buyoutAmount') }}：{{ Number(s.amount).toFixed(2) }} {{ s.currency }}</strong><p v-if="s.billing_type === 'recurring' && s.next_renewal_date">{{ t('sub.nextRenewal') }}：{{ s.next_renewal_date }}</p><p v-else-if="s.billing_type === 'one_time'">{{ t('sub.lifetime') }}</p></div></div></section>
       <section class="card"><dl class="detail-fields"><div v-for="f in fields" :key="f.key"><dt>{{ f.label }}</dt><dd><a v-if="f.key === 'url' && urlHref(f.value)" :href="urlHref(f.value)" target="_blank" rel="noopener noreferrer">{{ f.value }}</a><template v-else>{{ f.value }}</template></dd></div></dl></section>
       <section v-if="s.remark || s.notes" class="card"><h2>{{ t('sub.notes') }}</h2><p>{{ s.remark }}</p><p>{{ s.notes }}</p></section>
       <p v-if="s.archived" class="archived-note">{{ s.archived_via === 'auto' ? t('sub.autoArchived') : t('sub.manualArchived') }}<template v-if="s.archived_at"> · {{ s.archived_at }}</template></p>
@@ -157,7 +157,6 @@ onMounted(async () => {
 .detail-summary { display: flex; gap: 16px; align-items: center; }
 .sum-amt { display: inline-block; }
 .sum-amt strong { display: block; }
-.sum-amt .life-center { text-align: center; }
 .detail-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px 20px; margin: 0; }
 .detail-fields dt { font-size: 12px; color: var(--text-faint); }
 .detail-fields dd { margin: 2px 0 0; }
