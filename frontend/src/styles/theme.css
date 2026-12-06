@@ -121,6 +121,7 @@ img { max-width: 100%; }
 .btn.danger:hover { box-shadow: 0 6px 16px -8px var(--late); }
 .btn.danger.ghost { background: var(--surface); color: var(--late); border-color: color-mix(in srgb, var(--late) 35%, var(--border)); }
 .btn.danger.ghost:hover { background: var(--late-soft); }
+.btn.danger:not(.ghost):disabled { background: var(--surface-2); color: var(--text-soft); border-color: var(--border); opacity: 1; }
 .btn.sm { min-height: 32px; padding: 0 12px; font-size: 13px; border-radius: 8px; }
 .btn.icon { padding: 0; width: 38px; }
 .btn.sm.icon { width: 32px; }

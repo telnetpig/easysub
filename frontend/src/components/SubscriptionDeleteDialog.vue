@@ -10,7 +10,7 @@
     <BaseModal v-if="target" style="width:420px" @close="close" v-slot="{ titleId }">
         <h3 :id="titleId">{{ t('sub.deleteTitle') }}</h3>
         <p class="del-warn">{{ t('sub.deleteIrreversible') }}</p>
-        <p v-if="lockBlocked" id="del-tip" class="del-tip">{{ t('mobile.deleteNeedLock') }}</p>
+        <p v-if="lockBlocked" id="del-tip" class="del-tip">{{ t('mobile.deleteNeedLock') }}<button type="button" class="del-goto" @click="goLockSettings">{{ t('mobile.deleteGoSettings') }} ›</button></p>
         <p v-else id="del-tip" class="del-tip">{{ androidPreview ? t('mobile.deleteAuthTip') : t('sub.deletePwdLine') }}</p>
         <ul class="app-delete-identities"><li><strong>{{ target.name }}</strong><span>{{ target.remark || target.plan }}</span><span>{{ Number(target.amount).toFixed(2) }} {{ target.currency }}</span></li></ul>
         <input v-if="!androidPreview" v-model="pwd" type="password" autocomplete="current-password" :aria-label="t('sub.pwdPh')"
@@ -34,6 +34,7 @@
 <script setup>
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import api from '../api'
 import BaseModal from './BaseModal.vue'
 import { appLockDevice } from '../native/app-lock.js'
@@ -80,6 +81,9 @@ function open(s) {
   if (isNative.value) void checkLock()
 }
 function close() { target.value = null }
+
+const router = useRouter()
+function goLockSettings() { close(); router.push('/settings/privacy') }
 
 const AUTH_ERR_CODES = ['CANCELED', 'LOCKOUT', 'TIMEOUT', 'UNAVAILABLE', 'INVALID_ARGUMENT']
 function authErrText(e) {
@@ -131,6 +135,7 @@ defineExpose({ open })
 .err { color: var(--late); font-size: 13px; }
 .del-warn { color: var(--late); font-size: 14px; line-height: 1.6; font-weight: 600; margin: 4px 0 0; }
 .del-tip { font-size: 14px; line-height: 1.6; margin: 4px 0 0; }
+.del-goto { background: none; border: none; padding: 0; margin-left: 6px; font: inherit; font-weight: 600; color: var(--primary); cursor: pointer; }
 .app-delete-identities { padding: 0; list-style: none; margin: 8px 0 0; }
 .app-delete-identities li { display: grid; gap: 2px; }
 .purge-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; cursor: pointer; }

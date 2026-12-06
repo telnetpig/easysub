@@ -10,7 +10,7 @@
     <BaseModal v-if="target || bulkRows" style="width:420px" @close="close" v-slot="{ titleId }">
         <h3 :id="titleId">{{ t('sub.purge') }}</h3>
         <p class="del-warn">{{ t('sub.purgeWarn') }}</p>
-        <p v-if="lockBlocked" id="purge-tip" class="del-tip">{{ t('mobile.deleteNeedLock') }}</p>
+        <p v-if="lockBlocked" id="purge-tip" class="del-tip">{{ t('mobile.deleteNeedLock') }}<button type="button" class="del-goto" @click="goLockSettings">{{ t('mobile.deleteGoSettings') }} ›</button></p>
         <p v-else id="purge-tip" class="del-tip">{{ androidPreview ? t('mobile.deleteAuthTip') : bulkRows ? t('sub.bulkPurgeTip', { n: bulkRows.length }) : t('sub.deletePwdLine') }}</p>
         <ul class="app-delete-identities"><li v-for="s in displayRows" :key="s.id"><strong>{{ s.name }}</strong><span>{{ s.remark || s.plan }}</span><span>{{ Number(s.amount).toFixed(2) }} {{ s.currency }}</span></li></ul>
         <input v-if="!androidPreview" v-model="pwd" type="password" autocomplete="current-password" :aria-label="t('sub.pwdPh')"
@@ -32,6 +32,7 @@
 <script setup>
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import api from '../api'
 import BaseModal from './BaseModal.vue'
 import { appLockDevice } from '../native/app-lock.js'
@@ -81,6 +82,9 @@ function openBulk(rows) {
   if (isNative.value) void checkLock()
 }
 function close() { target.value = null; bulkRows.value = null }
+
+const router = useRouter()
+function goLockSettings() { close(); router.push('/settings/privacy') }
 
 const AUTH_ERR_CODES = ['CANCELED', 'LOCKOUT', 'TIMEOUT', 'UNAVAILABLE', 'INVALID_ARGUMENT']
 function authErrText(e) {
@@ -172,6 +176,7 @@ defineExpose({ open, openBulk })
 .err { color: var(--late); font-size: 13px; }
 .del-warn { color: var(--late); font-size: 14px; line-height: 1.6; font-weight: 600; margin: 4px 0 0; }
 .del-tip { font-size: 14px; line-height: 1.6; margin: 4px 0 0; }
+.del-goto { background: none; border: none; padding: 0; margin-left: 6px; font: inherit; font-weight: 600; color: var(--primary); cursor: pointer; }
 .app-delete-identities { padding: 0; list-style: none; margin: 8px 0 0; max-height: 240px; overflow: auto; }
 .app-delete-identities li { display: grid; gap: 2px; }
 </style>

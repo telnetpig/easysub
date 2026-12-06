@@ -123,6 +123,7 @@ body:has(.android-preview) :is(input, select, textarea, button, summary, a, [tab
 :root body .android-preview .btn.danger { background: var(--danger-fill); color: var(--danger-on); }
 :root body .android-preview .btn.danger.ghost { background: var(--surface); color: var(--late); }
 :root body .android-preview .btn:disabled { opacity: .65; }
+:root body .android-preview .btn.danger:not(.ghost):disabled { background: var(--surface-2); color: var(--text-soft); border-color: var(--border); opacity: 1; }
 :root body .android-preview .btn, :root body .android-preview .sub-card, :root body .android-preview .svc, :root body .android-preview .lib-ico { transform: none !important; }
 :root body .android-preview .btn:hover, :root body .android-preview .sub-card:hover { box-shadow: none; }
 :root body .android-preview .btn:active, :root body .android-preview .svc:active { background: var(--primary-soft); color: var(--text); }

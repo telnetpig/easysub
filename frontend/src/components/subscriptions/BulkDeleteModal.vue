@@ -4,7 +4,7 @@
   <BaseModal style="width:420px" @close="emit('close')" v-slot="{ titleId }">
     <h3 :id="titleId">{{ t('sub.deleteTitle') }}</h3>
     <p class="del-warn">{{ t('sub.bulkDeleteIrreversible') }}</p>
-    <p v-if="androidPreview && lockBlocked" id="del-tip" class="del-tip">{{ t('mobile.deleteNeedLock') }}</p>
+    <p v-if="androidPreview && lockBlocked" id="del-tip" class="del-tip">{{ t('mobile.deleteNeedLock') }}<button type="button" class="del-goto" @click="goLockSettings">{{ t('mobile.deleteGoSettings') }} ›</button></p>
     <p v-else id="del-tip" class="del-tip">{{ androidPreview ? t('mobile.deleteHint') : bulk
       ? t('sub.bulkDeleteTip', { n: count })
       : t('sub.deletePwdTip', { name: target.name }) }}</p>
@@ -24,6 +24,7 @@
 <script setup>
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import BaseModal from '../BaseModal.vue'
 import { appLockDevice } from '../../native/app-lock.js'
 
@@ -39,6 +40,8 @@ const props = defineProps({
   androidPreview: { type: Object, default: null }
 })
 const emit = defineEmits(['close', 'confirm', 'update:pwd', 'update:purge'])
+const router = useRouter()
+function goLockSettings() { emit('close'); router.push('/settings/privacy') }
 const { t } = useI18n()
 const appLock = inject('appLock', null)
 // 仅安卓真机走应用锁验证；浏览器预览（含预览站）豁免，与单条删除弹窗同一口径
@@ -83,6 +86,7 @@ async function onConfirm() {
 .err { color: var(--late); font-size: 13px; }
 .del-warn { color: var(--late); font-size: 14px; line-height: 1.6; font-weight: 600; margin: 4px 0 0; }
 .del-tip { font-size: 14px; line-height: 1.6; margin: 4px 0 0; }
+.del-goto { background: none; border: none; padding: 0; margin-left: 6px; font: inherit; font-weight: 600; color: var(--primary); cursor: pointer; }
 .purge-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; cursor: pointer; }
 .purge-row input { width: auto; }
 .purge-label { font-weight: 600; font-size: 13.5px; }

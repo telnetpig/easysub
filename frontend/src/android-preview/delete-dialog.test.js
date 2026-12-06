@@ -159,7 +159,7 @@ const modalFragment = parseDom(dialogTemplate).children.flatMap(function visit(n
 const tKey = key => key
 async function renderDialog(values) {
   const app = createSSRApp({ template: modalFragment, setup: () => ({
-    t: tKey, target: SUB, pwd: '', purge: false, err: '', close() {}, confirm() {}, ...values
+    t: tKey, target: SUB, pwd: '', purge: false, err: '', close() {}, confirm() {}, goLockSettings() {}, ...values
   }) })
   app.component('BaseModal', { template: '<div><slot :titleId="\'tid\'" /></div>' })
   return renderToString(app)
@@ -193,6 +193,7 @@ test('preview dialog renders auth line and identity block without a password fie
 test('native dialog without app lock shows the set-up prompt instead of the auth line', async () => {
   const html = await renderDialog({ androidPreview: { isAndroid: true }, lockBlocked: true, deleteDisabled: true })
   assert.match(html, /mobile\.deleteNeedLock/)
+  assert.match(html, /mobile\.deleteGoSettings/)
   assert.ok(!html.includes('mobile.deleteAuthTip'))
   assert.ok(/<button[^>]*class="btn danger"[^>]*disabled/.test(html))
 })
