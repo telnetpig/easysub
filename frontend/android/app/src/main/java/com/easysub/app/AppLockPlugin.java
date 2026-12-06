@@ -1,10 +1,8 @@
 package com.easysub.app;
 
-import android.app.Activity;
 import android.app.KeyguardManager;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.view.WindowManager;
 import androidx.biometric.BiometricManager;
 import androidx.biometric.BiometricPrompt;
 import androidx.core.content.ContextCompat;
@@ -31,10 +29,6 @@ public class AppLockPlugin extends Plugin {
         return new JSObject().put("enabled", prefs.getBoolean("enabled", false)).put("available", available)
             .put("reason", available ? "" : secure ? "UNAVAILABLE" : "NO_DEVICE_CREDENTIAL")
             .put("relockMinutes", AppLockPolicy.validMinutes(minutes) ? minutes : 1);
-    }
-    static void applyWindowPolicy(Activity activity) {
-        if (preferences(activity).getBoolean("enabled", false)) activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        else activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
     }
     @PluginMethod public void status(PluginCall call) { call.resolve(statusFor(getContext())); }
 
@@ -68,7 +62,7 @@ public class AppLockPlugin extends Plugin {
             if (!preferences(getContext()).edit().putBoolean("enabled", enabled).putInt("relockMinutes", minutes).commit()) {
                 call.reject("Cannot save app lock settings", "UNAVAILABLE"); return;
             }
-            applyWindowPolicy(getActivity()); call.resolve(statusFor(getContext()));
+            call.resolve(statusFor(getContext()));
         });
     }
     @Override protected void handleOnDestroy() { if (prompt != null) prompt.cancelAuthentication(); }
