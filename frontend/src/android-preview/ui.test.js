@@ -27,6 +27,13 @@ test('all five palettes preserve readable content and action text', () => {
   }
 })
 
+test('safe-area variables are defined by a standalone :root rule (regression: 1.0 port glued it onto the previous selector, making it never match)', () => {
+  const line = mobileCss.split('\n').find(l => l.includes('--app-inset-top:'))
+  assert.ok(line, 'mobile.css must define --app-inset-top')
+  assert.ok(line.trimStart().startsWith(':root {'), `--app-inset-top must be defined by a standalone :root rule, got: ${line.trim().slice(0, 80)}`)
+  assert.ok(line.includes('--app-inset-bottom:'))
+})
+
 test('new mobile labels have matching Chinese English and Russian keys', () => {
   const keys = Object.keys(uiCopy.zh).sort()
   for (const language of ['en','ru']) {
