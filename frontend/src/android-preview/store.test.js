@@ -359,6 +359,31 @@ test('ledger: diverged rows (fields edited to CNY, rows left in USD) heal on the
   assert.equal(rows.find(r => r.type === 'remaining').currency, 'CNY')
 })
 
+test('ledger: pair rows with a stale group id (subscription re-imported under a new id) still heal on a currency edit', async () => {
+  const store = createPreviewStore('2026-12-06')
+  const s = await store.request('post', '/api/subscriptions', { name: 'T-Mobile', amount: 1, currency: 'USD', premium_amount: 750, premium_currency: 'USD', remaining_value: 1, remaining_currency: 'USD', start_date: '2024-06-11', next_renewal_date: '2027-09-30', cycle: 'year' })
+  // 模拟恢复/导入后的存量：绑定组号还挂着旧订阅编号，与当前 init-<id> 对不上（EDDY 2026-12-06 案例）
+  for (const p of store.state.payments) if (p.subscription_id === s.id) p.group_id = 'init-999'
+  await store.request('put', `/api/subscriptions/${s.id}`, { premium_currency: 'CNY' })
+  const rows = await store.request('get', '/api/payments', {}, { subscription_id: s.id })
+  assert.equal(rows.length, 2)
+  assert.equal(rows.find(r => r.type === 'premium').currency, 'CNY')
+  assert.equal(rows.find(r => r.type === 'premium').amount, 750)
+  assert.equal(rows.find(r => r.type === 'remaining').currency, 'USD')
+  // 回写后组号顺带修正为当前订阅的 init-<id>
+  assert.ok(rows.every(r => r.group_id === `init-${s.id}`))
+})
+
+test('ledger: pair rows whose group ids disagree with each other are not pristine and stay untouched', async () => {
+  const store = createPreviewStore('2026-12-06')
+  const s = await store.request('post', '/api/subscriptions', { name: 'SplitPair', amount: 1, currency: 'USD', premium_amount: 750, premium_currency: 'USD', remaining_value: 1, remaining_currency: 'USD', start_date: '2024-06-11', next_renewal_date: '2027-09-30', cycle: 'year' })
+  const pair = store.state.payments.filter(p => p.subscription_id === s.id)
+  pair[0].group_id = 'init-111'; pair[1].group_id = 'init-222'
+  await store.request('put', `/api/subscriptions/${s.id}`, { premium_currency: 'CNY' })
+  const rows = await store.request('get', '/api/payments', {}, { subscription_id: s.id })
+  assert.equal(rows.find(r => r.type === 'premium').currency, 'USD')
+})
+
 test('ledger: dashboard month/year spend is cash basis, refund nets out, inactive subs still count', async () => {
   const store = createPreviewStore('2026-07-15')
   const base = await store.request('get', '/api/dashboard')

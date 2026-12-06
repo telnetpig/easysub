@@ -152,7 +152,13 @@ export function createPreviewStore(fixedDay = null) {
     const specs = initialPaymentSpecs(before)
     const rows = state.payments.filter(p => p.subscription_id === after.id && !p.deleted_at && ['initial', 'premium', 'remaining', 'one_time'].includes(p.type))
     if (!rows.length || rows.length !== specs.length) return
-    const pristine = specs.every(spec => rows.some(r => r.type === spec.type && r.amount === round(spec.amount) && (r.group_id || null) === spec.group_id && r.paid_date === before.start_date))
+    // 绑定组只验「成对同组」：组号不必等于当前订阅的 init-<id>——数据清空后从备份恢复/导入可能给
+    // 订阅换了新编号而流水组号不变，等值比对会把自愈永久锁死（2026-12-06 T-Mobile 溢价币种改不动）；
+    // 类型/金额/日期/行数照旧严验，手动删改过的流水仍不会被重写
+    const groupOk = specs.length > 1
+      ? rows.every(r => r.group_id && r.group_id === rows[0].group_id)
+      : !rows[0].group_id
+    const pristine = groupOk && specs.every(spec => rows.some(r => r.type === spec.type && r.amount === round(spec.amount) && r.paid_date === before.start_date))
     if (!pristine) return
     state.payments = state.payments.filter(p => !rows.includes(p))
     writeInitialPayments(after)
