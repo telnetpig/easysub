@@ -1,15 +1,40 @@
 apply plugin: 'com.android.application'
 
+// Release signing is configured only through environment variables (see
+// docs/android-native-signing.md). The keystore itself never enters the repo.
+// A release build without complete signing env fails instead of silently
+// falling back to the debug key.
+def releaseEnvNames = [
+    'EASYSUB_KEYSTORE_PATH', 'EASYSUB_KEYSTORE_PASSWORD',
+    'EASYSUB_KEY_ALIAS', 'EASYSUB_KEY_PASSWORD'
+]
+def releaseEnv = releaseEnvNames.collectEntries { name ->
+    [(name): System.getenv(name)]
+}
+def missingReleaseEnv = releaseEnvNames.findAll { name ->
+    releaseEnv[name] == null || releaseEnv[name].isEmpty()
+}
+
 android {
     namespace = "com.easysub.app"
+    signingConfigs {
+        release {
+            if (missingReleaseEnv.isEmpty()) {
+                storeFile file(releaseEnv.EASYSUB_KEYSTORE_PATH)
+                storePassword releaseEnv.EASYSUB_KEYSTORE_PASSWORD
+                keyAlias releaseEnv.EASYSUB_KEY_ALIAS
+                keyPassword releaseEnv.EASYSUB_KEY_PASSWORD
+            }
+        }
+    }
     compileSdk = rootProject.ext.compileSdkVersion
     buildToolsVersion = '36.0.0'
     defaultConfig {
         applicationId "com.easysub.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 5
-        versionName "0.3.0-alpha"
+        versionCode 100
+        versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -19,8 +44,24 @@ android {
     }
     buildTypes {
         release {
+            signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+// Inspect resolved tasks so an aggregate `build` also validates release inputs.
+gradle.taskGraph.whenReady { graph ->
+    if (graph.allTasks.any { task ->
+        task.project == project && task.name.toLowerCase(java.util.Locale.ROOT).contains('release')
+    }) {
+        if (!missingReleaseEnv.isEmpty()) {
+            throw new GradleException('Release signing requires: ' + missingReleaseEnv.join(', '))
+        }
+        def keystore = file(releaseEnv.EASYSUB_KEYSTORE_PATH)
+        if (!new File(releaseEnv.EASYSUB_KEYSTORE_PATH).isAbsolute() || !keystore.isFile()) {
+            throw new GradleException('Release keystore must be an existing absolute file path')
         }
     }
 }
