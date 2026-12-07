@@ -1,57 +1,31 @@
-**Cloudflare Workers + D1 个人版** · [部署、通知配置和原版安卓 APK 验收](cloudflare/README.md)
+**Cloudflare Workers + D1 个人版** · [命令行部署、通知配置和两端验收](cloudflare/README.md)
 
 <div align="center">
 
-# 省心订阅 EasySub
+# 省心订阅 EasySub（Cloudflare 分支）
 
-**自托管的订阅 / 续费 / 保号管理系统：通过 Telegram、企业微信、飞书等 14 种渠道提醒你按时续费，不再因为忘记而掉号或过期。**
+**自托管的订阅 / 续费 / 保号管理系统：一个 Worker + 一个 D1 数据库，一个私人账号；通过 Telegram、邮件等渠道提醒你按时续费，不再因为忘记而掉号或过期。**
 
-[![License](https://img.shields.io/github/license/suyijun8182/easysub?color=blue)](./LICENSE)
-[![Docker Pulls](https://img.shields.io/docker/pulls/suyijun8182/easysub?logo=docker)](https://hub.docker.com/r/suyijun8182/easysub)
-[![Docker Image Size](https://img.shields.io/docker/image-size/suyijun8182/easysub/latest?logo=docker)](https://hub.docker.com/r/suyijun8182/easysub)
-[![Latest Version](https://img.shields.io/github/v/tag/suyijun8182/easysub?sort=semver&logo=github&label=version)](https://github.com/suyijun8182/easysub/tags)
-[![Stars](https://img.shields.io/github/stars/suyijun8182/easysub?style=social)](https://github.com/suyijun8182/easysub/stargazers)
-
-**中文 | [English](#english) | [Русский](#русский)**
-
-[Cloudflare 安装方法](#cloudflare-安装方法) · [其他安装方法](#其他安装方法)
+本分支是 [suyijun8182/easysub](https://github.com/suyijun8182/easysub) 的 Cloudflare 改写版（MIT 许可），只保留 Cloudflare Workers + D1 的部署方式。**上游的 Docker、MySQL/SQLite、Linux 一键安装、多用户与开放注册，在本分支都不存在。**
 
 </div>
-
-> 🌐 **在线体验**：<https://easysub.vviip.dpdns.org:8443/>
-> 测试账号 `guest` / `guest123`，也可以自己注册，注册后直接可用。
-
-## 🆕 v2.1.0 更新
-
-- **支持 SQLite，并设为新安装的默认数据库**：不用再准备 MySQL，一条命令就能跑起来。原来用 MySQL 的部署升级后照常运行，不用改任何配置。
-- **Linux 一键安装**：一个单文件程序，不用装 Docker，支持 x86_64 和 aarch64，自动注册 systemd 服务。升级失败会自动退回旧版本。
-- **修复月末续费日期漂移**：1 月 31 日的月付订阅续费后会依次变成 2/28、3/31，不会再停在 28 号。也修复了美洲等时区下续费预览比实际少一天的问题。
-  已经漂移到 28 号的订阅，系统无法知道原来是几号，请手动把“下次续费日”改回正确日期一次，之后就不会再漂移。
-
-完整变更见 [CHANGELOG](./CHANGELOG.md)。
-
----
 
 ## ✨ 功能
 
 | | |
 |---|---|
-| 👥 **多用户** | 管理员和普通用户分级，数据按用户隔离；开放注册，注册后直接可用（可选开启邮箱验证和管理员审核） |
-| 💳 **订阅管理** | 周期订阅和一次性买断；自动计算下次续费日，月末日期不漂移；到期和即将到期醒目提示；批量续费、启用、停用、改分类、删除；可拖拽排序 |
+| 👤 **单账号个人版** | 只有一个管理员账号，不开放注册、不做多用户 |
+| 💳 **订阅管理** | 周期订阅和一次性买断；下次续费日手动填写、不自动推导；到期和即将到期醒目提示；批量续费、启用、停用、改分类、删除；回收站保留 30 天；可归档 |
 | 📱 **保号场景** | 为运营商保号设计：续费后从当天重新计算周期，提前或过期续费都适用 |
-| 🔔 **14 种通知渠道** | Telegram、飞书、QQ、Bark、Email、Pushplus、Server酱、企业微信（群机器人或自建应用）、钉钉、Discord、Slack、ntfy、Gotify、Webhook；可自定义提前天数，支持免打扰时段和每周汇总 |
-| 🧪 **试用和卡片到期** | 记录试用结束日、取消截止日和付款卡有效期，到点提醒，避免被自动扣费 |
-| 💰 **月度预算** | 仪表盘显示预算进度，超支时预警 |
-| 📚 **内置服务库** | 数百个常用服务自带图标和官网，包括流媒体、AI、游戏、VPS、几十家运营商和 eSIM；图标随镜像发布，国内打开也很快 |
+| 🔔 **通知渠道** | Telegram、飞书、QQ、Bark、邮件、Pushplus、Server酱、企业微信、钉钉、Discord、Slack、ntfy、Gotify、Webhook 共 14 种（在「设置 → 通知」配置；Worker 端已接通 Telegram 与邮件） |
+| 💰 **双口径支出** | 仪表盘按现金口径（只算已确认到账的付款），报表与预算按平摊口径（按期摊）；两种口径的规则见下面的[金额使用说明](#金额使用说明) |
+| 📚 **内置服务库** | 数百个常用服务自带图标和官网，包括流媒体、AI、游戏、VPS、几十家运营商和 eSIM |
 | 📊 **仪表盘和报表** | 月度和年度支出、支出排行、即将续费、分类明细，报表可导出 CSV |
-| 🗓️ **日历** | 日历视图，并可生成 `.ics` 订阅链接，导入 Apple、Google、Outlook 日历 |
-| 💱 **多货币** | 支持全球主流货币和自定义货币，汇率自动更新 |
-| 💾 **备份和恢复** | 个人 JSON 备份、管理员整站备份和恢复、每日自动加密备份、CSV 导入导出；SQLite 额外保留最近 7 份数据库快照 |
-| 🔒 **安全** | 两步验证（2FA）、API Token、登录失败限流、邮件找回密码、通知密钥加密存储 |
-| 📲 **Android 客户端** | 数据保存在手机本地，可与网页版双向同步；支持到期系统通知、应用锁和后台变更提醒（Alpha 版） |
-| 🔄 **稳定性** | 数据库断线后自动重连，新增字段在启动时自动迁移，升级不丢数据；网页端提示新版本 |
-| 🏠 **集成** | 可安装为 PWA；`/api/integrations/summary` 接口供 Home Assistant 轮询 |
-| 🎨 **界面** | 每张订阅卡片显示剩余周期条，仪表盘以续费时间轴开头，手机端使用底部标签栏；键盘和读屏可以完整操作；中文、English、Русский 三种语言，6 套主题 |
+| 🗓️ **日历** | 日历视图，可导出 `.ics` 导入 Apple、Google、Outlook 日历 |
+| 💱 **多货币** | 支持全球主流货币和自定义货币；每笔付款的基准币金额按入账时汇率冻结，不重算 |
+| 💾 **备份和恢复** | 手动 JSON 备份（明文 / 加密二选一）；WebDAV 加密备份（备份密码与登录密码分开，变更、自动、手动三系各保留 20 份） |
+| 🔒 **安全** | 应用锁调用手机系统设备认证（指纹/面容/锁屏密码）；登录密码与备份密码分开 |
+| 📲 **Android 客户端** | 数据保存在手机本地，可与网页版双向同步；支持到期系统通知、应用锁和后台变更提醒 |
 
 ---
 
@@ -111,110 +85,117 @@
 
 ---
 
+## 💰 金额使用说明
+
+### 四个金额字段
+
+新建 / 编辑订阅时，表单里的金额分四项，各有各的用途：
+
+| 字段 | 含义 | 币种 |
+|---|---|---|
+| **续费金额** | 每一期正常续费要付的钱；也是没有溢价、没有剩余价值时的默认金额 | 订阅币种 |
+| **溢价金额** | 买下这个订阅时，比「剩余价值」多付的钱（转手费、稀缺价都算溢价）。官方价买入时填 0 | 自带币种选择，可与订阅币种不同 |
+| **剩余价值** | 买下时这个订阅当前周期还剩下的价值（周期价里没用掉的那份）。留空时取续费金额 | 自带币种选择，可与订阅币种不同 |
+| **买断金额** | 一次性买断时付的钱（买断订阅的金额栏会显示为「买断金额」） | 订阅币种 |
+
+- **首期金额 = 溢价金额 + 剩余价值**（官方价买入时溢价为 0，首期金额就是剩余价值）。表单里没有「首期金额」这一行，它只在新建时由上面两项算出。
+- **溢价金额可以是负数**，负数就是折价。例如 2020 年花 40 元买下已续了 10 年的域名，续费价 1 美元/年：剩余价值 10 美元，实付 40 元，差额就是 −30 元的溢价。合计校验已取消，填多少由你自己把关。
+- **买断订阅**不填溢价和剩余价值，这两行会隐藏；买断时溢价、剩余的币种会自动重置为订阅币种。
+
+### 新建订阅时，首期会生成几行付款流水
+
+新建一条周期订阅，系统按下面的规则自动生成首期付款流水。**判定比的是溢价币种和剩余价值币种**（不是订阅币种）：
+
+| 溢价金额 | 行数 | 生成内容 |
+|---|---|---|
+| > 0 | 2 行（绑定成组） | 「溢价金额」行（按溢价币种记）+「剩余价值」行（按剩余币种记） |
+| = 0 | 1 行 | 「全部金额」行，金额为剩余价值、按剩余币种记；剩余价值留空时取续费金额、按订阅币种记 |
+| < 0 | 两币种相同 → 1 行；不同 → 2 行（绑定成组） | 相同：净额「全部金额」行（金额可为负）；不同：溢价行（负数、按溢价币种）+ 剩余行 |
+
+例子：订阅币种是美元，溢价 −30 人民币、剩余价值 40 人民币——两币种相同，并成 **1 行 10 元人民币**的「全部金额」。绑定成组的两行在付款历史里相邻显示，删除其中一行时会询问是否连带删除另一行。
+
+### 付款流水的 8 种类型
+
+| 类型 | 显示名 | 什么时候产生 |
+|---|---|---|
+| initial | 全部金额 | 首期只有一行时（见上表） |
+| premium | 溢价金额 | 首期拆行时，溢价那一行 |
+| remaining | 剩余价值 | 首期拆行时，剩余价值那一行 |
+| renewal | 续费金额 | 你在详情页确认续费时 |
+| backfill | 补计支出 | 你手动补记一笔过去的付款时 |
+| one_time | 买断金额 | 新建买断订阅时 |
+| legacy | 历史金额 | 从旧数据播种的老订阅首期行（每条订阅最多两行） |
+| refund | 补计回款 | 退款或转卖回款，金额记为负数，从支出中抵减 |
+
+删除一行流水只删那一行，订阅本身不受影响；流水没有回收站。编辑订阅的首付字段（金额、币种、开始日期等）时，如果首期流水还是当初自动生成的原样，系统会按新值重新生成；手动改过、删过的流水不会被重写。
+
+### 双口径：现金口径与平摊口径
+
+本站同时用两种口径算钱，仪表盘和报表各用一种：
+
+**现金口径（仪表盘的本月 / 本年支出）——只算已经发生的付款：**
+
+- 只按你的实际输入算：计划日期到了不算，自动续费也要你确认之后才算；忘确认就是漏计，之后可以补计。
+- 新建一条订阅，就算首期付款已经发生。
+- 求和时不看订阅是否启用（停用的订阅已付的钱照算）；带删除标记的流水不算。
+- 退款、转卖回款（补计回款）从支出中减掉。
+- 一次性买断计入购买的那年那月，之后年份计 0，但订阅本身仍列在之后年份的列表里。
+- 开始日期就是「支付实际发生日期」（官方周期开始日，或中途接手时的购买日）。
+
+**平摊口径（报表与预算里的「平摊月成本」）——每一笔钱只摊在它买下的那段时间里：**
+
+- 公式是「当前期实付 ÷ 当前期时长」。普通订阅和旧算法的结果完全一样。
+- 例子：115 网盘 2023 年花 1000 元买到 2039 年，旧算法按续费价摊 300 元/年，新算法把 1000 元摊到 2023–2039 年，月平摊 5.21 元；电话卡溢价 750 元 + 剩余 1 美元，首期到 2027-09-30，年平摊约 229 元，2027 年续费后只剩 1 美元/年。
+- 边界规则：过期未续费时按上一期实付费率继续摊，直到续费、停用或归档；中途改续费金额不影响当前期平摊、只影响下一期；删当前期流水会影响平摊（流水是源头），删光则退回续费金额的旧公式；当期回款按净额摊；时长按天数折算；当前期实付推不出来时退回旧公式。
+
+### 汇率口径
+
+每行流水的基准币金额（详情页和支出明细里显示的「≈ 基准币」）是**入账那一刻**的汇率快照，冻结之后不再重算。补录很久以前的付款时，同样按你录入那一刻的汇率折算——本站没有历史汇率数据。
+
+---
+
 ## 🔄 升级
 
-升级只更换程序，数据不会丢失，新增的数据库字段会在启动时自动迁移。
+升级只更换程序，数据不会丢失：向 `feat/cash-ledger-detail` 分支推送新代码，Cloudflare 会自动重新构建部署；也可以在 `cloudflare/` 目录用 `npx wrangler deploy` 命令行部署。D1 数据库和 `TOKEN_SECRET` 保持不变，新增字段会在启动时自动迁移。
 
-```bash
-# Docker Compose
-docker compose -f docker-compose.sqlite.yml pull && docker compose -f docker-compose.sqlite.yml up -d
-# （MySQL 部署把文件名换成 docker-compose.hub.yml）
-
-# docker run：拉取新镜像后重建容器，数据卷和环境变量保持不变
-docker pull suyijun8182/easysub:latest && docker rm -f easysub && docker run -d --name easysub ... suyijun8182/easysub:latest
-
-# Linux 一键安装：再运行一次安装命令
-curl -fsSL https://github.com/suyijun8182/easysub/releases/latest/download/install.sh | sudo bash
-
-# 源码部署
-git pull && docker compose up -d --build
-```
-
-> 💡 **升级前先备份**：在网页“设置 → 数据备份”导出一份 JSON，管理员可以导出整站备份。旧版本的备份可以直接导入新版本。
-
-### 从 MySQL 换成 SQLite
-
-1. 在旧实例中，用管理员账号到“设置 → 数据备份”导出**整站备份**，记住备份密码。
-2. 用方式 A 或 C 新建一个 SQLite 实例（**使用新的数据卷或数据目录**），注册管理员。
-3. 在新实例的“设置 → 数据备份”中导入整站备份，核对账号、订阅、分类和通知设置。
-4. 确认无误后，把访问入口切换到新实例。旧实例先保留一段时间，以便回退。
-
-上传过的自定义图标不包含在备份里，需要把旧实例 `data/icons` 目录复制到新实例。Android 客户端在切换后需要重新同步一次。
-
----
-
-## ⚙️ 环境变量
-
-都是可选项。
-
-| 变量 | 说明 |
-|---|---|
-| `EASYSUB_DB` | 设为 `sqlite` 时，首次启动自动初始化 SQLite，跳过安装向导；已有数据库配置时不起作用 |
-| `JWT_SECRET` | 登录令牌密钥（可用 `openssl rand -hex 32` 生成）。不设置时会自动生成并保存在 `data/jwt_secret`，所以必须保留数据卷 |
-| `ADMIN_USERNAME` / `ADMIN_PASSWORD` / `ADMIN_EMAIL` | 预置管理员账号。不设置密码时，第一个注册的账号就是管理员 |
-| `BACKUP_PASSWORD` | 每日自动备份的加密密码，至少 12 位；留空则不做自动备份 |
-| `TZ` | 时区，例如 `Asia/Shanghai` |
-| `REMINDER_SCAN_TIME` | 每天检查到期并发送提醒的时间，默认 `09:00` |
-| `REQUIRE_ADMIN_APPROVAL` | 新用户注册后是否需要管理员审核，默认 `false` |
-| `OUTBOUND_PRIVATE_ALLOWLIST` | 允许通知请求访问的内网地址，例如 `nas.lan:5000,192.168.1.10:7890` |
-| `TELEGRAM_BOT_TOKEN` | 可以留空，之后在网页设置中填写 |
-| `EXCHANGE_API_BASE` / `EXCHANGE_API_URL` | 汇率数据源，已有默认的免费源 |
-
-完整示例见 [.env.example](./.env.example)。
-
----
+> 💡 **升级前先备份**：在网页「设置 → 数据备份」导出一份 JSON（明文或加密）；WebDAV 自动备份每份都是加密的整库导出。
 
 ## 📖 使用说明
 
-- **通知渠道**：在“设置 → 通知”中，每个渠道都可以单独启用并发送测试通知，也可以设置免打扰时段和每周汇总。
-  企业微信支持两种模式：**群机器人**（只要一个 Webhook 地址），以及**自建应用**（填写企业 ID、应用 ID、Secret，可指定成员、部门或标签，配合微信插件可以直接在微信里收到提醒）。面板中附有取值步骤、可信 IP 说明和反向代理示例。
+- **通知渠道**：在「设置 → 通知」中，每个渠道都可以单独启用并发送测试通知，也可以设置免打扰时段和每周汇总。
 - **续费的两种方式**：
   - **从今天起算**：适合保号，从当天重新计算一个周期。
   - **常规循环**：从原到期日往后加一个周期，提前续费不会损失已付的时间。月末日期会保持在原来的日子，例如 31 号的订阅遇到 2 月会变成 28 号（闰年为 29 号），下个月再回到 31 号。
-- **批量操作和排序**：在订阅页点“多选”可以批量操作，点“排序”可以调整顺序，也可以直接拖拽。
-- **安全**：在设置中可以开启两步验证、创建 API Token（供脚本或 Home Assistant 使用）。找回密码需要管理员先配置 SMTP。
-- **Android 客户端**：从 [Releases](https://github.com/suyijun8182/easysub/releases) 下载 APK。在 App 的“账号与同步”中填写服务器地址和账号即可双向同步。说明见 [Android 0.3.0](docs/android-0.3.0.md)。
-- **API 文档**：启动后访问 `http://<服务器IP>:<端口>/docs`。
+- **归档与回收站**：过期的订阅满一个月会自动归档，续费会自动取消归档；删除的订阅进回收站保留 30 天，期内可以恢复，回收站里只能查看、恢复或彻底删除。
+- **Android 客户端**：从 [Releases](https://github.com/telnetpig/easysub/releases) 下载 APK。在 App 的「账号与同步」中填写服务器地址和账号即可双向同步；应用锁调用手机系统设备认证，开关和时间的修改也需要设备认证。
+- **备份密码**：手动加密备份和 WebDAV 备份共用一个备份密码，与登录密码分开。**请保存好备份密码，丢失将无法恢复备份。**
 
 ---
 
 ## ❓ 常见问题
 
 <details>
-<summary><b>应该选 SQLite 还是 MySQL？</b></summary>
+<summary><b>仪表盘的本月支出和报表的平摊月成本为什么不一样？</b></summary>
 
-个人和家庭使用选 SQLite 就够了：不用额外安装数据库，备份时只需保留一个数据卷。如果你已经有 MySQL，或者要让多个实例共用一个数据库，再选 MySQL。之后也可以通过整站备份在两者之间迁移。
+因为是两种口径：仪表盘是现金口径，只算已经确认到账的付款；报表是平摊口径，按「当前期实付 ÷ 当前期时长」摊。规则见上面的[金额使用说明](#金额使用说明)。
 </details>
 
 <details>
-<summary><b>MySQL 连接失败？</b></summary>
+<summary><b>新建订阅时，首期付款流水为什么有时一行、有时两行？</b></summary>
 
-- 容器里不能用 `localhost`，要填 MySQL 的实际 IP 或服务名。
-- 确认这个账号允许从容器所在网段远程连接，并且 MySQL 的 `bind-address` 不是只绑定了 `127.0.0.1`。
+由溢价金额的正负和溢价币种、剩余价值币种决定：溢价大于 0 恒为两行，等于 0 为一行，小于 0 时两币种相同并为一行、不同拆为两行。规则见上面的[金额使用说明](#金额使用说明)。
 </details>
 
 <details>
-<summary><b>月付订阅的续费日从 31 号变成了 28 号？</b></summary>
+<summary><b>改了溢价币种，支出明细里的溢价行还是旧币种？</b></summary>
 
-这是 v2.1.0 之前的问题。升级后，请把这条订阅的“下次续费日”手动改回正确日期一次，之后就不会再漂移了。
+先确认订阅详情里的溢价币种已经是新的。如果是，保存时系统会按新值重写首期流水；如果流水行还是旧币种，改一次任意首付字段再保存即可触发重写。手动改过、删过的首期流水不会被重写。
 </details>
 
 <details>
-<summary><b>Linux 一键安装提示“不支持 Alpine”或 glibc 版本太低？</b></summary>
+<summary><b>备份密码丢了怎么办？</b></summary>
 
-安装包里的 Python 运行时需要 glibc 2.17 或更高版本，而 Alpine 使用的是 musl。这种情况请改用 Docker 部署。
-</details>
-
-<details>
-<summary><b>Telegram 收不到消息？</b></summary>
-
-确认 Bot Token 正确，并且已经和机器人对话过、获取了 Chat ID。在中国大陆需要在设置中配置代理。
-</details>
-
-<details>
-<summary><b>支持 HTTPS 吗？</b></summary>
-
-支持。方式 D 自带 Caddy，会自动申请证书：在 `Caddyfile` 中填写域名，并把域名的 DNS 解析到服务器即可。其他方式可以放在你自己的反向代理后面。
+无法恢复。备份文件是整份加密的，只能凭备份密码解密；登录密码不能用来解备份，重新设置备份密码也不会让旧备份变回可读。
 </details>
 
 ---
@@ -223,25 +204,18 @@ git pull && docker compose up -d --build
 
 | 组件 | 技术 |
 |---|---|
-| 后端 | FastAPI · SQLAlchemy · APScheduler |
-| 前端 | Vue 3 · Vite · vue-i18n · Pinia |
-| 数据库 | SQLite（默认）或 MySQL 8 |
-| Android | Capacitor（数据保存在手机本地，可选同步） |
-| 部署 | Docker（amd64 / arm64）· Linux 单文件安装器（Rust）· Caddy 自动 HTTPS |
+| 后端 | Cloudflare Workers · D1 数据库 |
+| 前端 | Vue 3 · Vite · vue-i18n |
+| Android | Capacitor（数据保存在手机本地，可选双向同步） |
+| 部署 | Cloudflare Workers（GitHub 连接自动构建）或 Wrangler 命令行 |
 
 ## 🤝 贡献
 
-欢迎提交 Issue 和 PR，详见 [CONTRIBUTING.md](./CONTRIBUTING.md)。
-
-推送到 `main` 或打 `v*` tag 后，GitHub Actions 会自动构建多架构镜像并发布到 Docker Hub 和 GHCR，同步 Docker Hub 页面说明，创建 GitHub Release，并编译 Linux 安装包。
+欢迎提交 Issue 和 PR。本分支的 CI（`.github/workflows/ci.yml`）只跑测试和构建，不做部署；部署由 Cloudflare 的 GitHub 连接或命令行完成。
 
 ## 📝 许可
 
 [MIT License](./LICENSE)
-
-## 📮 联系作者
-
-Telegram [@Aiden_SU](https://t.me/Aiden_SU) · 📧 aidensu8182@gmail.com
 
 ---
 
@@ -249,24 +223,7 @@ Telegram [@Aiden_SU](https://t.me/Aiden_SU) · 📧 aidensu8182@gmail.com
 
 ## English
 
-**A self-hosted subscription and renewal manager. It reminds you over 14 channels (Telegram, WeCom, Feishu, Email, ntfy, Webhook and more), so no subscription or SIM keep-alive plan expires unnoticed.**
-
-**New in v2.1.0:** SQLite is now the default database, so no MySQL is needed (existing MySQL setups keep working) · a one-command Linux installer that needs no Docker (x86_64 / aarch64, systemd, upgrades that roll back on failure) · month-end renewals stay on their day (Jan 31 → Feb 28 → Mar 31), and the renewal preview no longer shows a day early in time zones west of UTC.
-
-**Features:** multi-user with open sign-up · recurring and one-time subscriptions with bulk actions and drag reordering · 14 notification channels with quiet hours and a weekly digest · trial, cancel-by and card-expiry tracking · monthly budget · built-in library of hundreds of services · dashboard, reports and CSV export · calendar with an `.ics` feed · multi-currency with live exchange rates · personal and full-site backups plus daily encrypted auto-backups · 2FA, API tokens and encrypted secrets · Android app (local-first, optional two-way sync) · PWA · Home Assistant endpoint · Chinese, English and Russian · 6 themes.
-
-```bash
-# Docker + SQLite (recommended), then open http://<host>:8842
-docker run -d --name easysub -p 8842:8000 -e EASYSUB_DB=sqlite \
-  -v easysub_data:/app/data --restart unless-stopped suyijun8182/easysub:latest
-
-# Linux without Docker (glibc ≥ 2.17, not Alpine), listens on port 8000
-curl -fsSL https://github.com/suyijun8182/easysub/releases/latest/download/install.sh | sudo bash
-```
-
-Register after opening the page. The first account becomes the administrator. Keep the data volume, which also holds the auto-generated JWT key. To use your own MySQL 8 instead, run `docker compose -f docker-compose.hub.yml up -d` and choose MySQL in the setup wizard. If a monthly renewal date already drifted to the 28th before v2.1.0, set the correct date once by hand.
-
-NAS guides: [各厂家NAS安装教程.md](./各厂家NAS安装教程.md) · Docker Hub: [suyijun8182/easysub](https://hub.docker.com/r/suyijun8182/easysub) · [Changelog](./CHANGELOG.md) · MIT License · TG [@Aiden_SU](https://t.me/Aiden_SU)
+**A self-hosted subscription and renewal manager on Cloudflare Workers + D1, single personal account.** It reminds you over multiple channels (Telegram, Email and more), so no subscription or SIM keep-alive plan expires unnoticed. This branch keeps only the Cloudflare deployment; for install steps see the [Cloudflare installation](#cloudflare-安装方法) section above (in Chinese).
 
 ---
 
@@ -274,113 +231,4 @@ NAS guides: [各厂家NAS安装教程.md](./各厂家NAS安装教程.md) · Dock
 
 ## Русский
 
-**Самостоятельно размещаемый менеджер подписок и продлений. Напоминает о продлении по 14 каналам (Telegram, WeCom, Feishu, Email, ntfy, Webhook и др.), чтобы ни одна подписка и ни одна SIM-карта не истекла незаметно.**
-
-**Новое в v2.1.0:** SQLite стал базой данных по умолчанию, MySQL больше не нужен (существующие установки с MySQL продолжают работать) · установка на Linux одной командой без Docker (x86_64 / aarch64, systemd, автоматический откат при неудачном обновлении) · даты продления в конце месяца больше не сдвигаются (31.01 → 28.02 → 31.03), а предпросмотр продления больше не показывает дату на день раньше в часовых поясах западнее UTC.
-
-**Возможности:** несколько пользователей и открытая регистрация · регулярные и разовые подписки, массовые действия, сортировка перетаскиванием · 14 каналов уведомлений, тихие часы и еженедельная сводка · отслеживание пробного периода и срока действия карты · месячный бюджет · библиотека из сотен сервисов · дашборд, отчёты и экспорт в CSV · календарь и ссылка `.ics` · мультивалютность · резервные копии пользователя и всего сайта, ежедневные зашифрованные копии · 2FA, API-токены, шифрование секретов · приложение для Android (данные на телефоне, синхронизация по желанию) · PWA · интеграция с Home Assistant · интерфейс на китайском, английском и русском · 6 тем.
-
-```bash
-# Docker + SQLite (рекомендуется), затем откройте http://<host>:8842
-docker run -d --name easysub -p 8842:8000 -e EASYSUB_DB=sqlite \
-  -v easysub_data:/app/data --restart unless-stopped suyijun8182/easysub:latest
-
-# Linux без Docker (glibc ≥ 2.17, Alpine не поддерживается), порт 8000
-curl -fsSL https://github.com/suyijun8182/easysub/releases/latest/download/install.sh | sudo bash
-```
-
-После открытия страницы зарегистрируйтесь: первая учётная запись получает права администратора. Сохраняйте том данных: в нём же лежит автоматически созданный ключ JWT.
-
-Инструкции для NAS: [各厂家NAS安装教程.md](./各厂家NAS安装教程.md) · Docker Hub: [suyijun8182/easysub](https://hub.docker.com/r/suyijun8182/easysub) · [История изменений](./CHANGELOG.md) · Лицензия MIT · TG [@Aiden_SU](https://t.me/Aiden_SU)
-
-<a id="其他安装方法"></a>
-<details>
-<summary><strong>其他安装方法</strong></summary>
-
-```bash
-docker run -d --name easysub -p 8842:8000 -e EASYSUB_DB=sqlite \
-  -v easysub_data:/app/data --restart unless-stopped suyijun8182/easysub:latest
-```
-
-打开 `http://<服务器IP>:8842`，注册的第一个账号就是管理员。
-
-有四种安装方式，按自己的情况选一种：
-
-| 方式 | 适合 | 数据库 |
-|---|---|---|
-| [A. Docker + SQLite](#a-docker--sqlite推荐) | 大多数个人和家庭用户、NAS | 内置 SQLite，不需要额外安装 |
-| [B. Docker + MySQL](#b-docker--mysql) | 已经有 MySQL，或需要多实例共用数据库 | 你自己的 MySQL 8 |
-| [C. Linux 一键安装](#c-linux-一键安装不需要-docker) | 没有 Docker 的 VPS 或小主机 | 内置 SQLite |
-| [D. 从源码构建](#d-从源码构建自带-caddy-自动-https) | 想自己改代码，或需要自动 HTTPS | 两种都可以 |
-
-### A. Docker + SQLite（推荐）
-
-```bash
-docker run -d --name easysub \
-  -p 8842:8000 \
-  -e EASYSUB_DB=sqlite \
-  -e TZ=Asia/Shanghai \
-  -v easysub_data:/app/data \
-  --restart unless-stopped \
-  suyijun8182/easysub:latest
-```
-
-也可以用仓库里的 compose 文件：
-
-```bash
-docker compose -f docker-compose.sqlite.yml up -d
-```
-
-设置 `EASYSUB_DB=sqlite` 后，首次启动会自动初始化数据库，跳过安装向导。打开 `http://<服务器IP>:8842` 后注册第一个账号，它就是管理员。所有数据都保存在 `easysub_data` 数据卷里，**这个卷一定要保留**。
-
-> 国内拉取镜像慢，可以改用 GHCR：`ghcr.io/suyijun8182/easysub:latest`
-
-### B. Docker + MySQL
-
-先准备一个 MySQL 8 和一个空数据库，然后：
-
-```bash
-docker compose -f docker-compose.hub.yml up -d
-```
-
-打开 `http://<服务器IP>:8842`，在安装向导中选择“MySQL”，填写连接信息，点“测试”，再点“保存并初始化”，然后注册管理员。
-
-> 容器里不能填 `localhost`，要填 MySQL 的实际 IP 或服务名。
-
-### C. Linux 一键安装（不需要 Docker）
-
-```bash
-curl -fsSL https://github.com/suyijun8182/easysub/releases/latest/download/install.sh | sudo bash
-```
-
-脚本会自动选择对应架构的程序，校验 SHA256 后安装为 systemd 服务，默认监听 8000 端口。安装完成后，按屏幕上显示的地址打开网页，注册第一个账号。
-
-- **系统要求**：x86_64 或 aarch64，glibc ≥ 2.17（Debian、Ubuntu、CentOS 7 及更新版本均可）。**不支持 Alpine。**
-- **自定义端口和数据目录**：`curl -fsSL …/install.sh | sudo bash -s -- --port 8842 --data /var/lib/easysub`
-- **升级**：再运行一次安装命令即可，脚本会自动识别已安装的版本。新版本启动失败时会自动退回旧版本。
-- **常用命令**：
-
-  ```bash
-  sudo easysub status             # 查看状态、版本、数据目录
-  sudo easysub uninstall          # 卸载程序，保留数据
-  sudo easysub uninstall --purge  # 连同数据一起删除（需要输入 yes 确认）
-  ```
-
-- **文件位置**：程序在 `/opt/easysub`，数据在 `/var/lib/easysub`，配置在 `/etc/easysub/easysub.env`。修改配置后执行 `sudo systemctl restart easysub`。
-- **没有 systemd 或没有 root 权限**：下载 Release 里的 `easysub-linux-x86_64`（或 `aarch64`），在一个可写目录里运行 `./easysub run`，数据会保存在当前目录下的 `easysub-data/`。
-
-### D. 从源码构建（自带 Caddy 自动 HTTPS）
-
-```bash
-git clone https://github.com/suyijun8182/easysub.git
-cd easysub
-cp .env.example .env   # 可选：设置强 JWT_SECRET、初始管理员等；留空时会自动生成密钥
-vi Caddyfile           # 把 your-domain.com 改成你的域名
-docker compose up -d --build
-```
-
-### 🖥️ NAS
-
-群晖、威联通、飞牛 fnOS、Unraid、TrueNAS 的图形界面安装步骤，见 **[各厂家 NAS 安装教程](./各厂家NAS安装教程.md)**。新安装推荐粘贴 `docker-compose.sqlite.yml` 的内容。
-
-</details>
+**Самостоятельно размещаемый менеджер подписок и продлений на Cloudflare Workers + D1, один личный аккаунт.** Напоминает о продлении по нескольким каналам (Telegram, Email и др.). В этой ветке поддерживается только установка на Cloudflare, инструкция — в разделе [Cloudflare 安装方法](#cloudflare-安装方法) выше (на китайском).
