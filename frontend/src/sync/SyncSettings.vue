@@ -16,6 +16,10 @@
         </div>
       </section>
       <BackgroundCheckToggle v-if="backgroundCheck && status.link" />
+      <section v-if="status.iconIssues?.length" class="card sync-error sync-icon-issues" role="alert" aria-labelledby="sync-icon-issues-title">
+        <h2 id="sync-icon-issues-title">{{ t('sync.errorTitle') }}</h2>
+        <ul><li v-for="issue in status.iconIssues" :key="issue.name + issue.reason">{{ issue.name }}：{{ t(issue.reason === 'large' ? 'sync.iconTooLarge' : 'sync.iconBadType') }}</li></ul>
+      </section>
       <section v-if="error" ref="errorSummary" class="card sync-error" role="alert" aria-labelledby="sync-errors-title" tabindex="-1">
         <h2 id="sync-errors-title">{{ t('sync.errorTitle') }}</h2><p>{{ message }}</p>
         <ul v-if="Object.keys(errors).length"><li v-for="(value,field) in errors" :key="field"><a :href="'#sync-' + field" @click.prevent="focusField(field)">{{ t('sync.' + field) }}: {{ value }}</a></li></ul>

@@ -18,7 +18,7 @@ onBeforeUnmount(()=>observer?.disconnect())
     <div ref="track" class="app-timeline-track" :style="{'--lanes':lanes}">
       <span class="app-today">{{ t('mobile.timelineToday') }}</span><span class="app-timeline-end" aria-hidden="true">{{ t('mobile.timelineEnd',{n:30}) }}</span>
       <router-link v-for="item in placed" :key="item.id" class="app-timeline-mark" :style="{left:item.x+'px','--lane':item.lane}" :to="'/subscriptions/'+item.id" :aria-label="timelineLabel(item)"><SubIcon :icon="item.icon" :name="item.name" :size="32"/></router-link>
-      <p v-if="!placed.length" class="muted">{{ t('dashboard.noneInDays',{n:30}) }}</p>
+      <p v-if="!placed.length" class="muted app-timeline-empty">{{ t('dashboard.noneInDays',{n:30}) }}</p>
     </div>
   </section>
 </template>
@@ -31,4 +31,6 @@ onBeforeUnmount(()=>observer?.disconnect())
 .app-today { position:absolute; left:0; top:0; height:100%; border-left:var(--es-focus-width) solid var(--text); padding-left:var(--es-space-1); font-size:var(--es-text-caption); }
 .app-timeline-end { position:absolute; right:0; top:0; font-size:var(--es-text-caption); color:var(--text-soft); }
 .app-timeline-mark { position:absolute; top:calc(var(--lane)*var(--es-control-min) + var(--es-space-6)); transform:translateX(-50%); display:grid; place-items:center; padding:0; min-width:var(--es-control-min); background:none; border:0; color:var(--text); text-decoration:none; }
+/* 无续费时空提示居中，和「今天」同一行，不再压住左上角的今天标签。 */
+.app-timeline-empty { position:absolute; left:50%; top:0; transform:translateX(-50%); white-space:nowrap; margin:0; }
 </style>

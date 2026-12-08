@@ -13,6 +13,7 @@ import api from '../api'
 import { isImg } from '../lifeline'
 import { icon as renderIcon } from '../icons.js'
 import { categoryIconName } from '../android-preview/bitmap-renderer.js'
+import { resolveLibraryIcon } from '../android-preview/library-icons.js'
 
 // 订阅图标：上传/图库图片、用户填的 emoji，或取名称首字作为占位
 const props = defineProps({ icon: String, name: String, size: { type: Number, default: 40 } })
@@ -22,15 +23,17 @@ const broken = ref(false)
 const imageSource = ref(null)
 watch(() => props.icon, async (value, _, onCleanup) => {
   broken.value = false
-  if (!import.meta.env.VITE_WORKER_WEB || !value?.startsWith('/static/icons/')) {
-    imageSource.value = value
+  // 库路径解析成真图（有缓存 PNG）或字母兜底（没有），两端、离线都能画出来。
+  const resolved = resolveLibraryIcon(value, props.name)
+  if (!import.meta.env.VITE_WORKER_WEB || !resolved?.startsWith('/static/icons/')) {
+    imageSource.value = resolved
     return
   }
   imageSource.value = null
   let active = true, url
   onCleanup(() => { active = false; if (url) URL.revokeObjectURL(url) })
   try {
-    const { data } = await api.get('/api/web-icons/' + value.slice(14), { responseType: 'blob' })
+    const { data } = await api.get('/api/web-icons/' + resolved.slice(14), { responseType: 'blob' })
     if (active) imageSource.value = url = URL.createObjectURL(data)
   } catch { if (active) broken.value = true }
 }, { immediate: true })

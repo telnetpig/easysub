@@ -1,6 +1,7 @@
 import { edit, emptySync, synchronize, resolveConflict } from './engine.js'
 import { createTransport, serverUrl } from './transport.js'
 import { codedError } from '../errors.js'
+import { isSvgTile, libraryIconPathForName, SUPPORTED_ICON_TYPES } from '../android-preview/library-icons.js'
 const kinds = { categories: 'categories', 'payment-methods': 'payment_methods', bundles: 'bundles', currencies: 'currencies', subscriptions: 'subscriptions', payments: 'payments' }
 const relations = { category_id: 'categories', payment_method_id: 'payment-methods', bundle_id: 'bundles' }
 const clone = value => structuredClone(value)
@@ -135,11 +136,33 @@ export async function createLocal(store, storage, changed, transportFactory = cr
     syncing = true; changed()
     try {
       // Upload local bitmaps before persisting an immutable wire batch.
-      for (const op of Object.values(doc.sync.pending)) if (!op.deleted && /^(data:image\/|\/preview-icons\/)/.test(op.data.icon || '') && !doc.sync.inflight?.some(i => i.id === op.id)) {
-        const blob = await (await fetch(op.data.icon)).blob(), form = new FormData()
-        form.append('file', blob, 'icon.' + (blob.type.split('/')[1] || 'png'))
-        const result = await transport.request('/api/icons/upload', { method: 'POST', body: form })
-        op.data.icon = result.url
+      // A single bad icon must never block the whole batch: each op is handled
+      // on its own, failures are recorded per subscription and the push goes on.
+      const iconIssues = []
+      for (const op of Object.values(doc.sync.pending)) {
+        if (op.deleted || !/^(data:image\/|\/preview-icons\/)/.test(op.data.icon || '') || doc.sync.inflight?.some(i => i.id === op.id)) continue
+        // Letter tiles are generated locally, not user content: never upload
+        // them. Restore the library path so the record picks up a real icon
+        // once one exists; unmatched names keep the tiny tile as-is.
+        if (isSvgTile(op.data.icon)) { op.data.icon = libraryIconPathForName(op.data.name) || op.data.icon; continue }
+        let blob = null
+        try { blob = await (await fetch(op.data.icon)).blob() } catch { /* Unreadable local file: recorded below as a bad icon. */ }
+        if (!blob || blob.size > 2 * 1024 * 1024 || !SUPPORTED_ICON_TYPES.includes(blob.type)) {
+          iconIssues.push({ name: op.data.name || '', reason: blob && blob.size > 2 * 1024 * 1024 ? 'large' : 'type' })
+          const prior = doc.sync.records[op.id]
+          if (prior && !prior.deleted && typeof prior.data.icon === 'string' && prior.data.icon) op.data.icon = prior.data.icon
+          continue
+        }
+        try {
+          const form = new FormData()
+          form.append('file', blob, 'icon.' + (blob.type.split('/')[1] || 'png'))
+          const result = await transport.request('/api/icons/upload', { method: 'POST', body: form })
+          op.data.icon = result.url
+        } catch {
+          iconIssues.push({ name: op.data.name || '', reason: 'type' })
+          const prior = doc.sync.records[op.id]
+          if (prior && !prior.deleted && typeof prior.data.icon === 'string' && prior.data.icon) op.data.icon = prior.data.icon
+        }
       }
       const outgoing = Object.keys(doc.sync.pending).length > 0 || doc.sync.inflight?.length > 0
       await synchronize(doc.sync, transport, async () => { project(); await save() })
@@ -154,7 +177,7 @@ export async function createLocal(store, storage, changed, transportFactory = cr
           doc.iconCache[record.id] = { source: record.data.icon, data }
         } catch { /* Missing server files retain their source URL and retry next time. */ }
       }
-      doc.error = ''; project(); await save()
+      doc.error = ''; doc.iconIssues = iconIssues; project(); await save()
       notify('synced', snapshot())
     } catch (error) {
       if (error.name === 'AbortError') return
@@ -166,7 +189,7 @@ export async function createLocal(store, storage, changed, transportFactory = cr
     } finally { activeTransport = null; syncing = false; changed() }
   }
   const local = {
-    get status() { return { ...doc.sync, syncing, link: doc.link, error: doc.error, exchange_base: doc.exchangeBase || 'CNY' } },
+    get status() { return { ...doc.sync, syncing, link: doc.link, error: doc.error, iconIssues: doc.iconIssues || [], exchange_base: doc.exchangeBase || 'CNY' } },
     request: (...args) => { activeTransport?.abort?.(); return serial(async () => {
       const previous = clone(doc), oldState = clone(store.state), before = collect()
       try { const result = await store.request(...args); rememberSettings(oldState); if (doc.link) changes(before); await save(); return result }

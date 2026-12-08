@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createLocal } from './local.js'
 import { createPreviewStore } from '../android-preview/store.js'
+import { letterTileDataUrl } from '../android-preview/library-icons.js'
 function fixture(extra = []) {
   let saved, seq = 0
   const records = {}, changes = [], receipts = new Map()
@@ -13,7 +14,13 @@ function fixture(extra = []) {
   for (const item of extra) add(item.kind, item.data)
   const caps = { protocol: 1, epoch: crypto.randomUUID(), account_id: 1, username: 'alice', exchange_base: 'CNY', max_batch: 100 }
   let offline = false
+  const uploads = []
   const transport = {
+    request: async (url, opts) => {
+      uploads.push({ url, opts })
+      if (url === '/api/icons/upload') return { url: '/static/icons/mock-uploaded' }
+      throw Object.assign(new Error('not found'), { status: 404 })
+    },
     login: async () => ({ access_token: 'access', refresh_token: 'refresh' }),
     capabilities: async () => { if (offline) throw new Error('offline'); return caps },
     changes: async (_, cursor) => ({ epoch: caps.epoch, changes: structuredClone(changes.filter(r => r.seq > cursor)), next_cursor: seq, has_more: false }),
@@ -23,7 +30,7 @@ function fixture(extra = []) {
       records[op.id] = record; changes.push(structuredClone(record)); const result = { op_id: op.op_id, status: 'applied', record }; receipts.set(op.op_id, result); return result
     }) })
   }
-  return { storage: { load: async () => saved && structuredClone(saved), save: async value => { saved = structuredClone(value) } }, transport: () => transport, candidate: { server: 'https://example.com', username: 'alice', account_id: 1, tokens: {}, caps }, records, add, offline(value) { offline = value }, get saved() { return saved } }
+  return { storage: { load: async () => saved && structuredClone(saved), save: async value => { saved = structuredClone(value) } }, transport: () => transport, candidate: { server: 'https://example.com', username: 'alice', account_id: 1, tokens: {}, caps }, records, uploads, add, offline(value) { offline = value }, get saved() { return saved } }
 }
 test('real local entry starts empty, merges full local entities, survives reload and uploads offline edits', async () => {
   const f = fixture(), store = createPreviewStore(), local = await createLocal(store, f.storage, () => {}, f.transport)
@@ -216,4 +223,44 @@ test('failed rate fetch keeps cached rates and reports a readable error', async 
   assert.deepEqual(store.state.rates, before)
   const bad = await createLocal(createPreviewStore(), f.storage, () => {}, f.transport, { fetch: rateResponse({}) })
   await assert.rejects(bad.refreshRates(), /没有返回有效数据/)
+})
+test('an SVG letter tile is never uploaded: the op is restored to the library path and pushed', async () => {
+  const f = fixture(), store = createPreviewStore(), local = await createLocal(store, f.storage, () => {}, f.transport)
+  const category = await local.request('post', '/api/categories', { name: 'Personal', color: '#123456' })
+  await local.request('post', '/api/subscriptions', { name: 'BandwagonHost 搬瓦工', amount: 100, currency: 'CNY', cycle: 'year', next_renewal_date: '2027-12-14', category_id: category.id, icon: letterTileDataUrl('BandwagonHost 搬瓦工') })
+  await local.connect(f.candidate)
+  assert.equal(f.uploads.filter(u => u.url === '/api/icons/upload').length, 0)
+  const remote = Object.values(f.records).find(r => r.kind === 'subscriptions' && r.data.name === 'BandwagonHost 搬瓦工')
+  assert.equal(remote.data.icon, '/api/icons/library/bandwagonhost_com.png')
+  assert.equal(Object.keys(local.status.pending).length, 0)
+  assert.deepEqual(local.status.iconIssues, [])
+})
+test('one bad icon does not block the batch: the rest syncs and the failure is named', async () => {
+  const f = fixture(), store = createPreviewStore(), local = await createLocal(store, f.storage, () => {}, f.transport)
+  const category = await local.request('post', '/api/categories', { name: 'Personal', color: '#123456' })
+  const a = await local.request('post', '/api/subscriptions', { name: 'Alpha', amount: 10, currency: 'CNY', cycle: 'month', next_renewal_date: '2027-01-01', category_id: category.id, icon: '🎬' })
+  const b = await local.request('post', '/api/subscriptions', { name: 'Beta', amount: 20, currency: 'CNY', cycle: 'month', next_renewal_date: '2027-01-01', category_id: category.id, icon: '🎬' })
+  const c = await local.request('post', '/api/subscriptions', { name: 'Gamma', amount: 30, currency: 'CNY', cycle: 'month', next_renewal_date: '2027-01-01', category_id: category.id, icon: '🧩' })
+  await local.connect(f.candidate)
+  await local.request('put', '/api/subscriptions/' + a.id, { icon: 'data:image/bmp;base64,AAAA' })
+  await local.request('put', '/api/subscriptions/' + c.id, { icon: 'data:image/png;base64,' + 'A'.repeat(2800000) })
+  await local.request('put', '/api/subscriptions/' + b.id, { name: 'Beta renamed' })
+  await local.sync()
+  const byName = name => Object.values(f.records).find(r => r.kind === 'subscriptions' && r.data.name === name)
+  assert.equal(byName('Beta renamed').data.amount, 20)
+  assert.equal(byName('Alpha').data.icon, '🎬')
+  assert.equal(byName('Gamma').data.icon, '🧩')
+  assert.deepEqual(local.status.iconIssues, [{ name: 'Alpha', reason: 'type' }, { name: 'Gamma', reason: 'large' }])
+  assert.equal(Object.keys(local.status.pending).length, 0)
+})
+test('a supported PNG icon uploads and the op takes the server URL', async () => {
+  const f = fixture(), store = createPreviewStore(), local = await createLocal(store, f.storage, () => {}, f.transport)
+  const category = await local.request('post', '/api/categories', { name: 'Personal', color: '#123456' })
+  const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+  await local.request('post', '/api/subscriptions', { name: 'Delta', amount: 10, currency: 'CNY', cycle: 'month', next_renewal_date: '2027-01-01', category_id: category.id, icon: png })
+  await local.connect(f.candidate)
+  assert.equal(f.uploads.filter(u => u.url === '/api/icons/upload').length, 1)
+  const remote = Object.values(f.records).find(r => r.kind === 'subscriptions' && r.data.name === 'Delta')
+  assert.equal(remote.data.icon, '/static/icons/mock-uploaded')
+  assert.deepEqual(local.status.iconIssues, [])
 })

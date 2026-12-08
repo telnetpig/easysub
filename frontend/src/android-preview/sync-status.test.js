@@ -4,6 +4,7 @@ import { syncStatus, showRawSyncError } from './sync-status.js'
 import { createPreviewStore } from './store.js'
 import { createLocal } from '../sync/local.js'
 import { emptySync } from '../sync/engine.js'
+import { renderClass } from './template-test-helper.js'
 test('sync state never treats login as completed synchronization',()=>{
   assert.equal(syncStatus(null),'local')
   const connected={link:{},enabled:true,pending:{},conflicts:{}}
@@ -33,4 +34,14 @@ test('browser network failures are never shown as raw English text',()=>{
   for (const message of ['Failed to fetch','Load failed','NetworkError when attempting to fetch resource.','net::ERR_NAME_NOT_RESOLVED']) assert.equal(showRawSyncError(message,'zh'),false,message)
   assert.equal(showRawSyncError('令牌已失效，请重新登录','zh'),true)
   assert.equal(showRawSyncError('令牌已失效，请重新登录','en'),false)
+})
+test('sync settings name each failed icon and its reason', async () => {
+  const render = issues => renderClass('../sync/SyncSettings.vue', 'sync-icon-issues', { status: { iconIssues: issues }, t: key => key })
+  const html = await render([{ name: 'BandwagonHost 搬瓦工', reason: 'type' }, { name: 'Gamma', reason: 'large' }])
+  assert.ok(html.includes('BandwagonHost 搬瓦工'))
+  assert.ok(html.includes('sync.iconBadType'))
+  assert.ok(html.includes('Gamma'))
+  assert.ok(html.includes('sync.iconTooLarge'))
+  const empty = await render([])
+  assert.ok(!empty.includes('sync-icon-issues'))
 })

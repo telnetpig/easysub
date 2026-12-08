@@ -1,6 +1,7 @@
 import { addCycle, subCycle, todayYMD } from '../billing-date.js'
 export { addCycle } from '../billing-date.js'
 import { codedError } from '../errors.js'
+import { letterTileDataUrl } from './library-icons.js'
 // 核心记录（Subscription / Payment / StoreState 等）的字段字典见 ../types.js，改字段先改那里
 // Isolated, in-memory design preview. Never connects to the production API.
 import seed from './seed.json' with { type: 'json' }
@@ -361,7 +362,7 @@ export function createPreviewStore(fixedDay = null) {
     if (path === '/api/dashboard' || path.startsWith('/api/reports/') || path === '/api/payments') { seedLegacy(); autoArchive(); autoPurgeTrash() }
     if (path === '/api/auth/me') return copy(state.user)
     if (path === '/api/me' && method === 'patch') { Object.assign(state.user, body); log('preferences.update', '更新偏好'); return copy(state.user) }
-    if (path === '/api/icons/library') return seed.catalog.map(s => ({ ...s, icon: cachedIcons.includes(s.slug) ? `/preview-icons/${s.slug}.png` : 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#e3f3ec"/><text x="32" y="43" text-anchor="middle" fill="#12805c" font-size="36" font-family="sans-serif">${s.name.slice(0,1).replace(/[<>&]/g,'')}</text></svg>`) }))
+    if (path === '/api/icons/library') return seed.catalog.map(s => ({ ...s, icon: cachedIcons.includes(s.slug) ? `/preview-icons/${s.slug}.png` : letterTileDataUrl(s.name) }))
     if (path === '/api/notifications/config') {
       if (method === 'put') { state.config = copy(body.config); log('notifications.config', '保存渠道配置（未记录密钥内容）') }
       return { config: copy(state.config), channels: Object.keys(seed.notify) }

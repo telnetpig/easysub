@@ -70,7 +70,7 @@
             </div>
             <div class="lib-grid">
               <button v-for="it in iconLib" :key="it.slug" type="button" class="lib-ico" :title="it.name"
-                      :aria-label="it.name" :aria-pressed="form.icon === it.icon" @click="form.icon = it.icon">
+                      :aria-label="it.name" :aria-pressed="form.icon === storedIconForService(it)" @click="form.icon = storedIconForService(it)">
                 <img :src="it.icon" alt="" loading="lazy" decoding="async" />
               </button>
             </div>
@@ -290,6 +290,7 @@ import SubscriptionArchiveDialog from './SubscriptionArchiveDialog.vue'
 import CategoryPickerDialog from './CategoryPickerDialog.vue'
 import { findCategoryByKey } from '../category-picker.js'
 import { paymentName, currencyName } from '../android-preview/display-names.js'
+import { storedIconForService } from '../android-preview/library-icons.js'
 
 const { t, locale } = useI18n()
 const router = useRouter()
@@ -440,7 +441,8 @@ const isVpsCategory = computed(() => {
 
 function pickService(s) {
   form.value.name = s.name
-  form.value.icon = s.icon
+  // 无缓存 PNG 的服务不把字母兜底图写进记录，改存库路径（显示时再解析成真图或兜底）。
+  form.value.icon = storedIconForService(s)
   if (!form.value.url && s.website) form.value.url = s.website
   // 自动带出分类（按服务库分类映射到用户分类）
   if (s.category) {

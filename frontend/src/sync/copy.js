@@ -57,6 +57,8 @@ const rows = {
   verified: ['账号与同步协议验证成功', 'Account and sync protocol verified', 'Аккаунт и протокол проверены'],
   saved: ['已保存，后续将自动同步', 'Saved. Automatic sync is enabled.', 'Сохранено. Автосинхронизация включена.'],
   errorTitle: ['请检查以下问题', 'Please check the following', 'Проверьте следующее'],
+  iconTooLarge: ['图标超过 2 MB', 'Icon exceeds 2 MB', 'Значок больше 2 МБ'],
+  iconBadType: ['图标格式不受支持，仅支持 PNG、JPEG、WebP 和 GIF', 'Icon format is not supported; only PNG, JPEG, WebP and GIF are supported', 'Формат значка не поддерживается; поддерживаются только PNG, JPEG, WebP и GIF'],
   invalidServer: ['请输入 HTTPS 服务器网址；本机调试可使用 localhost。', 'Enter an HTTPS server URL. Localhost is allowed for local testing.', 'Введите HTTPS-адрес сервера. Для локальных тестов разрешён localhost.'],
   required: ['请填写此项', 'This field is required', 'Обязательное поле'],
   invalidOtp: ['请输入 6 位数字验证码', 'Enter a six-digit code', 'Введите шестизначный код'],
