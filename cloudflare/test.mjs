@@ -298,6 +298,49 @@ test('original web/Android sync clients, lost response replay, and renewal deliv
 
 })
 
+test('digest: weekly fires on its weekday with a 7-day window; biweekly fires every other week with a 14-day window', async (t) => {
+  const mf = new runtime.Miniflare(runtime.convertV4MiniflareOptions({
+    modules: true,
+    script: 'export default {}',
+    compatibilityDate: '2026-06-01',
+    d1Databases: ['DB'],
+  }))
+  t.after(() => mf.dispose())
+  const db = await mf.getD1Database('DB')
+  for (const path of ['0001_sync.sql', '0002_defaults.sql', '0003_desktop_admin.sql', '0004_settings.sql', '0005_delivery_item_keys.sql']) {
+    const sql = await readFile('migrations/' + path, 'utf8')
+    await db.batch(sql.split(';').map(s => s.trim()).filter(Boolean).map(s => db.prepare(s)))
+  }
+  const env = { DB: db, TOKEN_SECRET: 'test', TELEGRAM_BOT_TOKEN: 'test', TELEGRAM_CHAT_ID: 'chat' }
+  const sent = []
+  const capture = async (url, init) => { sent.push(JSON.parse(init.body).text); return Response.json({ ok: true }) }
+  let version = 1
+  const setPrefs = (notify) => db.prepare(
+    "INSERT INTO changes(id,kind,version,data) VALUES ('7edab08c-c509-402c-9a6e-2cc40b09ca2a','preferences',?,?)",
+  ).bind(++version, JSON.stringify({ base_currency: 'CNY', monthly_budget: null, category_order: [], notify_settings: notify })).run()
+  const saveSub = (id, due) => db.prepare(
+    "INSERT INTO changes(id,kind,version,data) VALUES (?,'subscriptions',1,?)",
+  ).bind(id, JSON.stringify({ name: id, next_renewal_date: due, remind_days_before: '', billing_type: 'recurring', is_active: true })).run()
+  await saveSub('a', '2026-12-12')
+  await saveSub('b', '2026-12-19')
+  await saveSub('c', '2026-12-26')
+  // Sundays 09:00 CST; digest_weekday 6 = Sunday.
+  const sunday = (day) => Date.parse(day + 'T01:00:00Z')
+  await setPrefs({ digest_enabled: true, digest_weekday: 6 })
+  await remind(env, sunday('2026-12-06'), capture)
+  assert.deepEqual(sent, ['EasySub 续费提醒 · 2026-12-06\n每周汇总 · 未来七天有 1 项到期'])
+  await setPrefs({ digest_enabled: true, digest_weekday: 6, digest_frequency: 'biweekly' })
+  await remind(env, sunday('2026-12-13'), capture)
+  assert.deepEqual(sent.slice(1), ['EasySub 续费提醒 · 2026-12-13\n每两周汇总 · 未来14天有 2 项到期'])
+  await remind(env, sunday('2026-12-20'), capture)
+  assert.equal(sent.length, 2, 'biweekly digest skips the off week')
+  await remind(env, sunday('2026-12-27'), capture)
+  assert.deepEqual(sent.slice(2), ['EasySub 续费提醒 · 2026-12-27\n每两周汇总 · 未来14天有 0 项到期'])
+  // The fortnight rhythm survives the 53-week year boundary: 2027-01-10 fires.
+  await remind(env, sunday('2027-01-10'), capture)
+  assert.deepEqual(sent.slice(3), ['EasySub 续费提醒 · 2027-01-10\n每两周汇总 · 未来14天有 0 项到期'])
+})
+
 test('desktop read cache invalidates on sync push and appearance change', async (t) => {
   const options = {
     modules: true,

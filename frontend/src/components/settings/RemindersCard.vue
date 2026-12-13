@@ -22,6 +22,10 @@
       <select v-if="prefs.digest_enabled" v-model.number="prefs.digest_weekday" class="auto-w">
         <option v-for="(d, i) in weekdays" :key="i" :value="i">{{ d }}</option>
       </select>
+      <select v-if="prefs.digest_enabled" v-model="prefs.digest_frequency" class="auto-w">
+        <option value="weekly">{{ t('remind.freqWeekly') }}</option>
+        <option value="biweekly">{{ t('remind.freqBiweekly') }}</option>
+      </select>
     </div>
     <div class="actions">
       <button class="btn" @click="savePrefs">{{ t('settings.save') }}</button>
@@ -49,7 +53,8 @@ const prefs = reactive({
   quiet_start: ns.quiet_start || '',
   quiet_end: ns.quiet_end || '',
   digest_enabled: !!ns.digest_enabled,
-  digest_weekday: ns.digest_weekday ?? 0
+  digest_weekday: ns.digest_weekday ?? 0,
+  digest_frequency: ns.digest_frequency || 'weekly'
 })
 const prefsMsg = ref('')
 const weekdays = computed(() => [
@@ -60,7 +65,8 @@ async function savePrefs() {
     monthly_budget: prefs.monthly_budget || null,
     notify_settings: {
       quiet_start: prefs.quiet_start || null, quiet_end: prefs.quiet_end || null,
-      digest_enabled: prefs.digest_enabled, digest_weekday: prefs.digest_weekday
+      digest_enabled: prefs.digest_enabled, digest_weekday: prefs.digest_weekday,
+      digest_frequency: prefs.digest_frequency
     }
   })
   prefsMsg.value = t('settings.saved')
@@ -71,6 +77,7 @@ onMounted(async () => {
   if (workerWeb) {
     const me = await auth.fetchMe()
     Object.assign(prefs, me.notify_settings, { monthly_budget: me.monthly_budget })
+    if (!prefs.digest_frequency) prefs.digest_frequency = 'weekly'
   }
 })
 </script>

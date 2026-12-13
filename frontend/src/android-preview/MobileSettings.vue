@@ -20,8 +20,9 @@
     <form v-else-if="section === 'reminders'" class="card" @submit.prevent="savePrefs">
       <p>{{ text("每项订阅可自定义提前天数。试用与取消截止按提前 3、1、0 天提醒；卡到期检查未来 45 天。") }}</p>
       <label>{{ text("免打扰开始") }}<input v-model="prefs.notify_settings.quiet_start" type="time"></label><label>{{ text("免打扰结束") }}<input v-model="prefs.notify_settings.quiet_end" type="time"></label>
-      <label class="check-label"><input type="checkbox" v-model="prefs.notify_settings.digest_enabled">{{ text("启用每周摘要") }}</label>
+      <label class="check-label"><input type="checkbox" v-model="prefs.notify_settings.digest_enabled">{{ text("启用摘要推送") }}</label>
       <label>{{ text("摘要星期") }}<select v-model.number="prefs.notify_settings.digest_weekday"><option v-for="(d,i) in ['mon','tue','wed','thu','fri','sat','sun']" :value="i" :key="i">{{ t('wk.' + d) }}</option></select></label>
+      <label>{{ text("摘要频率") }}<select v-model="prefs.notify_settings.digest_frequency"><option value="weekly">{{ text("每周") }}</option><option value="biweekly">{{ text("每两周") }}</option></select></label>
       <ReminderPermission /><button class="btn">{{ text("保存提醒设置") }}</button>
     </form>
     <section v-else-if="section === 'channels' && workerWeb" class="card">

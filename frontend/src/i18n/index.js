@@ -229,7 +229,7 @@ const zh = {
     title: '提醒与预算', budget: '月度预算', budgetPh: '0 或留空 = 不限',
     quietStart: '免打扰开始', quietEnd: '免打扰结束',
     quietHint: '免打扰时段内仅暂缓非紧急提醒；到期当天/次日的提醒仍会照常发送。',
-    digest: '每周汇总推送', over: '已超预算', budgetLeft: '预算剩余'
+    digest: '摘要推送', digestFreq: '摘要频率', freqWeekly: '每周', freqBiweekly: '每两周', over: '已超预算', budgetLeft: '预算剩余'
   },
   wk: { mon: '周一', tue: '周二', wed: '周三', thu: '周四', fri: '周五', sat: '周六', sun: '周日' },
   sec: { defaultPasswordWarning: '你的账号仍在使用默认密码，请立即点击此处修改密码。', revoke: '吊销',
@@ -475,7 +475,7 @@ const en = {
     title: 'Reminders & budget', budget: 'Monthly budget', budgetPh: '0 or empty = no limit',
     quietStart: 'Quiet from', quietEnd: 'Quiet to',
     quietHint: 'Quiet hours only defer non-urgent reminders; due-today/tomorrow reminders still send.',
-    digest: 'Weekly digest', over: 'Over budget', budgetLeft: 'Budget left'
+    digest: 'Digest', digestFreq: 'Digest frequency', freqWeekly: 'Weekly', freqBiweekly: 'Every two weeks', over: 'Over budget', budgetLeft: 'Budget left'
   },
   wk: { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' },
   sec: { defaultPasswordWarning: 'Your account still uses the default password. Click here to change it now.', revoke: 'Revoke',
@@ -721,7 +721,7 @@ const ru = {
     title: 'Напоминания и бюджет', budget: 'Месячный бюджет', budgetPh: '0 или пусто = без лимита',
     quietStart: 'Тихо с', quietEnd: 'Тихо до',
     quietHint: 'В тихие часы откладываются только несрочные напоминания; на сегодня/завтра — отправляются.',
-    digest: 'Еженедельная сводка', over: 'Превышен бюджет', budgetLeft: 'Остаток бюджета'
+    digest: 'Сводка', digestFreq: 'Частота сводки', freqWeekly: 'Еженедельно', freqBiweekly: 'Раз в две недели', over: 'Превышен бюджет', budgetLeft: 'Остаток бюджета'
   },
   wk: { mon: 'Пн', tue: 'Вт', wed: 'Ср', thu: 'Чт', fri: 'Пт', sat: 'Сб', sun: 'Вс' },
   sec: { defaultPasswordWarning: 'Ваш аккаунт использует пароль по умолчанию. Нажмите здесь, чтобы изменить его.', revoke: 'Отозвать',

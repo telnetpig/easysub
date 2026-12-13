@@ -127,7 +127,7 @@
  * @property {string} base_currency 基准币种代码
  * @property {number|null} monthly_budget 月度预算（平摊口径）
  * @property {Array<number|string>} category_order 分类排序：网页层存数字编号，同步偏好记录里存 UUID（desktop.js 转换）
- * @property {Object} notify_settings 通知偏好（quiet_start/quiet_end/digest_enabled/digest_weekday 等）
+ * @property {Object} notify_settings 通知偏好（quiet_start/quiet_end/digest_enabled/digest_weekday/digest_frequency 等）
  * @property {boolean} totp_enabled
  * @property {string} [archive_notice_dismissed_at] 归档提示横幅已读时间（PATCH /api/me 白名单字段之一）
  */

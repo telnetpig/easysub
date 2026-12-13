@@ -1,5 +1,13 @@
 import { config,deliver } from './channels.js'
 import { parseReminderDays } from '../frontend/src/android-preview/reminder-schedule.js'
+// Biweekly digest: fire on alternating weeks anchored to 2026-12-13 (the
+// last weekly digest), so the next one lands 2026-12-27 and the fortnight
+// rhythm survives the 53-week year boundary (ISO-week parity would flip
+// there and leave a 3-week gap after 2026-12-27).
+const DIGEST_ANCHOR = Date.parse('2026-12-13')
+function isDigestWeek(day) {
+  return Math.floor((Date.parse(day) - DIGEST_ANCHOR) / (7 * 86400000)) % 2 === 0
+}
 // Delivery bodies are immutable once queued so retries keep the same payload.
 async function enqueueNewReminders(db, day, channel, events) {
   while (events.length) {
@@ -79,10 +87,12 @@ export async function remind(env, time, send = fetch) {
   const hhmm=localTime.toISOString().slice(11,16)
   const {quiet_start:start,quiet_end:end}=settings
   const quiet=start && end && (start<end ? hhmm>=start && hhmm<end : start>end && (hhmm>=start || hhmm<end))
-  if(settings.digest_enabled && (localTime.getUTCDay()+6)%7===settings.digest_weekday) {
+  const biweekly = settings.digest_frequency === 'biweekly'
+  const digestWindow = biweekly ? 14 : 7
+  if(settings.digest_enabled && (localTime.getUTCDay()+6)%7===settings.digest_weekday && (!biweekly || isDigestWeek(day))) {
     const upcoming=results.map(r=>JSON.parse(r.data)).filter(s=>s.is_active && !s.archived && !s.deleted_at && s.billing_type==='recurring' && s.next_renewal_date>=day &&
-      (Date.parse(s.next_renewal_date)-Date.parse(day))/86400000<7)
-    events.push({ key: 'weekly', line: '每周汇总 · 未来七天有 '+upcoming.length+' 项到期' })
+      (Date.parse(s.next_renewal_date)-Date.parse(day))/86400000<digestWindow)
+    events.push({ key: 'weekly', line: (biweekly ? '每两周汇总 · 未来14天有 ' : '每周汇总 · 未来七天有 ')+upcoming.length+' 项到期' })
   }
   for (const channel of channels) await enqueueNewReminders(env.DB, day, channel, events)
   const jobs = await env.DB.prepare(

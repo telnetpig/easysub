@@ -90,7 +90,7 @@ export function createPreviewStore(fixedDay = null) {
   const today = currentDay()
   let next = 1000
   let state = {
-    user: { id: 1, username: '本地用户', email: '', is_admin: false, locale: 'zh', theme: 'light', base_currency: 'CNY', monthly_budget: 600, category_order: [], notify_settings: { quiet_start: '22:00', quiet_end: '08:00', digest_enabled: false, digest_weekday: 0 }, totp_enabled: false },
+    user: { id: 1, username: '本地用户', email: '', is_admin: false, locale: 'zh', theme: 'light', base_currency: 'CNY', monthly_budget: 600, category_order: [], notify_settings: { quiet_start: '22:00', quiet_end: '08:00', digest_enabled: false, digest_weekday: 0, digest_frequency: 'weekly' }, totp_enabled: false },
     categories: seed.CATEGORIES.map(([name, icon, color], i) => ({ id: i + 1, name, icon, color, sort: i, is_system: true })),
     payment_methods: seed.PAYMENT_METHODS.map(([name, icon], i) => ({ id: i + 1, name, icon, is_system: true })),
     currencies: seed.CURRENCIES.map(([code, name, symbol]) => ({ code, name, symbol, is_custom: false })),

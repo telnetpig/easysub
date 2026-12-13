@@ -2,7 +2,7 @@ const clone = value => JSON.parse(JSON.stringify(value))
 
 export function preferenceDraft(user) {
   const draft=clone(user)
-  draft.notify_settings={quiet_start:'',quiet_end:'',digest_enabled:false,digest_weekday:0,...draft.notify_settings}
+  draft.notify_settings={quiet_start:'',quiet_end:'',digest_enabled:false,digest_weekday:0,digest_frequency:'weekly',...draft.notify_settings}
   return draft
 }
 
